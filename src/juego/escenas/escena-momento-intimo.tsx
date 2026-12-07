@@ -1,10 +1,9 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-// El momento a solas sigue con el dibujo plano de antes (`...Clasico`).
-import { CuerpoClasico as Cuerpo, POSES, ROPA_BIKINI, ROPA_DESNUDA, PIEL, PIEL_SOMBRA } from '../chica/chica-cuerpo-ropa-y-poses';
+import { POSES, ROPA_BIKINI, ROPA_DESNUDA, PIEL, PIEL_SOMBRA } from '../chica/chica-cuerpo-ropa-y-poses';
 import type { Pose, Ropa } from '../chica/chica-cuerpo-ropa-y-poses';
-import { CHICO_PARADO, BrazosChico, CuerpoChicoClasico as CuerpoChico } from '../chico/chico-cuerpo-y-poses';
+import { CHICO_PARADO } from '../chico/chico-cuerpo-y-poses';
 import type { PoseChico } from '../chico/chico-cuerpo-y-poses';
 import { Cuarto } from '../escenario/escenario-cuartos-dibujo';
 import { SC, SE, poner } from '../escenario/escenario-caminar';
@@ -22,6 +21,8 @@ import { ALTO, PISO, esconditeDe } from '../escenario/escenario-cuartos-medidas'
 import type { Final, Plan } from '../reacciones/reacciones-momento-a-solas';
 import { climaxDe, lineaDe, ropaDe } from '../datos/frases-del-momento';
 import type { Tramo } from '../datos/frases-del-momento';
+// Los cuerpos son 3D: se proyectan con una cámara y caen solos en el mismo marco (x = 120, piso = 438).
+import { ELLA_3D, hombre3D, poseDeElla, poseDeEl, ropaDeElla, dibujarCuerpo3D } from '../cuerpo3d/cuerpo-3d';
 import { cn } from '@/lib/cn';
 import styles from '../juego-principal.module.css';
 
@@ -32,8 +33,8 @@ import styles from '../juego-principal.module.css';
  * llora) y se siente mal, pero la escena no se corta.
  *
  * Si te arrodillas, entra el minijuego y el escenario se coloca solo: ella abajo con las
- * rodillas dobladas y él inclinado con las manos en su cabeza. Los brazos de él se pintan
- * aparte, por encima de ella, para que las manos se vean.
+ * rodillas dobladas y él inclinado con las manos en su cabeza. Los brazos de él los pinta el
+ * cuerpo 3D, que se dibuja después de ella, así que las manos se ven encima de su cabeza.
  */
 
 type Fase = 'sube' | 'pasos' | 'decide' | 'frente' | 'parando' | 'mamada';
@@ -67,6 +68,9 @@ const FUERTES: readonly Pose[] = [
 // Se desnudan con la excitación: primero el top, después todo.
 const ROPA_TOP_FUERA: Ropa = { ...ROPA_BIKINI, vestido: PIEL, sombra: PIEL_SOMBRA };
 
+/** La ropa de él mientras no está desnudo. */
+const ROPA_EL = { arriba: '#5a6b86', abajo: '#3a4254', zapatos: '#2a2320' };
+
 /** Cómo se para él según lo que hace al verlos. */
 const POSE_REACCION: Record<Reaccion, PoseChico> = {
   seVa: { izq: [6, 2], der: [6, 2], cab: 8 },
@@ -88,6 +92,11 @@ const SUBE_RITMO: Record<Ritmo, string> = { lento: '›', firme: '››', rapid
 const NOMBRE_RITMO: Record<Ritmo, string> = { lento: 'Despacio', firme: 'Firme', rapido: 'Rápido' };
 /** La excitación nunca llega sola al final: el momento dura lo que tú quieras. */
 const TOPE = 96;
+
+/** Ángulo de cámara: tres cuartos, para que se les vea la cara y el cuerpo a la vez. */
+const GIRO = 62;
+/** Picado leve: se ve el piso y el cuerpo no queda plano. */
+const ELEV = 7;
 
 interface Props {
   escena: Escena;
@@ -120,6 +129,9 @@ export function Momento({ escena, ancho, luz, lugar, otro, nombreEl, etapa, plan
   const fin = useRef(false);
   const alFin = useRef(onFin);
   alFin.current = onFin;
+  // Los id de los degradados y las máscaras del SVG tienen que ser únicos en cada fotograma.
+  const uid = useRef(0);
+  uid.current += 1;
 
   const ir = (f: Fase) => {
     faseRef.current = f;
@@ -318,6 +330,25 @@ export function Momento({ escena, ancho, luz, lugar, otro, nombreEl, etapa, plan
   const chorrea = perrito && t >= 66;
   const charco = Math.min(26, Math.max(0, (t - 66) * 1.4));
 
+  // --- 3D: se traduce todo lo de arriba a cuerpos, ropa y cámara ---
+  const pjElla = ELLA_3D;
+  const pjEl = hombre3D(otro.look);
+  // De pie se miran; cuando él entra o ella se aparta, ella gira hacia la puerta.
+  const ellaGira = fase === 'decide' || fase === 'frente' || fase === 'parando' ? -GIRO : GIRO;
+  const otroGira = -ellaGira;
+  // Se apoya en el piso al agacharse (mamada) y de perrito; el apoyo inclina sola hasta las manos.
+  const apoyoElla = mamando ? (desde < T_BAJAR ? bajaK : 1) : perrito ? Math.min(1, Math.max(0, (t - 62) / 1.2)) : 0;
+  const poseElla3D = { ...poseDeElla(poseElla), apoyo: apoyoElla };
+  const poseOtro3D = poseDeEl(poseOtro);
+  const ropaElla3D = ropaDeElla(ropaElla, ELLA_3D.c.piel);
+  // El otro con su propia ropa (la de su `look`); Daniel, el que entra, con la suya.
+  const ropaEl3D = desnudoEl ? null : { arriba: otro.look.ropa, abajo: otro.look.pantalon, zapatos: ROPA_EL.zapatos };
+  const pjDaniel = hombre3D(LOOK_EL);
+  const ropaDaniel = { arriba: LOOK_EL.ropa, abajo: LOOK_EL.pantalon, zapatos: ROPA_EL.zapatos };
+  // Mojada y despeinada: la cara 3D lo cuenta con el sudor y el brillo.
+  const gestoElla = g(caraElla);
+  const gestoEllaFinal: Gesto = t >= 78 ? { ...gestoElla, extras: [...gestoElla.extras, 'sudor', 'brillo'] as Gesto['extras'] } : gestoElla;
+
   // La frase cambia sola cada ~5 s mientras la escena sigue; al final se queda una.
   useEffect(() => {
     if (fase === 'pasos' || fase === 'decide' || fase === 'parando' || fase === 'frente' || fase === 'mamada') return;
@@ -384,8 +415,18 @@ export function Momento({ escena, ancho, luz, lugar, otro, nombreEl, etapa, plan
         {elVisible && (
           <g className={styles.entra}>
             {/* Si se va, camina hacia la puerta y desaparece. */}
-            <g transform={poner(puertaX + 40 - (reaccion === 'seVa' && fase === 'frente' ? Math.max(0, desde - 3) * 30 : 0), reaccion === 'seVa' && fase === 'frente' && desde > 3 ? -1 : 1, SC)}>
-              <CuerpoChico look={LOOK_EL} g={g(caraEl)} pose={fase === 'frente' && reaccion ? { ...POSE_REACCION[reaccion], paso: reaccion === 'seVa' && desde > 3 ? Math.sin(desde * 9) : 0 } : CHICO_PARADO} />
+            <g transform={poner(puertaX + 40 - (reaccion === 'seVa' && fase === 'frente' ? Math.max(0, desde - 3) * 30 : 0), 1, SC)}>
+              <g
+                dangerouslySetInnerHTML={{
+                  __html: dibujarCuerpo3D(pjDaniel, poseDeEl(fase === 'frente' && reaccion ? { ...POSE_REACCION[reaccion], paso: reaccion === 'seVa' && desde > 3 ? Math.sin(desde * 9) : 0 } : CHICO_PARADO), {
+                    gesto: g(caraEl),
+                    uid: `h${uid.current}`,
+                    giro: otroGira,
+                    elev: ELEV,
+                    ropaEl: ropaDaniel,
+                  }),
+                }}
+              />
             </g>
           </g>
         )}
@@ -406,27 +447,33 @@ export function Momento({ escena, ancho, luz, lugar, otro, nombreEl, etapa, plan
           <g className={mecer ? styles.mecer : undefined} style={{ transformOrigin: `${centro}px ${PISO}px`, animationDuration: `${mecer || 3}s` }}>
             {/* Ella primero: su cabeza tiene que taparle a él, no al revés. */}
             <g transform={poner(ellaX, 1, SE, mamando ? subeM : 0)}>
-              <Cuerpo g={g(caraElla)} ropa={ropaElla} pose={poseElla} mojada={t >= 78} despeinada={t >= 45} />
+              <g
+                dangerouslySetInnerHTML={{
+                  __html: dibujarCuerpo3D(pjElla, poseElla3D, {
+                    gesto: gestoEllaFinal,
+                    uid: `e${uid.current}`,
+                    giro: ellaGira,
+                    elev: ELEV,
+                    ropaElla: ropaElla3D,
+                  }),
+                }}
+              />
             </g>
             <g style={{ opacity: otroOculto ? 0 : 1, transition: 'opacity 0.35s' }}>
-              <g transform={poner(otroX, separados ? 1 : -1, SC)}>
-                <CuerpoChico
-                  look={otro.look}
-                  g={g(caraOtro)}
-                  pose={poseOtro}
-                  desnudo={desnudoEl}
-                  pene={desnudoEl}
-                  ereccion={ereccion}
-                  corrida={corrida ? 1 : 0}
+              <g transform={poner(otroX, 1, SC)}>
+                <g
+                  dangerouslySetInnerHTML={{
+                    __html: dibujarCuerpo3D(pjEl, poseOtro3D, {
+                      gesto: g(caraOtro),
+                      uid: `m${uid.current}`,
+                      giro: otroGira,
+                      elev: ELEV,
+                      ropaEl: ropaEl3D,
+                    }),
+                  }}
                 />
               </g>
             </g>
-            {/* Sus brazos por encima de ella: las manos se tienen que ver en su cabeza. */}
-            {mamando && (
-              <g transform={poner(otroX, -1, SC)}>
-                <BrazosChico look={otro.look} pose={poseOtro} desnudo={desnudoEl} />
-              </g>
-            )}
           </g>
         </g>
         {/* el calor en la piel */}

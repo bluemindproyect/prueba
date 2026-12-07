@@ -2,12 +2,32 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { cambiarModo, nivelDe, resultadoM, startMamada, tickMamada, zoomDe } from '../reacciones/reacciones-mamada';
+import { fondo, posesDe, profundidadDe, vaiven as vaivenM } from '../animaciones/animacion-mamada';
 import type { Estado, Modo, ResultadoM } from '../reacciones/reacciones-mamada';
-import { EscenaMamada, EscenaPerrito } from './escena-mamada-dibujos';
+import { POSES } from '../chica/chica-cuerpo-ropa-y-poses';
+import type { Pose } from '../chica/chica-cuerpo-ropa-y-poses';
+import type { PoseChico } from '../chico/chico-cuerpo-y-poses';
+import { LOOK_EL } from '../datos/datos-lugares-personas-y-tiempos';
+import type { Look } from '../datos/datos-lugares-personas-y-tiempos';
+import { gestoPorId } from '../caras/caras-lista-de-gestos';
+import type { Gesto } from '../caras/caras-lista-de-gestos';
+// Los dos cuerpos son 3D: se dibujan con una cámara en el marco de siempre (x = 120, piso = 438).
+import { ELLA_3D, hombre3D, poseDeElla, poseDeEl, ropaDeElla, dibujarCuerpo3D } from '../cuerpo3d/cuerpo-3d';
+import { ROPA_DESNUDA } from '../chica/chica-cuerpo-ropa-y-poses';
 import { cn } from '@/lib/cn';
 import styles from './escena-mamada.module.css';
 
 const PASO = 90;
+const GIRO = 60;
+const ELEV = 8;
+
+/** De perrito: ella doblada, él encima de su cadera. */
+const PERRO_ELLA: Pose = { ...POSES[0], id: 'perro', nombre: 'De perrito', di: 44, fi: 20, dd: 44, fd: 20, inc: -32, cab: -14, sep: 26, rod: 30, flex: 62, cara: 'ojoscerrados' };
+const PERRO_EL: PoseChico = { izq: [56, 78], der: [56, 78], cab: 14, inc: 22 };
+
+const lerp = (a: number, b: number, k: number): number => a + (b - a) * Math.max(0, Math.min(1, k));
+
+const g = (id: string): Gesto => gestoPorId(id) ?? (gestoPorId('neutra') as Gesto);
 
 interface Props {
   onProgreso?: (s: Estado) => void;
@@ -15,6 +35,8 @@ interface Props {
   onFinish?: (r: ResultadoM) => void;
   pausada?: boolean;
   modoInicial?: Modo;
+  /** Los colores de él. */
+  look?: Look;
 }
 
 export function Mamada({
@@ -23,6 +45,7 @@ export function Mamada({
   onFinish,
   pausada = false,
   modoInicial = 'mamada',
+  look = LOOK_EL,
 }: Props) {
   const [s, setS] = useState<Estado>(() => startMamada(modoInicial));
   const [aprietaUI, setAprietaUI] = useState(false);
@@ -30,6 +53,10 @@ export function Mamada({
   const aprieta = useRef(false);
   const quieto = useRef(pausada);
   const visto = useRef(0);
+  // Reloj propio para el vaivén y los id únicos de los degradados.
+  const reloj = useRef(0);
+  const uid = useRef(0);
+  uid.current += 1;
   const cbs = useRef({ onProgreso, onOrgasm, onFinish });
   cbs.current = { onProgreso, onOrgasm, onFinish };
 
@@ -44,6 +71,7 @@ export function Mamada({
       const dt = Math.min(0.3, (ahora - prev) / 1000);
       prev = ahora;
       if (document.hidden || quieto.current) return;
+      reloj.current += dt;
       setS((p) => {
         const n = tickMamada(p, aprieta.current, dt);
         sRef.current = n;
@@ -119,6 +147,28 @@ export function Mamada({
   const esPerrito = s.modo === 'perrito';
   const color = corrida ? '#e0457b' : nivel > 70 ? '#e88fb0' : '#86c8ea';
 
+  // --- 3D ---
+  const pjElla = ELLA_3D;
+  const pjEl = hombre3D(look);
+  // El vaivén va más rápido mientras aprietas; el fondo del ritmo lo pone el modo.
+  const vv = vaivenM(reloj.current, aprietaUI || corrida ? 'rapido' : 'firme');
+  const env = fondo('firme') + (1 - fondo('firme')) * vv;
+  const prof = corrida ? 'garganta' : profundidadDe(nivel);
+  const poses = posesDe(prof, env);
+  const poseElla = esPerrito
+    ? { ...poseDeElla(PERRO_ELLA), apoyo: 1, cab: -14 + env * 4 }
+    : { ...poseDeElla(poses.ella), apoyo: 0.85 };
+  const poseEl = esPerrito
+    ? { ...poseDeEl(PERRO_EL), inc: 22 + env * 5 }
+    : poseDeEl(poses.el);
+  const caraElla = esPerrito ? (corrida ? 'rendido' : 'ojoscerrados') : (poses.ella.cara ?? 'ojoscerrados');
+  const caraEl = corrida ? 'rendido' : esPerrito ? 'ojoscerrados' : 'embobado';
+  const ropaElla = ropaDeElla(ROPA_DESNUDA, ELLA_3D.c.piel);
+  // Al empujar se acerca; ella se echa un poco hacia delante.
+  const empuje = esPerrito ? env * 5 : env * 2;
+  const ellaX = 120 - 21 - (esPerrito ? empuje * 0.4 : 0);
+  const otroX = 120 + 21 - empuje;
+
   return (
     <div className={styles.panel} role="dialog" aria-label="La mamada">
       <div className={styles.tabs}>
@@ -147,11 +197,43 @@ export function Mamada({
           transformOrigin: esPerrito ? '58% 66%' : '60% 58%',
         }}
       >
-        {esPerrito ? (
-          <EscenaPerrito nivel={nivel} fase={s.fase} orgasmos={s.orgasmos} />
-        ) : (
-          <EscenaMamada nivel={nivel} fase={s.fase} orgasmos={s.orgasmos} />
-        )}
+        <svg
+          viewBox={esPerrito ? '10 210 220 240' : '52 92 136 356'}
+          preserveAspectRatio="xMidYMid meet"
+          role="img"
+          aria-label={corrida ? 'Se está viniendo' : esPerrito ? 'Él la empuja por detrás' : 'Ella se la chupa'}
+        >
+          {/* el piso */}
+          <path d="M-40 438 H320" stroke="#000" strokeOpacity="0.14" strokeWidth="2" />
+          <ellipse cx={(ellaX + otroX) / 2} cy="438" rx="66" ry="7" fill="#000" opacity="0.12" />
+          {/* Ella primero: su cabeza tiene que taparle a él. */}
+          <g transform={`translate(${ellaX - 120} 0)`}>
+            <g
+              dangerouslySetInnerHTML={{
+                __html: dibujarCuerpo3D(pjElla, poseElla, {
+                  gesto: g(caraElla),
+                  uid: `me${uid.current}`,
+                  giro: GIRO,
+                  elev: ELEV,
+                  ropaElla,
+                }),
+              }}
+            />
+          </g>
+          <g transform={`translate(${otroX - 120} 0)`}>
+            <g
+              dangerouslySetInnerHTML={{
+                __html: dibujarCuerpo3D(pjEl, poseEl, {
+                  gesto: g(caraEl),
+                  uid: `mh${uid.current}`,
+                  giro: -GIRO,
+                  elev: ELEV,
+                  ropaEl: null,
+                }),
+              }}
+            />
+          </g>
+        </svg>
       </div>
 
       <p className={styles.kick}>

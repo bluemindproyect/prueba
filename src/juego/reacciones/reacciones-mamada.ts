@@ -19,6 +19,13 @@ export interface ResultadoM {
   segundos: number;
 }
 
+import { POSES } from '../chica/chica-cuerpo-ropa-y-poses';
+import type { Pose } from '../chica/chica-cuerpo-ropa-y-poses';
+import type { PoseChico } from '../chico/chico-cuerpo-y-poses';
+import { poseDeElla, poseDeEl } from '../cuerpo3d/cuerpo-3d';
+import type { Pose3D } from '../cuerpo3d/cuerpo-3d';
+import { fondo, posesDe, profundidadDe, vaiven } from '../animaciones/animacion-mamada';
+
 const META_BASE = 100;
 const META_PASO = 22;
 const META_TOPE = 300;
@@ -102,4 +109,65 @@ export function resultadoM(s: Estado): ResultadoM {
     chorros: Math.round(s.chorros),
     segundos: Math.round(s.tiempo),
   };
+}
+
+/* =====================================================================
+   CÓMO SE COLOCAN (3D)
+   ===================================================================== */
+
+/** Cámara: tres cuartos, enfrentados. */
+export const GIRO_M = 60;
+export const ELEV_M = 8;
+/** Medio hueco entre los dos, en px. */
+export const SEPARACION_M = 21;
+
+/** De perrito: ella doblada, él encima de su cadera. */
+const PERRO_ELLA: Pose = { ...POSES[0], id: 'perro', nombre: 'De perrito', di: 44, fi: 20, dd: 44, fd: 20, inc: -32, cab: -14, sep: 26, rod: 30, flex: 62, cara: 'ojoscerrados' };
+const PERRO_EL: PoseChico = { izq: [56, 78], der: [56, 78], cab: 14, inc: 22 };
+
+export interface Poses3D {
+  ella: Pose3D;
+  el: Pose3D;
+  /** gesto de ella */
+  caraElla: string;
+  /** gesto de él */
+  caraEl: string;
+  /** cuánto se acerca él, en px */
+  empuje: number;
+}
+
+/**
+ * Las poses del fotograma. El vaivén lo marca `s.tiempo` (no corre en pausa), más rápido si
+ * aprietas o si se está viniendo. En perrito el empuje mueve la cadera de él.
+ */
+export function poses3DDe(s: Estado, apretando: boolean): Poses3D {
+  const v = vaiven(s.tiempo, apretando || s.fase === 'corrida' ? 'rapido' : 'firme');
+  const base = fondo('firme');
+  const env = base + (1 - base) * v;
+  const corrida = s.fase === 'corrida';
+
+  if (s.modo === 'perrito') {
+    return {
+      ella: { ...poseDeElla(PERRO_ELLA), apoyo: 1, cab: -14 + env * 4 },
+      el: poseDeEl({ ...PERRO_EL, inc: 22 + env * 5 }),
+      caraElla: corrida ? 'rendido' : 'ojoscerrados',
+      caraEl: corrida ? 'rendido' : 'ojoscerrados',
+      empuje: env * 5,
+    };
+  }
+
+  const p = posesDe(corrida ? 'garganta' : profundidadDe(nivelDe(s)), env);
+  return {
+    ella: { ...poseDeElla(p.ella), apoyo: 0.85 },
+    el: poseDeEl(p.el),
+    caraElla: p.ella.cara ?? 'ojoscerrados',
+    caraEl: corrida ? 'rendido' : 'embobado',
+    empuje: env * 2,
+  };
+}
+
+/** Dónde va cada uno, alrededor del centro del marco (x = 120). */
+export function sitiosDe(s: Estado, empuje: number): { ellaX: number; otroX: number } {
+  const acerca = s.modo === 'perrito' ? empuje : empuje * 0.4;
+  return { ellaX: 120 - SEPARACION_M - acerca, otroX: 120 + SEPARACION_M - empuje };
 }
