@@ -36,13 +36,15 @@ export interface Pose3D {
   apoyo: number;
   /** pene (solo él): ángulo desde colgando hacia adelante/arriba, hacia un lado y largo (1 normal) */
   pene: number; peneLado: number; peneLargo: number;
+  /** 0 a 1: con ropa se le marca el bulto */
+  ereccion: number;
 }
 
 export const POSE3D_BASE: Pose3D = {
   pelvis: 0, cintura: 0, pecho: 0, cuello: 0, cab: 0, inclinar: 0, ladear: 0, cinturaF: 0, pechoF: 0, cuelloF: 0, cabezaGiro: 0, cabezaF: 0,
   hombros: 0, di: 6, fi: 3, mi: 0, pi: 0, pfi: 0, pmi: 0, hi: 0, ci: 0, dd: 6, fd: 3, md: 0, pd: 0, pfd: 0, pmd: 0, hd: 0, cd: 0,
   cadera: 0, rodilla: 0, pie: 0, dedos: 0, abre: 3, giro: 0, caderaDif: 0, rodillaDif: 0, apoyo: 0,
-  pene: 9, peneLado: 0, peneLargo: 1,
+  pene: 9, peneLado: 0, peneLargo: 1, ereccion: 0,
 };
 
 /** `inc` (inclinación de lado) se reparte entre pelvis, cintura y pecho. */
@@ -111,7 +113,7 @@ export function poseDeEl(p: PoseChico): Pose3D {
   const pr = piernasDe(p, 'el');
   const dobla = p.dobla ?? 0;
   return pose3D({
-    inclinar: p.inclinar ?? 0, ladear: p.ladear ?? 0, pene: p.pene ?? 9, peneLado: p.peneLado ?? 0, peneLargo: p.peneLargo ?? 1,
+    inclinar: p.inclinar ?? 0, ladear: p.ladear ?? 0, pene: p.pene ?? 9 + (p.ereccion ?? 0) * 88, peneLado: p.peneLado ?? 0, peneLargo: p.peneLargo ?? 1, ereccion: p.ereccion ?? 0,
     inc: p.inc ?? 0, cab: p.cab ?? 0,
     di: p.izq[0], fi: p.izq[1], dd: p.der[0], fd: p.der[1],
     pi: p.pi ?? 0, pfi: p.pfi ?? 0, pd: p.pd ?? 0, pfd: p.pfd ?? 0,
@@ -663,6 +665,14 @@ export function dibujarCuerpo3D(pj: Personaje3D, n: Pose3D, op: OpcionesCuerpo):
     ropaTorso = unir(tubo(pasos(232, 275, 3), 1) + frente.abajo.join(''), ropaEl.abajo, bB, 1.6) + unir(tubo(pasos(140, 240, 3), 1.1), ropaEl.arriba, bA, 1.6) +
       pieza('pecho', 13.5, 'frente', trazo('M112 141 L120 152 L128 141', 1.4, 0.9, bA) + `<circle cx="120" cy="170" r="1.1" fill="${bA}"/><circle cx="120" cy="190" r="1.1" fill="${bA}"/><circle cx="120" cy="210" r="1.1" fill="${bA}"/>`);
     ropaAtras = unir(atras.abajo.join(''), ropaEl.abajo, bB, 1.6) + unir(atras.arriba.join(''), ropaEl.arriba, bA, 1.6);
+    // El bulto: con erección se le marca en el pantalón, hacia arriba (la tela no lo deja salir).
+    const er = clamp(n.ereccion ?? 0, 0, 1);
+    if (er > 0.02) {
+      const b0 = ap3(T.pelvis, [120, 270, 13]), b1 = ap3(T.pelvis, [120, 270 - 15 * er, 15 + 4 * er]);
+      const bulto = unir(tramo(proy(b0), proy(b1), (2.5 + 4 * er) * k, (2 + 3.4 * er) * k), oscurecer(ropaEl.abajo, -0.08), bB, 1.4);
+      if (camZ(b1) >= zPelvis - 2) ropaTorso += bulto;
+      else ropaAtras = bulto + ropaAtras;
+    }
   }
 
   // Cabeza y pelo

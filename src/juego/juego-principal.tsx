@@ -17,11 +17,13 @@ import type { PasoGuia } from './ui/guia-tutorial';
 import { ETAPAS, LOOK_EL, T, ZONAS } from './datos/datos-lugares-personas-y-tiempos';
 import type { Persona } from './datos/datos-lugares-personas-y-tiempos';
 import { gestoDeEl, gestoPorId } from './caras/caras-lista-de-gestos';
+import { CHICO_PARADO } from './chico/chico-cuerpo-y-poses';
 import type { Gesto } from './caras/caras-lista-de-gestos';
 import {
   avanzar,
   dejarPista,
   distante,
+  cercaniaVista,
   elAqui,
   elCerca,
   etapaDe,
@@ -66,6 +68,14 @@ import styles from './juego-principal.module.css';
 const CLAVE = 'a-sus-espaldas-mundo-v1';
 
 /** Cara de cada quien según cómo es. */
+/** Lo que dice Daniel cuando a alguien con quien ella ya estuvo se le para al verla pasar. */
+const FRASES_BULTO: readonly ((n: string) => string)[] = [
+  (n) => `¿Y a ${n} qué le pasa contigo?`,
+  (n) => `¿Por qué ${n} se pone así cuando pasas?`,
+  (n) => `${n} no te quita los ojos de encima…`,
+  (n) => `¿Qué hay entre tú y ${n}?`,
+];
+
 const GESTO_OTRO: Record<Persona['rasgo'], string> = { timido: 'timido', ingenuo: 'embobado', culpa: 'dudoso', miedo: 'ansiosootro' };
 
 const TITULO_AVISO: Record<Aviso['tipo'], string> = {
@@ -295,13 +305,49 @@ export default function Paseo() {
   const puedeCerrarAhora = puedeCerrar(e);
   const personaCerca = cerca && cerca !== 'el' ? (aqui.find(({ p }) => p.id === cerca) ?? null) : null;
   const juntoAEl = cerca === 'el' && aquiEl;
+
+  // Si pasa junto a alguien con quien ya estuvo, a él se le para. Si Daniel está en el cuarto, lo
+  // nota: lo dice, la mira con recelo y le sube la sospecha (una vez por persona en cada cuarto).
+  const yaReacciono = useRef<Set<string>>(new Set());
+  const [elCeloso, setElCeloso] = useState(false);
+  useEffect(() => {
+    yaReacciono.current = new Set();
+  }, [e.lugar]);
+  const conQuienEstuvo = cerca && cerca !== 'el' && (e.veces[cerca] ?? 0) > 0 ? cerca : null;
+  useEffect(() => {
+    if (!conQuienEstuvo || !aquiEl || yaReacciono.current.has(conQuienEstuvo)) return;
+    yaReacciono.current.add(conQuienEstuvo);
+    const nombre = personas(e.ciclo).find((p) => p.id === conQuienEstuvo)?.nombre ?? 'ese';
+    const frase = FRASES_BULTO[Math.floor(Math.random() * FRASES_BULTO.length)](nombre);
+    const a = window.setTimeout(() => {
+      hacer((st) => cercaniaVista(st, 1, 0, true));
+      setElCeloso(true);
+      decir('el', frase);
+    }, 900);
+    const b = window.setTimeout(() => setElCeloso(false), 6000);
+    return () => {
+      window.clearTimeout(a);
+      window.clearTimeout(b);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [conQuienEstuvo, aquiEl]);
   const bloqueado = mapa || probador || menu || !!e.aviso || !!enCurso || !!resultado || abrazando;
 
   const gente: Figura[] = aqui.map(({ p }) => {
     const n = corazones(e, p);
-    return { id: p.id, nombre: p.nombre, x: xs[p.id], look: p.look, g: gesto(n >= 4 ? 'embobado' : GESTO_OTRO[p.rasgo]), corazones: n };
+    // con quien ya estuvo: al tenerla cerca se le para (se le marca en el pantalón)
+    const excitado = conQuienEstuvo === p.id;
+    return {
+      id: p.id,
+      nombre: p.nombre,
+      x: xs[p.id],
+      look: p.look,
+      g: gesto(excitado || n >= 4 ? 'embobado' : GESTO_OTRO[p.rasgo]),
+      corazones: n,
+      pose: excitado ? { ...CHICO_PARADO, ereccion: 1 } : undefined,
+    };
   });
-  if (aquiEl) gente.unshift({ id: 'el', nombre: e.nombre, x: xs.el, look: LOOK_EL, g: gestoEl, corazones: null, esEl: true });
+  if (aquiEl) gente.unshift({ id: 'el', nombre: e.nombre, x: xs.el, look: LOOK_EL, g: elCeloso ? gesto('receloso') : gestoEl, corazones: null, esEl: true });
 
   const caraElla = juntoAEl
     ? 'dulce'
@@ -453,11 +499,27 @@ export default function Paseo() {
     guardado.registrar('cerrar', { con: p.id, lugar: s.lugar, entra: plan.entra, cerca: plan.cerca });
   };
 
+  /** Bajarle el pantalón: ahí mismo, aunque haya gente o esté Daniel. */
+  const hacerloAqui = (p: Persona) => {
+    const s = eRef.current;
+    if (enCurso) return;
+    const testigos = presentes(s).filter(({ p: q }) => q.id !== p.id).length;
+    const plan: Plan = elAqui(s)
+      ? // Daniel está aquí: los ve en cuanto empiezan
+        { entra: true, en: 4, cerca: true, publico: true, testigos }
+      : { ...planear(s), publico: true, testigos };
+    setBurbuja(null);
+    setEnCurso({ con: p, plan, etapa: etapaDe(s), sospecha: s.sospecha });
+    guardado.registrar('aqui-mismo', { con: p.id, lugar: s.lugar, testigos, el: elAqui(s) });
+  };
+
   const alTerminar = (final: Final, alcanzado: number, reaccion?: Reaccion, mamada?: MamadaResultado, segundos = 0) => {
     const m = enCurso;
     if (!m) return;
     const r = terminarMomento(eRef.current, m.con, m.plan, final, alcanzado, Math.random, reaccion, mamada, segundos);
-    const s: Estado = { ...r.estado, ultimo: Date.now() };
+    let s: Estado = { ...r.estado, ultimo: Date.now() };
+    // Ahí mismo: los que miraban lo van a contar.
+    if (m.plan.publico && m.plan.testigos) s = cercaniaVista(s, 2, m.plan.testigos, false);
     eRef.current = s;
     setE(s);
     setEnCurso(null);
@@ -508,6 +570,7 @@ export default function Paseo() {
     acciones.push({ ...txt('lucirte'), hacer: () => hablar(p, 'mostrarte'), bolita: true });
     if (sigue) acciones.push({ ...txt('ocupada', { nombre: sigue.nombre }), hacer: () => undefined, off: true, bolita: true });
     else acciones.push({ ...txt('invitar', { nombre: p.nombre }), hacer: () => invitarA(p), rosa: true, bolita: true });
+    acciones.push({ ...txt('bajarle', { nombre: p.nombre }), hacer: () => hacerloAqui(p), rosa: true, bolita: true });
   } else if (juntoAEl) {
     acciones.push({ ...txt('tierna'), hacer: serTierna, bolita: true });
     acciones.push({ ...txt('fria'), hacer: serFria, bolita: true });

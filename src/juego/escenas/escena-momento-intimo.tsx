@@ -41,6 +41,17 @@ import styles from '../juego-principal.module.css';
  */
 
 type Fase = 'sube' | 'pasos' | 'decide' | 'frente' | 'parando' | 'mamada';
+/** El acto que eliges tú. La mamada va aparte (es el minijuego). */
+type ActoMomento = 'cerca' | 'abrazo' | 'beso' | 'depie' | 'perrito';
+const ACTOS_MOMENTO: [ActoMomento, string, string][] = [
+  ['cerca', '🫦', 'Acercarte'],
+  ['abrazo', '🤍', 'Abrazo'],
+  ['beso', '💋', 'Beso'],
+  ['depie', '🔥', 'De pie'],
+  ['perrito', '🐾', 'Perrito'],
+];
+/** Cuánto sube la excitación en cada acto (se multiplica por el ritmo y la intensidad). */
+const SUBE_ACTO: Record<ActoMomento, number> = { cerca: 0.25, abrazo: 0.6, beso: 0.8, depie: 1.1, perrito: 1.3 };
 type Ritmo = 'lento' | 'firme' | 'rapido';
 
 const g = (id: string): Gesto => gestoPorId(id) ?? (gestoPorId('neutra') as Gesto);
@@ -118,12 +129,20 @@ export function Momento({ escena, ancho, luz, lugar, otro, nombreEl, etapa, plan
   ritmoRef.current = ritmo;
   const [fase, setFase] = useState<Fase>('sube');
   const [desde, setDesde] = useState(0); // segundos desde que cambió la fase
-  const [linea, setLinea] = useState('Cierras la puerta.');
+  const [linea, setLinea] = useState(plan.publico ? 'Le bajas el pantalón ahí mismo.' : 'Cierras la puerta.');
   const [reaccion, setReaccion] = useState<Reaccion | null>(null);
   const [mm, setMm] = useState<EstadoMamada | null>(null);
+  // Tú eliges el acto y la intensidad; él termina solo cuando su excitación llega a TERMINA_EN.
+  const [acto, setActo] = useState<ActoMomento>('cerca');
+  const actoRef = useRef<ActoMomento>('cerca');
+  actoRef.current = acto;
+  const [enActo, setEnActo] = useState(0); // segundos desde que elegiste el acto
+  const [intensidad, setIntensidad] = useState(50);
+  const intRef = useRef(50);
+  intRef.current = intensidad;
   const mamadaHecha = useRef<ResultadoM | undefined>(undefined);
   // Dónde le dejó las manchas al terminar (se quedan hasta el final de la escena).
-  const manchas = useRef<DondeManchas | null>(null);
+  const manchas = useRef<{ donde: DondeManchas; fuerza: number } | null>(null);
   const segundos = useRef(0);
   const tRef = useRef(0);
   tRef.current = t;
@@ -151,16 +170,23 @@ export function Momento({ escena, ancho, luz, lugar, otro, nombreEl, etapa, plan
   useEffect(() => {
     const id = window.setInterval(() => {
       setDesde((d) => d + 0.05);
+      setEnActo((d) => d + 0.05);
       segundos.current += 0.05;
       const f = faseRef.current;
-      if (f === 'sube' || f === 'pasos' || f === 'frente') setT((v) => Math.min(Math.max(TOPE, TERMINA_EN), v + SUBE[ritmoRef.current] * 0.05));
+      // sube con el ritmo, el acto y la intensidad: más intenso, antes termina él
+      const k = SUBE[ritmoRef.current] * SUBE_ACTO[actoRef.current] * (0.3 + (1.4 * intRef.current) / 100);
+      if (f === 'sube' || f === 'pasos' || f === 'frente') setT((v) => Math.min(Math.max(TOPE, TERMINA_EN), v + k * 0.05));
     }, 50);
     return () => window.clearInterval(id);
   }, []);
 
   // Si él viene, primero se oyen los pasos y luego abre la puerta.
   useEffect(() => {
-    if (fase === 'sube' && plan.entra && t >= plan.en - 10) {
+    if (fase === 'sube' && plan.entra && plan.publico && t >= plan.en) {
+      // ahí mismo y con él en el cuarto: no hay pasos, ya los está viendo
+      ir('decide');
+      navigator.vibrate?.([30, 60, 30]);
+    } else if (fase === 'sube' && plan.entra && !plan.publico && t >= plan.en - 10) {
       ir('pasos');
       navigator.vibrate?.(40);
     } else if (fase === 'pasos' && t >= plan.en) {
@@ -192,6 +218,14 @@ export function Momento({ escena, ancho, luz, lugar, otro, nombreEl, etapa, plan
     setReaccion(elegirReaccion(etapa));
     ir('frente');
   };
+
+  /** Eliges un acto; si tocas el que ya está, lo paras (vuelves a solo acercarte). */
+  const elegirActo = (a: ActoMomento) => {
+    setActo((x) => (x === a && a !== 'cerca' ? 'cerca' : a));
+    setEnActo(0);
+    navigator.vibrate?.(15);
+  };
+  const puedeActo = fase === 'sube' || fase === 'pasos' || fase === 'frente';
 
   /** Se arrodilla: entra el minijuego. */
   const empezarMamada = () => {
@@ -231,11 +265,11 @@ export function Momento({ escena, ancho, luz, lugar, otro, nombreEl, etapa, plan
   const y0M = mamando ? Math.min(PISO - 200, 60 + zoomM * 40) : 0;
 
   const separados = fase === 'parando';
-  // Pasado el punto medio se ponen de perrito, salvo cuando él entra o ella se aparta.
-  const perrito = !separados && fase !== 'decide' && !mamando && t >= 62;
+  // De perrito cuando tú lo eliges, salvo cuando él entra o ella se aparta.
+  const perrito = !separados && fase !== 'decide' && !mamando && acto === 'perrito';
   // El empuje: va y viene con el ritmo. Mueve al otro hacia ella y a ella un poco.
-  const vaiven = perrito ? Math.sin(desde * EMPUJE[ritmo]) : 0;
-  const d = separados ? 0 : perrito ? SEP_PERRITO + vaiven * 2.4 : t < 20 ? lerp(76, 40, t / 20) : t < 45 ? lerp(40, 34, (t - 20) / 25) : lerp(34, 28, (t - 45) / 20);
+  const vaiven = perrito ? Math.sin(enActo * EMPUJE[ritmo] * (0.7 + intensidad / 170)) : 0;
+  const d = separados ? 0 : perrito ? SEP_PERRITO + vaiven * 2.4 : acto === 'cerca' ? 60 : acto === 'abrazo' ? 40 : acto === 'beso' ? 34 : 28;
   // Arrodillada la separación la manda SEPARACION, no el termómetro.
   const ellaX = mamando ? centro - SEPARACION / 2 : separados ? centro - 34 : centro - d / 2 - vaiven * 1.6;
   const otroX = mamando ? centro + SEPARACION / 2 : separados ? lerp(centro + 34, escX, desde / 0.9) : centro + d / 2 - vaiven * 3.2;
@@ -262,13 +296,15 @@ export function Momento({ escena, ancho, luz, lugar, otro, nombreEl, etapa, plan
           : 'nervios'
         : fase === 'frente' && desde < 1.5
           ? 'burla'
-          : t < 20
+          : acto === 'cerca'
             ? 'nervios'
-            : t < 45
+            : acto === 'abrazo' || acto === 'beso'
               ? 'deseoella'
-              : perrito
-                ? 'ojoscerrados'
-                : 'ojoscerrados';
+              : intensidad >= 75
+                ? 'gemido'
+                : intensidad >= 45
+                  ? 'jadeo'
+                  : 'ojoscerrados';
   const caraOtro =
     mamando
       ? profM === 'garganta' || pasoElFinal ? 'rendido' : 'embobado'
@@ -276,39 +312,37 @@ export function Momento({ escena, ancho, luz, lugar, otro, nombreEl, etapa, plan
       ? 'miedo'
       : fase === 'frente'
         ? 'avergonzado'
-        : t < 20
+        : acto === 'cerca'
           ? 'nervioso'
-          : t < 45
+          : acto === 'abrazo' || acto === 'beso'
             ? 'embobado'
-            : perrito
-              ? 'rendido'
-              : 'rendido';
+            : 'rendido';
   const poseElla = mamando
     ? poseEllaM
     : separados
     ? COMO_SI_NADA
     : perrito
       ? PERRO_ELLA
-      : t < 20
+      : acto === 'cerca'
         ? CERCA
-        : t < 30
+        : acto === 'abrazo'
           ? ABRAZO
-          : t < 45
+          : acto === 'beso'
             ? BESO
-            : FUERTES[(Math.floor(desde / 5) + fase4) % FUERTES.length];
+            : FUERTES[Math.floor(enActo / 5) % FUERTES.length];
   const poseOtro: PoseChico = mamando
     ? poseOtroM
     : separados
     ? { ...CHICO_PARADO, paso: desde < 0.9 ? Math.sin(desde * 18) : 0 }
     : perrito
       ? PERRO_EL
-      : t < 20
+      : acto === 'cerca'
         ? CHICO_PARADO
-        : t < 30
+        : acto === 'abrazo'
           ? ABRAZO_EL
-          : t < 45
+          : acto === 'beso'
             ? BESO_EL
-            : Math.floor(desde / 5) % 2 === 0
+            : Math.floor(enActo / 5) % 2 === 0
               ? DETRAS_EL
               : ENCIMA_EL;
 
@@ -327,7 +361,9 @@ export function Momento({ escena, ancho, luz, lugar, otro, nombreEl, etapa, plan
   const colorTermo = t < 35 ? '#86c8ea' : t < 70 ? '#e88fb0' : '#e0457b';
 
   // Cuánta ropa queda y qué se lee: sube con el termómetro y cambia con el ritmo.
-  const tramo: Tramo = fase4 === 3 ? 3 : fase4 === 2 ? 2 : fase4 === 1 ? 1 : 0;
+  // ...y lo que pide el acto: para el beso ya sin top, de pie o de perrito sin nada.
+  const tramoActo = acto === 'depie' || acto === 'perrito' ? 3 : acto === 'beso' ? 1 : 0;
+  const tramo = Math.max(fase4, tramoActo) as Tramo;
   const ropa = ropaDe(tramo);
   const ropaElla = ropa === 'bikini' ? ROPA_BIKINI : ropa === 'topFuera' ? ROPA_TOP_FUERA : ROPA_DESNUDA;
   // A él se le va levantando con el termómetro; sin ropa se le ve.
@@ -336,11 +372,13 @@ export function Momento({ escena, ancho, luz, lugar, otro, nombreEl, etapa, plan
   // Él recoge el top del suelo cuando entra.
   const topX = fase === 'frente' ? puertaX + 62 : centro + 92;
   const corrida = t >= TERMINA_EN || (mamando && (mm?.fase === 'corrida' || pasoElFinal));
-  if (corrida && !manchas.current) manchas.current = mamando ? 'cara' : perrito ? 'espalda' : 'pecho';
-  const sudor = Math.min(7, Math.max(0, Math.floor((t - 45) / 8)));
+  // Lo que le deja encima depende de dónde estaba y de la intensidad (más intenso, más).
+  if (corrida && !manchas.current) manchas.current = { donde: mamando ? 'cara' : perrito ? 'espalda' : 'pecho', fuerza: 0.6 + intensidad / 100 };
+  // Suda más con la intensidad.
+  const sudor = Math.min(10, Math.max(0, Math.floor(((t - 45) / 8 + intensidad / 25) * (0.5 + intensidad / 100))));
   // Lo que chorrea: desde que se pone de perrito hasta que él entra o ella se aparta.
-  const chorrea = perrito && t >= 66;
-  const charco = Math.min(26, Math.max(0, (t - 66) * 1.4));
+  const chorrea = perrito && enActo >= 4;
+  const charco = perrito ? Math.min(26, Math.max(0, (enActo - 4) * 1.4)) : 0;
 
   // --- 3D: se traduce todo lo de arriba a cuerpos, ropa y cámara ---
   const pjElla = ELLA_3D;
@@ -351,9 +389,10 @@ export function Momento({ escena, ancho, luz, lugar, otro, nombreEl, etapa, plan
   const otroGira = -ellaGira;
   // Solo de perrito se apoya en el piso (el apoyo la inclina sola hasta que las manos tocan el suelo).
   // Arrodillada (mamada) va derecha: con apoyo se tumbaba en el piso.
-  const apoyoElla = mamando ? 0 : perrito ? Math.min(1, Math.max(0, (t - 62) / 1.2)) : 0;
+  const apoyoElla = mamando ? 0 : perrito ? Math.min(1, Math.max(0, enActo / 1.2)) : 0;
   const poseElla3D = { ...poseDeElla(poseElla), apoyo: apoyoElla };
-  const poseOtro3D = poseDeEl(poseOtro);
+  // Se le levanta con la excitación; después de terminar baja un poco.
+  const poseOtro3D = poseDeEl({ ...poseOtro, ereccion: corrida && !mamando ? 0.55 : ereccion });
   const ropaElla3D = ropaDeElla(ropaElla, ELLA_3D.c.piel);
   // El otro con su propia ropa (la de su `look`); Daniel, el que entra, con la suya.
   const ropaEl3D = desnudoEl ? null : { arriba: otro.look.ropa, abajo: otro.look.pantalon, zapatos: ROPA_EL.zapatos };
@@ -361,17 +400,21 @@ export function Momento({ escena, ancho, luz, lugar, otro, nombreEl, etapa, plan
   const ropaDaniel = { arriba: LOOK_EL.ropa, abajo: LOOK_EL.pantalon, zapatos: ROPA_EL.zapatos };
   // Mojada y despeinada: la cara 3D lo cuenta con el sudor y el brillo.
   const gestoElla = g(caraElla);
-  const gestoEllaFinal: Gesto = t >= 78 ? { ...gestoElla, extras: [...gestoElla.extras, 'sudor', 'brillo'] as Gesto['extras'] } : gestoElla;
+  const gestoEllaFinal: Gesto = t >= 78 - intensidad * 0.4 ? { ...gestoElla, extras: [...gestoElla.extras, 'sudor', 'brillo'] as Gesto['extras'] } : gestoElla;
 
+  // Jadea (el pecho sube y baja rápido) cuando el acto ya va en serio y la intensidad es alta.
+  const jadea = !separados && fase !== 'decide' && t >= 30 && intensidad >= 45;
   // Ella, con sus manchas si ya terminó él.
   const ellaSvg = (
     <g transform={poner(ellaX, 1, SE, mamando ? subeM : 0)}>
       <g
+        className={jadea ? styles.jadea : undefined}
+        style={jadea ? { animationDuration: `${(1.25 - intensidad / 125).toFixed(2)}s` } : undefined}
         dangerouslySetInnerHTML={{
           __html: dibujarCuerpo3D(pjElla, poseElla3D, { gesto: gestoEllaFinal, uid: `e${uid.current}`, giro: ellaGira, elev: ELEV, ropaElla: ropaElla3D }),
         }}
       />
-      {manchas.current && <g dangerouslySetInnerHTML={{ __html: manchasSvg(articulaciones3D(pjElla, poseElla3D, ellaGira, ELEV), manchas.current) }} />}
+      {manchas.current && <g dangerouslySetInnerHTML={{ __html: manchasSvg(articulaciones3D(pjElla, poseElla3D, ellaGira, ELEV), manchas.current.donde, 1, manchas.current.fuerza) }} />}
     </g>
   );
 
@@ -401,7 +444,7 @@ export function Momento({ escena, ancho, luz, lugar, otro, nombreEl, etapa, plan
   return (
     <div className={styles.momento} role="dialog" aria-label="El momento">
       <div className={styles.momentoEscena}>
-      <svg className={styles.svg} viewBox={`${x0} ${y0M} ${ventana} ${altoM}`} preserveAspectRatio="xMidYMid slice" role="img" aria-label={texto}>
+      <svg className={styles.svg} viewBox={`${x0} ${y0M} ${ventana} ${altoM}`} preserveAspectRatio="xMidYMid meet" role="img" aria-label={texto}>
         <Cuarto escena={escena} ancho={ancho} luz={luz} />
         {/* la sombra de él, alargada en el suelo desde la puerta */}
         {elVisible && (
@@ -538,7 +581,7 @@ export function Momento({ escena, ancho, luz, lugar, otro, nombreEl, etapa, plan
         {corrida && (
           <>
             <ellipse className={styles.mancha} cx={centro - 44} cy={PISO - 2} rx="24" ry="5" fill="#efe7dc" pointerEvents="none" />
-            {[0, 1, 2, 3].map((i) => (
+            {Array.from({ length: 3 + Math.round(intensidad / 20) }, (_, i) => i).map((i) => (
               <g key={`g${i}`} transform={`translate(${centro - 14 + ((i * 11) % 26)} ${PISO - 108 - ((i * 13) % 20)})`}>
                 <ellipse rx="1.7" ry="2.6" fill="#fff" opacity="0.9" className={styles.sudor} style={{ animationDelay: `${i * 0.4}s` }} />
               </g>
@@ -557,54 +600,6 @@ export function Momento({ escena, ancho, luz, lugar, otro, nombreEl, etapa, plan
         <rect x={x0} y={y0M} width={ventana} height={altoM} fill="#0a0410" opacity={oscuro} pointerEvents="none" />
       </svg>
 
-      <p className={styles.lugarMomento}>🔒 {lugar}</p>
-      {fase === 'sube' && t >= 20 && (
-        <button type="button" className={styles.mamarBtn} onClick={empezarMamada}>
-          🙇 Arrodillarte
-          <small>bajar hasta él</small>
-        </button>
-      )}
-      {/* El termómetro de excitación: sube con el ritmo que eliges */}
-      <div className={styles.termo} role="meter" aria-label="Excitación" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(t)}>
-        <small className={styles.termoNivel}>{nivel}/8</small>
-        <div className={styles.termoTubo}>
-          <i style={{ height: `${t}%`, background: `linear-gradient(0deg, #86c8ea, ${colorTermo})` }} />
-          {[1, 2, 3, 4, 5, 6, 7].map((m) => (
-            <b key={m} style={{ bottom: `${(m / 8) * 100}%` }} />
-          ))}
-        </div>
-        <span className={styles.termoBulbo} style={{ background: colorTermo, animationDuration: `${(60 / bpm).toFixed(2)}s` }}>
-          ♥
-        </span>
-        <small className={styles.termoRitmo} aria-label={`Ritmo: ${NOMBRE_RITMO[ritmo]}`}>
-          {SUBE_RITMO[ritmo]}
-        </small>
-      </div>
-      {fase === 'pasos' && <p className={styles.pasos}>👣 👣 👣</p>}
-      {fase === 'decide' && (
-        <div className={styles.decide}>
-          <button type="button" className={styles.parar} onClick={parar} data-tour="parar">
-            <span>✋</span>Parar
-            <small>lo escondes</small>
-          </button>
-          <button type="button" className={styles.seguir} onClick={seguir} data-tour="seguir">
-            <span>💗</span>Seguir
-            <small>él los ve</small>
-          </button>
-        </div>
-      )}
-      {/* Él los vio y siguieron: su reacción, y la opción de parar cuando tú quieras. */}
-      {fase === 'frente' && r && (
-        <div className={cn(styles.decide, styles.frente)}>
-          <p className={styles.reaccion}>
-            {nombreEl}: <b>{seFue ? 'Se fue' : r.nombre}</b>
-          </p>
-          <button type="button" className={styles.parar} onClick={parar}>
-            <span>✋</span>Parar
-            <small>ya no sigues</small>
-          </button>
-        </div>
-      )}
       </div>
 
       {/* Tus controles: ritmo y terminar. El momento dura lo que tú quieras. */}
@@ -612,9 +607,61 @@ export function Momento({ escena, ancho, luz, lugar, otro, nombreEl, etapa, plan
         {fase === 'mamada' && (
           <div className={styles.mamadaCapa}>
             <MamadaJuego pausada={desde < T_BAJAR} onProgreso={setMm} onFinish={alMamada} />
+            <button type="button" className={styles.levantarBtn} onClick={() => ir('sube')}>
+              ⬆ Levantarte
+            </button>
           </div>
         )}
         <div className={styles.controlesMomento}>
+          {/* Arriba: dónde están y la excitación (antes flotaban encima de la escena) */}
+          <div className={styles.barraMomento}>
+            <span className={styles.lugarChip}>{plan.publico ? `👀 ${lugar}${plan.testigos ? ` · ${plan.testigos} mirando` : ''}` : `🔒 ${lugar}`}</span>
+            <div className={styles.termoH} role="meter" aria-label="Excitación" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(t)}>
+              <i style={{ width: `${t}%`, background: `linear-gradient(90deg, #86c8ea, ${colorTermo})` }} />
+              <b style={{ left: `${Math.min(100, TERMINA_EN)}%` }} title="Aquí termina él" />
+            </div>
+            <span className={styles.latido} style={{ color: colorTermo, animationDuration: `${(60 / bpm).toFixed(2)}s` }}>
+              ♥ {nivel}/8
+            </span>
+          </div>
+          {fase === 'pasos' && <p className={styles.avisoMomento}>👣 Se oyen pasos en el pasillo…</p>}
+          {fase === 'decide' && (
+            <div className={styles.decideFila}>
+              <button type="button" className={styles.parar} onClick={parar} data-tour="parar">
+                <span>✋</span>Parar
+                <small>lo escondes</small>
+              </button>
+              <button type="button" className={styles.seguir} onClick={seguir} data-tour="seguir">
+                <span>💗</span>Seguir
+                <small>él los ve</small>
+              </button>
+            </div>
+          )}
+          {fase === 'frente' && r && (
+            <div className={styles.decideFila}>
+              <p className={styles.reaccion}>
+                {nombreEl}: <b>{seFue ? 'Se fue' : r.nombre}</b>
+              </p>
+              <button type="button" className={styles.parar} onClick={parar}>
+                <span>✋</span>Parar
+                <small>ya no sigues</small>
+              </button>
+            </div>
+          )}
+          {corrida && !mamando && <p className={styles.avisoMomento}>💦 {otro.nombre} terminó</p>}
+
+          <p className={styles.controlesTitulo}>Acto · tú lo empiezas y lo cambias</p>
+          <div className={styles.actosMomento}>
+            {ACTOS_MOMENTO.map(([id, ico, nombre]) => (
+              <button key={id} type="button" className={cn(styles.ritmoBtn, acto === id && !mamando && styles.ritmoOn)} aria-pressed={acto === id} onClick={() => elegirActo(id)} disabled={!puedeActo}>
+                {ico} {nombre}
+              </button>
+            ))}
+            <button type="button" className={styles.ritmoBtn} onClick={empezarMamada} disabled={fase !== 'sube'}>
+              🙇 Arrodillarte
+            </button>
+          </div>
+
           <p className={styles.controlesTitulo}>Ritmo</p>
           <div className={styles.ritmos}>
             {(['lento', 'firme', 'rapido'] as const).map((rt) => (
@@ -623,10 +670,17 @@ export function Momento({ escena, ancho, luz, lugar, otro, nombreEl, etapa, plan
               </button>
             ))}
           </div>
+
+          <label className={styles.intensidad}>
+            <span>Intensidad</span>
+            <input type="range" min={0} max={100} value={intensidad} onChange={(ev) => setIntensidad(Number(ev.target.value))} disabled={fase === 'parando'} />
+            <b>{intensidad}</b>
+          </label>
+
           <button type="button" className={styles.terminarBtn} onClick={acabar} disabled={fase === 'parando' || fase === 'decide' || fase === 'mamada'}>
             Terminar
           </button>
-          <p className={styles.controlesNota}>No hay tiempo límite: terminas cuando tú quieras.</p>
+          <p className={styles.controlesNota}>Más intensidad: ella suda y jadea más, y él se excita antes y termina con más.</p>
         </div>
       </div>
     </div>

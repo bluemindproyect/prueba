@@ -44,6 +44,8 @@ export interface PoseChico {
   peneLado?: number;
   /** largo del pene (1 = normal) */
   peneLargo?: number;
+  /** erección de 0 a 1: sin ropa levanta el pene (si no trae `pene`); con ropa marca un bulto */
+  ereccion?: number;
   /** brazo izquierdo hacia adelante (+) o atrás (−): hombro y antebrazo */
   pi?: number;
   pfi?: number;

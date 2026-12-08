@@ -1308,6 +1308,12 @@
       "corto": "Esperar",
       "activa": true,
       "minutos": 15
+    },
+    "bajarle": {
+      "ico": "👖",
+      "texto": "Bajarle el pantalón a {nombre} (aquí mismo)",
+      "corto": "Aquí mismo",
+      "activa": true
     }
   },
   "probador": [

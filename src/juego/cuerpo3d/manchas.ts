@@ -15,7 +15,8 @@ const mezcla = (a: P, b: P, t: number): P => [a[0] + (b[0] - a[0]) * t, a[1] + (
 const f = (n: number): string => n.toFixed(1);
 
 /** `cuanto` de 0 a 1: van apareciendo mientras se viene y luego se quedan. */
-export function manchasSvg(q: Record<Articulacion, P>, donde: DondeManchas, cuanto = 1): string {
+/** `fuerza` (0.5 a 1.6) sale de la intensidad: más grande y más manchas. */
+export function manchasSvg(q: Record<Articulacion, P>, donde: DondeManchas, cuanto = 1, fuerza = 1): string {
   const k = Math.max(0, Math.min(1, cuanto));
   if (k <= 0) return '';
   // [centro, ancho, alto]
@@ -32,8 +33,13 @@ export function manchasSvg(q: Record<Articulacion, P>, donde: DondeManchas, cuan
     sitios.push([q.pecho, 10, 7], [mezcla(q.pecho, q.pelvis, 0.35), 8, 6], [mezcla(q.pecho, q.pelvis, 0.7), 6, 5]);
     gotas.push([mezcla(q.pecho, q.pelvis, 0.35), 10]);
   }
+  if (fuerza > 1.15) {
+    // salpicaduras extra cuando él termina fuerte
+    sitios.push([[q.pecho[0] - 9, q.pecho[1] + 6], 4, 3], [mezcla(q.pelvis, q.pecho, 0.5), 5, 4]);
+    if (donde === 'cara') sitios.push([[q.cabeza[0] - 6, q.cabeza[1] + 2], 4.5, 3.5]);
+  }
   const n = Math.max(1, Math.ceil(sitios.length * k));
-  const esc = 0.55 + 0.45 * k;
+  const esc = (0.55 + 0.45 * k) * Math.max(0.5, Math.min(1.6, fuerza));
   const manchas = sitios
     .slice(0, n)
     .map(([c, rx, ry], i) => {

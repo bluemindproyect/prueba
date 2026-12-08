@@ -104,6 +104,10 @@ export interface Plan {
   en: number;
   /** él estaba en el mismo lugar (la misma casa, el mismo hotel…) */
   cerca: boolean;
+  /** «Bajarle el pantalón»: ahí mismo, sin cerrar ninguna puerta */
+  publico?: boolean;
+  /** cuántos más lo vieron (para los chismes) */
+  testigos?: number;
 }
 
 export function planear(e: Estado, rng: Rng = Math.random): Plan {

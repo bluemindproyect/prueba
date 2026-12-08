@@ -944,3 +944,120 @@ a.menuBtn2 {
   color: var(--text);
 }
 .reaccion b { color: var(--rose); }
+
+/* ---------- momento a solas: todo en el panel, nada encima de la escena ---------- */
+
+.controlesMomento {
+  overflow-y: auto;
+  align-content: start;
+}
+.barraMomento {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+}
+.lugarChip {
+  flex: none;
+  background: rgba(255, 255, 255, 0.06);
+  padding: 0.3rem 0.65rem;
+  border-radius: 999px;
+  font-family: var(--util);
+  font-size: 0.72rem;
+  color: var(--text);
+}
+.termoH {
+  position: relative;
+  flex: 1;
+  height: 12px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.08);
+  overflow: hidden;
+}
+.termoH i {
+  position: absolute;
+  inset: 0 auto 0 0;
+  border-radius: 999px;
+  transition: width 0.2s linear;
+}
+.termoH b {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 2px;
+  margin-left: -1px;
+  background: #fff;
+  opacity: 0.7;
+}
+.latido {
+  flex: none;
+  font-family: var(--util);
+  font-size: 0.8rem;
+  animation: latidoMomento 1s ease-in-out infinite;
+}
+@keyframes latidoMomento {
+  50% {
+    transform: scale(1.18);
+  }
+}
+.avisoMomento {
+  margin: 0;
+  padding: 0.45rem 0.7rem;
+  border-radius: 10px;
+  background: rgba(232, 143, 176, 0.14);
+  color: var(--rose);
+  font-size: 0.9rem;
+  text-align: center;
+}
+.decideFila {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.6rem;
+  animation: decideIn 0.4s ease;
+}
+.decideFila .reaccion {
+  align-self: center;
+}
+.actosMomento {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+}
+.intensidad {
+  display: grid;
+  grid-template-columns: auto 1fr 2.2rem;
+  align-items: center;
+  gap: 0.6rem;
+  font-size: 0.9rem;
+  color: var(--text);
+}
+.intensidad input {
+  width: 100%;
+  accent-color: var(--rose);
+}
+.intensidad b {
+  font-family: var(--util);
+  text-align: right;
+}
+.levantarBtn {
+  position: absolute;
+  top: 0.6rem;
+  right: 0.6rem;
+  z-index: 6;
+  padding: 0.45rem 0.8rem;
+  border: 1px solid var(--rose);
+  border-radius: 12px;
+  background: rgba(23, 18, 31, 0.9);
+  color: #fff;
+  font-size: 0.85rem;
+}
+/* jadeo: el cuerpo sube y baja rápido al respirar (en un <g> interno, no pisa el transform de posición) */
+.jadea {
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+  animation: jadeo 0.8s ease-in-out infinite;
+}
+@keyframes jadeo {
+  50% {
+    transform: scale(1.012, 1.022);
+  }
+}
