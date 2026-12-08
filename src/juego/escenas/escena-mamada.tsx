@@ -43,6 +43,8 @@ interface Props {
   modoInicial?: Modo;
   /** Los colores de él. */
   look?: Look;
+  /** 0 a 100: más alta, él termina antes y deja más */
+  intensidad?: number;
 }
 
 export function Mamada({
@@ -52,7 +54,10 @@ export function Mamada({
   pausada = false,
   modoInicial = 'mamada',
   look = LOOK_EL,
+  intensidad = 50,
 }: Props) {
+  const intRef = useRef(intensidad);
+  intRef.current = intensidad;
   const [s, setS] = useState<Estado>(() => startMamada(modoInicial));
   const [aprietaUI, setAprietaUI] = useState(false);
   const sRef = useRef(s);
@@ -79,7 +84,7 @@ export function Mamada({
       if (document.hidden || quieto.current) return;
       reloj.current += dt;
       setS((p) => {
-        const n = tickMamada(p, aprieta.current, dt);
+        const n = tickMamada(p, aprieta.current, dt, intRef.current);
         sRef.current = n;
         return n;
       });
@@ -153,6 +158,7 @@ export function Mamada({
   const esPerrito = s.modo === 'perrito';
   // Dónde le dejó las manchas la primera vez que terminó (se quedan).
   const manchas = useRef<DondeManchas | null>(null);
+  const manchasFuerza = 0.6 + intensidad / 100;
   if (s.orgasmos > 0 && !manchas.current) manchas.current = esPerrito ? 'espalda' : 'cara';
   const color = corrida ? '#e0457b' : nivel > 70 ? '#e88fb0' : '#86c8ea';
 
@@ -185,7 +191,7 @@ export function Mamada({
   const ellaG = (
     <g transform={`translate(${ellaX - 120} 0)`}>
       <g dangerouslySetInnerHTML={{ __html: dibujarCuerpo3D(pjElla, poseElla, { gesto: g(caraElla), uid: `me${uid.current}`, giro: giroElla, elev: ELEV, ropaElla }) }} />
-      {manchas.current && <g dangerouslySetInnerHTML={{ __html: manchasSvg(articulaciones3D(pjElla, poseElla, giroElla, ELEV), manchas.current) }} />}
+      {manchas.current && <g dangerouslySetInnerHTML={{ __html: manchasSvg(articulaciones3D(pjElla, poseElla, giroElla, ELEV), manchas.current, 1, manchasFuerza) }} />}
     </g>
   );
   const elG = (soloBrazos: boolean) => (

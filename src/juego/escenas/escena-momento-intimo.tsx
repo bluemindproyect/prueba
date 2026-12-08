@@ -386,7 +386,8 @@ export function Momento({ escena, ancho, luz, lugar, otro, nombreEl, etapa, plan
   // De pie se miran; cuando él entra o ella se aparta, ella gira hacia la puerta.
   // De perrito le da la espalda (en cuatro, mirando al otro lado).
   const ellaGira = perrito ? GIRO + 180 : fase === 'decide' || fase === 'frente' || fase === 'parando' ? -GIRO : GIRO;
-  const otroGira = -ellaGira;
+  // él la sigue mirando aunque ella se voltee para el perrito
+  const otroGira = perrito ? -GIRO : -ellaGira;
   // Solo de perrito se apoya en el piso (el apoyo la inclina sola hasta que las manos tocan el suelo).
   // Arrodillada (mamada) va derecha: con apoyo se tumbaba en el piso.
   const apoyoElla = mamando ? 0 : perrito ? Math.min(1, Math.max(0, enActo / 1.2)) : 0;
@@ -606,10 +607,18 @@ export function Momento({ escena, ancho, luz, lugar, otro, nombreEl, etapa, plan
       <div className={styles.momentoTelefono}>
         {fase === 'mamada' && (
           <div className={styles.mamadaCapa}>
-            <MamadaJuego pausada={desde < T_BAJAR} onProgreso={setMm} onFinish={alMamada} />
-            <button type="button" className={styles.levantarBtn} onClick={() => ir('sube')}>
-              ⬆ Levantarte
-            </button>
+            {/* arriba, en su propia fila: no tapa nada del minijuego */}
+            <div className={styles.filaMamada}>
+              <label className={cn(styles.intensidad, styles.intensidadMamada)}>
+                <span>Intensidad</span>
+                <input type="range" min={0} max={100} value={intensidad} onChange={(ev) => setIntensidad(Number(ev.target.value))} />
+                <b>{intensidad}</b>
+              </label>
+              <button type="button" className={styles.levantarBtn} onClick={() => ir('sube')}>
+                ⬆ Levantarte
+              </button>
+            </div>
+            <MamadaJuego pausada={desde < T_BAJAR} onProgreso={setMm} onFinish={alMamada} intensidad={intensidad} look={otro.look} />
           </div>
         )}
         <div className={styles.controlesMomento}>

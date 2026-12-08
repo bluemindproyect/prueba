@@ -68,12 +68,14 @@ export function cambiarModo(s: Estado, modo: Modo): Estado {
   return { ...s, modo, carga: s.meta * 0.18, fase: 'activo' };
 }
 
-export function tickMamada(s: Estado, aprieta: boolean, dt: number): Estado {
+/** `intensidad` de 0 a 100 (50 = como antes): más alta, se carga antes y suelta más chorros. */
+export function tickMamada(s: Estado, aprieta: boolean, dt: number, intensidad = 50): Estado {
+  const ki = 0.5 + intensidad / 100;
   const tiempo = s.tiempo + dt;
 
   if (s.fase === 'corrida') {
     const carga = Math.max(0, s.carga - s.meta * 1.3 * dt);
-    const chorros = s.chorros + (2.6 + s.orgasmos * 1.6) * dt;
+    const chorros = s.chorros + (2.6 + s.orgasmos * 1.6) * ki * dt;
     const listo = carga <= 0 && tiempo - s.desdeCorrida >= CORRIDA_MIN;
     if (listo) {
       const meta = metaDe(s.orgasmos);
@@ -83,7 +85,7 @@ export function tickMamada(s: Estado, aprieta: boolean, dt: number): Estado {
   }
 
   const vel = s.modo === 'perrito' ? 1.12 : 1;
-  const subida = (SUBIDA + s.orgasmos * SUBIDA_PASO) * vel;
+  const subida = (SUBIDA + s.orgasmos * SUBIDA_PASO) * vel * ki;
   const caida = (CAIDA + s.orgasmos * CAIDA_PASO) * vel;
   const carga = clamp(s.carga + (aprieta ? subida : -caida) * dt, 0, s.meta);
 
