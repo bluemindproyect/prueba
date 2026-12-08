@@ -289,7 +289,8 @@ function coreografia(aj: Ajustes, acto: ActoId, r: Ritmo): Acto {
     const DURA = 9;
     const fondo = M.fondo[r] ?? 0.4;
     const archivos = [F.mamada, F.momento];
-    const base = { ropa: 'bikini' as const, desnudo: true, apoyo: 1, sube: abajo, d: SEP };
+    // arrodillada derecha, sin apoyo en el piso (eso es solo para el perrito)
+    const base = { ropa: 'bikini' as const, desnudo: true, apoyo: 0, sube: abajo, d: SEP };
     const mDesnudo: Marca = { tipo: 'ropa', texto: 'Él sin ropa (mamando)', buscar: [{ archivo: F.momento, texto: 'const desnudoEl' }] };
     return {
       archivos: [F.mamada, F.momento, F.minijuego],
@@ -304,7 +305,7 @@ function coreografia(aj: Ajustes, acto: ActoId, r: Ritmo): Acto {
           nombre: 'Se agacha',
           ir: V('T_BAJAR', 0.7) * 0.6,
           quedarse: 0,
-          cuadro: { ...base, ella: M.ella.ELLA_BAJA, el: parado, apoyo: 0.5, sube: abajo * 0.5, caraEl: 'nervioso' },
+          cuadro: { ...base, ella: M.ella.ELLA_BAJA, el: parado, sube: abajo * 0.5, caraEl: 'nervioso' },
           marcas: [mPose('ella', 'ELLA_BAJA', M.ella.ELLA_BAJA.nombre, archivos), mVar('pose', 'Y_RODILLAS', V('Y_RODILLAS', 60), archivos, 'px'), mDesnudo],
           tiempo: mVar('tiempo', 'T_BAJAR', V('T_BAJAR', 0.7), archivos),
         },

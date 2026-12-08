@@ -328,8 +328,9 @@ export function Momento({ escena, ancho, luz, lugar, otro, nombreEl, etapa, plan
   // De pie se miran; cuando él entra o ella se aparta, ella gira hacia la puerta.
   const ellaGira = fase === 'decide' || fase === 'frente' || fase === 'parando' ? -GIRO : GIRO;
   const otroGira = -ellaGira;
-  // Se apoya en el piso al agacharse (mamada) y de perrito; el apoyo inclina sola hasta las manos.
-  const apoyoElla = mamando ? (desde < T_BAJAR ? bajaK : 1) : perrito ? Math.min(1, Math.max(0, (t - 62) / 1.2)) : 0;
+  // Solo de perrito se apoya en el piso (el apoyo la inclina sola hasta que las manos tocan el suelo).
+  // Arrodillada (mamada) va derecha: con apoyo se tumbaba en el piso.
+  const apoyoElla = mamando ? 0 : perrito ? Math.min(1, Math.max(0, (t - 62) / 1.2)) : 0;
   const poseElla3D = { ...poseDeElla(poseElla), apoyo: apoyoElla };
   const poseOtro3D = poseDeEl(poseOtro);
   const ropaElla3D = ropaDeElla(ropaElla, ELLA_3D.c.piel);

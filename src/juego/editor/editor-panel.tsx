@@ -59,7 +59,7 @@ const AYUDA: Record<string, string> = {
   inclinar: 'Todo el cuerpo: −90 boca arriba, +90 boca abajo',
   ladear: 'Todo el cuerpo de lado: ±90 acostada de lado',
   SEPARACION: 'Distancia entre los dos (px)',
-  Y_RODILLAS: 'Cuánto se baja ella para quedar a la altura de su cadera',
+  Y_RODILLAS: 'Hundirla más (px). El cuerpo 3D ya se apoya solo en el piso: déjalo en 0',
   T_ABRIR: 'Segundos para abrir',
   T_CERRAR: 'Segundos para cerrar los brazos',
   T_PEGAR: 'Segundos para pegarse',

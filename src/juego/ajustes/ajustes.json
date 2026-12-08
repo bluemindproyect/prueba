@@ -548,7 +548,7 @@
       "nombre": "Mamada",
       "descripcion": "Ella arrodillada, él de pie inclinado con las manos en su cabeza.",
       "variables": {
-        "Y_RODILLAS": 60,
+        "Y_RODILLAS": 0,
         "SEPARACION": 20,
         "T_BAJAR": 0.7,
         "T_ABRIR": 0.35,
@@ -580,16 +580,17 @@
           "id": "bajaMamada",
           "nombre": "Se agacha",
           "cara": "labio",
-          "di": -49,
-          "fi": -127,
-          "dd": 3,
-          "fd": 136,
+          "di": 10,
+          "fi": -30,
+          "dd": 12,
+          "fd": -28,
           "inc": 19,
-          "cab": 13,
+          "cab": 10,
           "sep": 36,
           "rod": 18,
           "baja": 37,
-          "flex": 105
+          "flex": 78,
+          "ladear": -72
         },
         "ELLA_AGACHA": {
           "id": "agachada",
@@ -610,31 +611,31 @@
           "id": "mamando",
           "nombre": "Mamando",
           "cara": "sedienta",
-          "di": 34,
-          "fi": -92,
-          "dd": -4,
-          "fd": 117,
+          "di": 26,
+          "fi": 30,
+          "dd": 28,
+          "fd": 32,
           "inc": 23,
           "cab": 17,
           "sep": 11,
           "rod": 40,
           "baja": 81,
-          "flex": 110
+          "flex": 88
         },
         "ELLA_HONDO": {
           "id": "hondo",
           "nombre": "Hasta el fondo",
           "cara": "aguanta",
-          "di": 33,
-          "fi": 40,
-          "dd": 35,
-          "fd": 42,
+          "di": 24,
+          "fi": 34,
+          "dd": 26,
+          "fd": 36,
           "inc": 21,
           "cab": -16,
           "sep": 10,
           "rod": 22,
           "baja": 74,
-          "flex": 80
+          "flex": 76
         },
         "ELLA_SALE": {
           "id": "sale",
@@ -649,7 +650,7 @@
           "sep": 12,
           "rod": 18,
           "baja": 66,
-          "flex": 74
+          "flex": 70
         },
         "ELLA_TRAGA": {
           "id": "traga",
@@ -664,19 +665,19 @@
           "sep": 12,
           "rod": 17,
           "baja": 64,
-          "flex": 72
+          "flex": 68
         }
       },
       "el": {
         "EL_MANOS": {
           "nombre": "Manos en su cabeza",
           "izq": [
-            -7,
-            2
+            38,
+            26
           ],
           "der": [
-            -40,
-            -88
+            44,
+            32
           ],
           "cab": 8,
           "inc": -3,
@@ -687,12 +688,12 @@
         "EL_AGARRA": {
           "nombre": "La agarra",
           "izq": [
-            -12,
-            -14
+            30,
+            34
           ],
           "der": [
-            -18,
-            -25
+            34,
+            40
           ],
           "cab": 14,
           "inc": 18,
@@ -703,12 +704,12 @@
         "EL_CABEZA": {
           "nombre": "Le empuja la cabeza",
           "izq": [
-            40,
-            51
+            48,
+            58
           ],
           "der": [
-            38,
-            -20
+            46,
+            52
           ],
           "cab": -17,
           "inc": 5,
@@ -719,12 +720,12 @@
         "EL_AGUANTA": {
           "nombre": "Aguanta",
           "izq": [
-            -14,
-            -12
+            26,
+            20
           ],
           "der": [
-            -20,
-            -22
+            28,
+            22
           ],
           "cab": -10,
           "inc": 24,

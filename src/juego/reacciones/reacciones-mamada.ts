@@ -160,7 +160,8 @@ export function poses3DDe(s: Estado, apretando: boolean): Poses3D {
 
   const p = posesDe(corrida ? 'garganta' : profundidadDe(nivelDe(s)), env);
   return {
-    ella: { ...poseDeElla(p.ella), apoyo: 0.85 },
+    // arrodillada derecha: con apoyo se tumbaba en el piso
+    ella: { ...poseDeElla(p.ella), apoyo: 0 },
     el: poseDeEl(p.el),
     caraElla: p.ella.cara ?? 'ojoscerrados',
     caraEl: corrida ? 'rendido' : 'embobado',

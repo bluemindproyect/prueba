@@ -55,25 +55,23 @@ export const NIVEL_HONDA = V('NIVEL_HONDA', 45);
 export const NIVEL_GARGANTA = V('NIVEL_GARGANTA', 78);
 
 /* ---------- ella ----------
-   Los números del JSON están en la escala del dibujo plano: `flex` 105–110 son 143° de rodilla
-   en 3D y los brazos van con los signos cambiados. Aquí se normalizan; `flex` queda en el rango
-   de arrodillada (58–90) para que `poseDeElla` dé cadera y rodilla reales. */
+   Arrodillada: `flex` entre 58 y 90 dobla cadera y rodilla de verdad en 3D. Edítalas en /editor. */
 
-export const ELLA_BAJA: Pose = { ...M.ella.ELLA_BAJA, flex: 78, di: 10, fi: -30, dd: 12, fd: -28, cab: 10 };
-export const ELLA_AGACHA: Pose = { ...M.ella.ELLA_AGACHA, flex: 62 };
-export const ELLA_MAMA: Pose = { ...M.ella.ELLA_MAMA, flex: 88, di: 26, fi: 30, dd: 28, fd: 32 };
-export const ELLA_HONDO: Pose = { ...M.ella.ELLA_HONDO, flex: 76, di: 24, fi: 34, dd: 26, fd: 36 };
-export const ELLA_SALE: Pose = { ...M.ella.ELLA_SALE, flex: 70 };
-export const ELLA_TRAGA: Pose = { ...M.ella.ELLA_TRAGA, flex: 68 };
+export const ELLA_BAJA: Pose = M.ella.ELLA_BAJA;
+export const ELLA_AGACHA: Pose = M.ella.ELLA_AGACHA;
+export const ELLA_MAMA: Pose = M.ella.ELLA_MAMA;
+export const ELLA_HONDO: Pose = M.ella.ELLA_HONDO;
+export const ELLA_SALE: Pose = M.ella.ELLA_SALE;
+export const ELLA_TRAGA: Pose = M.ella.ELLA_TRAGA;
 
 /* ---------- él ----------
    Las manos van delante y abajo, a la altura de su cabeza. */
 
 export const EL_PLANTADO: PoseChico = CHICO_PARADO;
-export const EL_MANOS: PoseChico = { ...M.el.EL_MANOS, izq: [38, 26], der: [44, 32] };
-export const EL_AGARRA: PoseChico = { ...M.el.EL_AGARRA, izq: [30, 34], der: [34, 40] };
-export const EL_CABEZA: PoseChico = { ...M.el.EL_CABEZA, izq: [48, 58], der: [46, 52] };
-export const EL_AGUANTA: PoseChico = { ...M.el.EL_AGUANTA, izq: [26, 20], der: [28, 22] };
+export const EL_MANOS: PoseChico = M.el.EL_MANOS;
+export const EL_AGARRA: PoseChico = M.el.EL_AGARRA;
+export const EL_CABEZA: PoseChico = M.el.EL_CABEZA;
+export const EL_AGUANTA: PoseChico = M.el.EL_AGUANTA;
 
 const L = (a: number, b: number, t: number): number => a + (b - a) * t;
 const C = (v: number, lo: number, hi: number): number => Math.max(lo, Math.min(hi, v));
