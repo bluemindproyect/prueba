@@ -549,7 +549,7 @@
       "descripcion": "Ella arrodillada, él de pie inclinado con las manos en su cabeza.",
       "variables": {
         "Y_RODILLAS": 0,
-        "SEPARACION": 20,
+        "SEPARACION": 40,
         "T_BAJAR": 0.7,
         "T_ABRIR": 0.35,
         "T_MAMAR": 1.1,
