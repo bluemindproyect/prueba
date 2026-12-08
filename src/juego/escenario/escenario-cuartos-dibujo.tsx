@@ -17,6 +17,10 @@ const COLORES: Record<Escena, { pared: string; piso: string }> = {
   hotel: { pared: '#4a3040', piso: '#33202c' },
   bar: { pared: '#3a2a1f', piso: '#261a12' },
   coche: { pared: '#1f2a3a', piso: '#131b27' },
+  carcel: { pared: '#3a3a36', piso: '#24241f' },
+  psiquiatrico: { pared: '#d9dccf', piso: '#a8ab9c' },
+  hospital: { pared: '#cfe0e3', piso: '#9fb3b6' },
+  velorio: { pared: '#2a2226', piso: '#1a1417' },
 };
 
 const MADERA = '#5e4233';
@@ -303,6 +307,44 @@ function Coche({ x }: { x: number }) {
   );
 }
 
+/** Alguien sentado en el suelo, abrazándose las piernas (presos, internos). */
+function Sentado({ x, camisa = false, color = '#6b6b6b' }: { x: number; camisa?: boolean; color?: string }) {
+  const y = PISO;
+  return (
+    <g>
+      <ellipse cx={x} cy={y - 4} rx="34" ry="6" fill="#000" opacity="0.2" />
+      <path d={`M${x - 22} ${y - 6} Q${x - 26} ${y - 40} ${x - 6} ${y - 46} L${x + 18} ${y - 30} L${x + 24} ${y - 6} Z`} fill="#3c3c44" />
+      <path d={`M${x - 12} ${y - 44} Q${x - 18} ${y - 92} ${x} ${y - 98} Q${x + 16} ${y - 92} ${x + 12} ${y - 44} Z`} fill={camisa ? '#efeee6' : color} />
+      {camisa && <path d={`M${x - 14} ${y - 70} Q${x} ${y - 58} ${x + 14} ${y - 70} M${x - 14} ${y - 64} Q${x} ${y - 52} ${x + 14} ${y - 64}`} stroke="#b9b6a6" strokeWidth="4" fill="none" />}
+      {camisa && <rect x={x - 3} y={y - 80} width="6" height="30" fill="#c9c5b2" />}
+      <circle cx={x} cy={y - 110} r="13" fill="#d9a882" />
+      <path d={`M${x - 13} ${y - 114} Q${x} ${y - 128} ${x + 13} ${y - 114}`} fill="#2a1f18" />
+    </g>
+  );
+}
+
+function Rejas({ x, w, alto = 250 }: { x: number; w: number; alto?: number }) {
+  return (
+    <g>
+      <rect x={x} y={PISO - alto} width={w} height="10" fill="#55585e" />
+      <rect x={x} y={PISO - 60} width={w} height="8" fill="#55585e" />
+      {Array.from({ length: Math.floor(w / 26) + 1 }, (_, i) => (
+        <rect key={i} x={x + i * 26} y={PISO - alto} width="6" height={alto} fill="#6d7178" />
+      ))}
+    </g>
+  );
+}
+
+function Silla({ x }: { x: number }) {
+  return (
+    <g fill="#4a3a33">
+      <rect x={x - 18} y={PISO - 50} width="36" height="6" />
+      <rect x={x + 12} y={PISO - 96} width="6" height="96" />
+      <rect x={x - 18} y={PISO - 50} width="5" height="50" />
+    </g>
+  );
+}
+
 function Muebles({ escena, ancho, luz }: { escena: Escena; ancho: number; luz: 0 | 1 | 2 }) {
   const w = (k: number) => Math.round(ancho * k);
   const piezas: Record<Escena, ReactNode> = {
@@ -384,6 +426,61 @@ function Muebles({ escena, ancho, luz }: { escena: Escena; ancho: number; luz: 0
           <rect key={i} x={i * 140 + 60} y={PISO + 14} width="70" height="5" fill="#e8e1ee" opacity="0.35" />
         ))}
         <Coche x={w(0.55)} />
+      </>
+    ),
+    carcel: (
+      <>
+        <Foco x={w(0.5)} luz={luz} />
+        <Sentado x={w(0.2)} color="#c26b2a" />
+        <Sentado x={w(0.34)} color="#c26b2a" />
+        <Rejas x={w(0.1)} w={w(0.42)} />
+        <rect x={w(0.56)} y={PISO - 6} width={w(0.36)} height="6" fill="#55585e" />
+        <Sentado x={w(0.7)} color="#c26b2a" />
+        <Rejas x={w(0.6)} w={w(0.3)} />
+      </>
+    ),
+    psiquiatrico: (
+      <>
+        <Persiana x={w(0.26)} />
+        <Sentado x={w(0.18)} camisa />
+        <Sentado x={w(0.42)} camisa />
+        <Silla x={w(0.58)} />
+        <Sentado x={w(0.74)} camisa />
+        <rect x={w(0.86)} y={PISO - 190} width="70" height="190" rx="4" fill="#bfc3b3" />
+        <rect x={w(0.86) + 24} y={PISO - 170} width="22" height="30" fill="#e8ead9" />
+      </>
+    ),
+    hospital: (
+      <>
+        <Ventana x={w(0.2)} luz={luz} />
+        <rect x={w(0.42)} y={PISO - 96} width="230" height="20" rx="6" fill="#e8eef0" />
+        <rect x={w(0.42)} y={PISO - 76} width="230" height="10" fill="#9aa6ab" />
+        <rect x={w(0.42) + 6} y={PISO - 66} width="6" height="66" fill="#7d878c" />
+        <rect x={w(0.42) + 218} y={PISO - 66} width="6" height="66" fill="#7d878c" />
+        <rect x={w(0.42) - 10} y={PISO - 140} width="14" height="64" rx="4" fill="#cfd8dc" />
+        <rect x={w(0.75)} y={PISO - 220} width="70" height="50" rx="6" fill="#1d2b2f" />
+        <path d={`M${w(0.75) + 6} ${PISO - 194} h14 l6 -14 l8 26 l6 -12 h30`} stroke="#5be38a" strokeWidth="3" fill="none" />
+        <rect x={w(0.75) + 32} y={PISO - 170} width="6" height="170" fill="#9aa6ab" />
+      </>
+    ),
+    velorio: (
+      <>
+        <Foco x={w(0.5)} luz={luz} />
+        <rect x={w(0.5) - 150} y={PISO - 120} width="300" height="56" rx="10" fill="#4a2c1c" />
+        <rect x={w(0.5) - 140} y={PISO - 124} width="280" height="10" rx="5" fill="#6b4226" />
+        <rect x={w(0.5) - 120} y={PISO - 64} width="20" height="64" fill="#2a1a12" />
+        <rect x={w(0.5) + 100} y={PISO - 64} width="20" height="64" fill="#2a1a12" />
+        {[0.3, 0.7].map((k) => (
+          <g key={k}>
+            <rect x={w(k) - 4} y={PISO - 150} width="8" height="150" fill="#3a2a1a" />
+            <circle cx={w(k)} cy={PISO - 170} r="34" fill="#f1e6ea" />
+            <circle cx={w(k) - 16} cy={PISO - 178} r="10" fill="#e9b7c6" />
+            <circle cx={w(k) + 14} cy={PISO - 160} r="9" fill="#fff" />
+          </g>
+        ))}
+        {[0.1, 0.17, 0.83, 0.9].map((k) => (
+          <Silla key={k} x={w(k)} />
+        ))}
       </>
     ),
   };

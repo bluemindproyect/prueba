@@ -1,6 +1,11 @@
-import { ETAPA_DESDE, ENCUENTRO, ETAPAS, LUGARES_BASE, NOMBRES_EL, ROL_LABEL, SEDUCE, T, circuloDe, DESCONOCIDOS, lugaresDeCasa, rutinaEl, TU_GENTE } from '../datos/datos-lugares-personas-y-tiempos';
+import { ETAPA_DESDE, ENCUENTRO, ETAPAS, LOOK_EL, LUGARES_BASE, LUGARES_DE_EL, LUGARES_ESPECIALES, NOMBRES_EL, ROL_LABEL, SEDUCE, T, circuloDe, DESCONOCIDOS, lugaresDeCasa, rutinaEl, TU_GENTE } from '../datos/datos-lugares-personas-y-tiempos';
 import type { Lugar, Persona, Tramo } from '../datos/datos-lugares-personas-y-tiempos';
 import { lineasDe } from '../datos/frases-tuyas';
+import { HACE_ESPERA } from '../datos/textos-rutina-puerta-cuerpo';
+import { rutinaEfectiva, tramoEn } from './rutina-efectiva';
+import type { TramoEf } from './rutina-efectiva';
+import { normalizarSistemas, sistemasFrescos } from './sistemas-estado';
+import type { Contacto, Sistemas } from './sistemas-estado';
 
 /**
  * Motor del mundo: reloj real, rutina de él, su quiebre, tu satisfacción en secreto y lo que él sospecha.
@@ -35,7 +40,8 @@ export interface EscenaEnCurso {
   pasos: Paso[];
 }
 
-export interface Estado {
+/** El mundo entero: lo de siempre más los sistemas acoplados (ver `sistemas-estado.ts`). */
+export interface Estado extends Sistemas {
   v: 1;
   ciclo: number;
   nombre: string;
@@ -93,6 +99,7 @@ export function fresco(): Estado {
     log: [],
     chismes: [],
     notas: 0,
+    ...sistemasFrescos(),
   };
 }
 
@@ -100,7 +107,8 @@ export function revivir(raw: unknown): Estado | null {
   if (!raw || typeof raw !== 'object') return null;
   const o = raw as Partial<Estado>;
   if (o.v !== 1 || typeof o.reloj !== 'number' || typeof o.lugar !== 'string') return null;
-  return { ...fresco(), ...o, ultimo: Date.now() } as Estado;
+  // Migración sin cambiar la clave: los sistemas que falten se completan frescos.
+  return { ...fresco(), ...o, ...normalizarSistemas(o as Record<string, unknown>), ultimo: Date.now() } as Estado;
 }
 
 /* ---------- consultas ---------- */
@@ -114,7 +122,7 @@ export function lugares(ciclo: number): Lugar[] {
   return [...LUGARES_BASE, ...casas];
 }
 
-export const lugarPorId = (ciclo: number, id: string): Lugar => lugares(ciclo).find((l) => l.id === id) ?? LUGARES_BASE[0];
+export const lugarPorId = (ciclo: number, id: string): Lugar => lugares(ciclo).find((l) => l.id === id) ?? LUGARES_DE_EL.find((l) => l.id === id) ?? LUGARES_ESPECIALES.find((l) => l.id === id) ?? LUGARES_BASE[0];
 
 export const etapaDe = (e: Pick<Estado, 'quiebre'>): number => {
   let k = 0;
@@ -137,14 +145,47 @@ export function fmt(t: string, e: Estado, extra: { p?: Persona } = {}): string {
     .replaceAll('{r}', extra.p ? ROL_LABEL[extra.p.rol] : '');
 }
 
+/** Ya no está en tu vida (lo cortaste o está muerto). */
+export const elFuera = (e: Pick<Estado, 'final'>): boolean => e.final === 'cortado' || e.final === 'asesinado';
+
+/** Un tramo fijo que tapa todo (encierro, hospital). */
+const fijo = (de: number, a: number, lugar: string, hace: string, act: TramoEf['act']): TramoEf => ({ de, a, lugar, hace, act, clave: `f:${lugar}`, finVisible: a, desvio: false });
+
+/** Sus tramos de hoy y de mañana, con las distracciones, los desvíos y los traslados ya puestos. */
+export function tramosDe(e: Estado): TramoEf[] {
+  if (elFuera(e)) return [];
+  const o = e.dia * 1440;
+  if (e.encierro?.dentro) return [fijo(e.encierro.desde, e.encierro.hasta, e.encierro.tipo, e.encierro.tipo === 'carcel' ? 'está preso, sentado en el suelo' : 'está internado, con la camisa puesta', 'encerrado')];
+  if (e.final === 'coma') return [fijo(o - 1440, o + 2880, 'hospital', 'está en coma, conectado a las máquinas', 'hospital')];
+  // Loco o deprimido: su rutina de quiebre (no trabaja, no sale).
+  const et = e.final === 'loco' || e.final === 'depresion' ? 5 : etapaDe(e);
+  const base = (d: number) => {
+    const r = rutinaEl(et, d);
+    if (e.final !== 'loco') return r;
+    // Loco: revisa la puerta, cuenta los pasos y duerme en el sillón.
+    return r.map((t) => (t.act === 'dormir' ? { ...t, lugar: 'casa-sotano', hace: 'duerme en el sillón, vestido', act: 'sillon' as const } : t.act === 'casa' ? { ...t, hace: 'revisa la puerta y cuenta los pasos', act: 'ronda' as const } : t));
+  };
+  return [...rutinaEfectiva(base(e.dia), e.dia, e.rutinaMods), ...rutinaEfectiva(base(e.dia + 1), e.dia + 1, e.rutinaMods)];
+}
+
+/** El tramo que corre ahora, con su clave y su fin visible (lo que lee el medallón). */
+export function tramoActual(e: Estado): TramoEf | undefined {
+  return tramoEn(tramosDe(e), e.dia * 1440 + e.reloj);
+}
+
 /** Dónde está él ahora y qué hace. */
 export function tramoEl(e: Estado): { lugar: string; hace: string } {
-  const r = rutinaEl(etapaDe(e), e.dia);
-  const t = r.find((x) => enTramo(x, e.reloj));
+  const t = tramoActual(e);
+  if (elFuera(e)) return { lugar: 'ninguno', hace: e.final === 'asesinado' ? 'ya no está' : 'se fue' };
   return t ? { lugar: t.lugar, hace: fmt(t.hace, e) } : { lugar: 'casa-habitacion', hace: 'anda por la casa' };
 }
 
 export function dondeEsta(p: Persona, e: Estado): { lugar: string; hace: string } | null {
+  if (e.muertos.includes(p.id)) return null;
+  const abs = e.dia * 1440 + e.reloj;
+  // Un plan o un escondite lo ponen donde no diría su rutina.
+  const inst = e.instanciadas.find((i) => i.persona === p.id && abs < i.hasta);
+  if (inst) return inst.oculto ? null : { lugar: inst.lugar, hace: fmt(HACE_ESPERA, e) };
   const t = p.rutina.find((x) => enTramo(x, e.reloj));
   return t ? { lugar: t.lugar, hace: fmt(t.hace, e) } : null;
 }
@@ -162,7 +203,8 @@ export const zonaDe = (e: Estado, lugarId: string): string => lugarPorId(e.ciclo
 
 /** Él está en la misma zona (la misma casa, el mismo gimnasio…). */
 export const elCerca = (e: Estado): boolean => zonaDe(e, tramoEl(e).lugar) === zonaDe(e, e.lugar);
-export const elAqui = (e: Estado): boolean => tramoEl(e).lugar === e.lugar;
+/** Él está en tu mismo cuarto (si le echaste el seguro y está tocando, se queda del otro lado). */
+export const elAqui = (e: Estado): boolean => tramoEl(e).lugar === e.lugar && !e.puerta.tocando;
 
 /* ---------- utilidades ---------- */
 
@@ -172,7 +214,41 @@ const log = (e: Estado, t: string): string[] => [t, ...e.log].slice(0, 40);
 
 /* ---------- el tiempo ---------- */
 
-function unMinuto(e: Estado): Estado {
+/**
+ * El motor de los sistemas (`motor-tick.ts`) se engancha aquí: cada minuto corre primero el
+ * reloj y el mundo (paso 1) y luego los pasos 2 a 10. Sin enganche, solo corre el mundo.
+ */
+type Enganche = (antes: Estado, despues: Estado) => Estado;
+let enganche: Enganche | null = null;
+export function engancharMotor(f: Enganche): void {
+  enganche = f;
+}
+
+/** Lo que hacía el mundo antes de los sistemas: descubrir rastros y escribirte un aviso. */
+function sinMotor(e: Estado, et: number): Estado {
+  const s = { ...e };
+  const el = tramoEl(s);
+  if (el.lugar === 'casa-habitacion' && s.rastros.sabanas && Math.random() < 0.01) {
+    s.sospecha = clamp(s.sospecha + 10);
+    s.sabe = [...s.sabe, 'Las sábanas olían raro'];
+    s.rastros = { ...s.rastros, sabanas: false };
+    s.log = log(s, `${s.nombre} frunció la nariz al acostarse. Las sábanas olían a otro. No dijo nada.`);
+  }
+  if (el.lugar === 'casa-sotano' && s.rastros.escondido && Math.random() < 0.02) {
+    s.sospecha = clamp(s.sospecha + 18);
+    s.quiebre = clamp(s.quiebre + 3);
+    s.sabe = [...s.sabe, 'Encontró algo escondido en el sótano'];
+    s.rastros = { ...s.rastros, escondido: false };
+    s.log = log(s, `${s.nombre} encontró algo que escondiste en el sótano. Se quedó mirándolo un buen rato.`);
+  }
+  if (!s.aviso && !s.escena && !elCerca(s) && Math.random() < 0.004 * (1 + et)) {
+    s.aviso = { tipo: 'mensaje', texto: `${s.nombre}: «${azar(T.mensaje)}»`, opciones: [{ id: 'dulce', texto: 'Contestarle con cariño' }, { id: 'mentir', texto: 'Mentirle: «en casa de una amiga»' }, { id: 'ignorar', texto: 'Dejarlo en visto' }] };
+  }
+  return s;
+}
+
+/** Paso 1 del tick: el reloj, lo que él descubre solo y lo que pasa de fondo. */
+export function unMinuto(e: Estado): Estado {
   const et = etapaDe(e);
   let s: Estado = { ...e };
   s.reloj += 1;
@@ -187,27 +263,11 @@ function unMinuto(e: Estado): Estado {
   s.tierno = clamp(s.tierno - 0.01);
   s.rastros = { ...s.rastros, olor: Math.max(0, s.rastros.olor - 0.12) };
 
-  const el = tramoEl(s);
-  // Si encuentra tus rastros.
-  if (el.lugar === 'casa-habitacion' && s.rastros.sabanas && Math.random() < 0.01) {
-    s.sospecha = clamp(s.sospecha + 10);
-    s.sabe = [...s.sabe, 'Las sábanas olían raro'];
-    s.rastros = { ...s.rastros, sabanas: false };
-    s.log = log(s, `${s.nombre} frunció la nariz al acostarse. Las sábanas olían a otro. No dijo nada.`);
-  }
-  if (el.lugar === 'casa-sotano' && s.rastros.escondido && Math.random() < 0.02) {
-    s.sospecha = clamp(s.sospecha + 18);
-    s.quiebre = clamp(s.quiebre + 3);
-    s.sabe = [...s.sabe, 'Encontró algo escondido en el sótano'];
-    s.rastros = { ...s.rastros, escondido: false };
-    s.log = log(s, `${s.nombre} encontró algo que escondiste en el sótano. Se quedó mirándolo un buen rato.`);
-  }
-  if (s.aviso || s.escena) return s;
-  // Eventos
-  const lejos = !elCerca(s);
-  if (lejos && Math.random() < 0.004 * (1 + et)) {
-    s.aviso = { tipo: 'mensaje', texto: `${s.nombre}: «${azar(T.mensaje)}»`, opciones: [{ id: 'dulce', texto: 'Contestarle con cariño' }, { id: 'mentir', texto: 'Mentirle: «en casa de una amiga»' }, { id: 'ignorar', texto: 'Dejarlo en visto' }] };
-  } else if (!elAqui(s) && et >= 1 && Math.random() < 0.003 * (et + 1)) {
+  // Con el motor de los sistemas enganchado, lo que él encuentra (sábanas, sótano) lo ve el paso 6
+  // (`cuerpo.ts`) y sus mensajes llegan a su burbuja (paso 5, `telefono.ts`). Sin motor, como antes.
+  if (!enganche) s = sinMotor(s, et);
+  if (s.aviso || s.escena || s.final || s.encierro?.dentro) return s;
+  if (!elAqui(s) && et >= 1 && Math.random() < 0.003 * (et + 1)) {
     s.aviso = { tipo: 'busca', texto: `${s.nombre} te estaba buscando y viene hacia donde estás.`, opciones: [{ id: 'recibir', texto: 'Recibirlo con ternura' }, { id: 'ocupada', texto: 'Decirle que estás ocupada' }] };
   } else if (Math.random() < 0.0012) {
     s.aviso = { tipo: 'sorpresa', texto: fmt(azar(T.sorpresa), s), opciones: [{ id: 'agradecer', texto: 'Agradecerle con un beso' }, { id: 'fingir', texto: 'Fingir emoción (por dentro: «pobrecito»)' }] };
@@ -222,18 +282,24 @@ function unMinuto(e: Estado): Estado {
 /** Avanza `min` minutos de juego. */
 export function avanzar(e: Estado, min: number): Estado {
   let s = e;
-  for (let i = 0; i < Math.max(0, Math.floor(min)); i++) s = unMinuto(s);
+  for (let i = 0; i < Math.max(0, Math.floor(min)); i++) {
+    const m = unMinuto(s);
+    s = enganche ? enganche(s, m) : m;
+  }
   return s;
 }
 
-/** Latido: pasa el tiempo real. Si estás en una escena o tienes un aviso, el reloj espera. */
-export function tick(e: Estado, ahora = Date.now()): Estado {
+/**
+ * Latido: pasa el tiempo real. Si estás en una escena vieja, el reloj espera. `ritmo` son los
+ * minutos de juego por segundo real (en el momento a solas corre más lento).
+ */
+export function tick(e: Estado, ahora = Date.now(), ritmo = MIN_POR_SEG): Estado {
   if (e.escena) return { ...e, ultimo: ahora };
   const seg = (ahora - e.ultimo) / 1000;
-  const min = Math.min(120, Math.floor(seg * MIN_POR_SEG));
+  const min = Math.min(120, Math.floor(seg * ritmo));
   if (min < 1) return e;
-  const s = avanzar({ ...e, ultimo: e.ultimo + (min / MIN_POR_SEG) * 1000 }, min);
-  return { ...s, ultimo: e.ultimo + (min / MIN_POR_SEG) * 1000 };
+  const s = avanzar({ ...e, ultimo: e.ultimo + (min / ritmo) * 1000 }, min);
+  return { ...s, ultimo: e.ultimo + (min / ritmo) * 1000 };
 }
 
 /* ---------- moverte ---------- */
@@ -295,7 +361,9 @@ export function seducir(e: Estado, p: Persona, acc: Acc): Estado {
  */
 export function chanceDeSi(e: Estado, p: Persona): number {
   const i = e.interes[p.id] ?? 0;
-  return clamp(Math.max(35, ((i - p.umbral * 0.6 + 30) / 34) * 100));
+  // Si quedaron (un plan privado) y llegaste, ya viene con ganas.
+  const quedaron = e.instanciadas.some((x) => x.persona === p.id && x.plan && x.lugar === e.lugar) ? 25 : 0;
+  return clamp(Math.max(35, ((i - p.umbral * 0.6 + 30) / 34) * 100) + quedaron);
 }
 
 const PASOS_RITMO = ['El ritmo sube. Te agarras de lo primero que encuentras.', 'Se te doblan las piernas; sigues, con la respiración cortada.', 'Tienes la piel mojada de sudor. Te aprietas contra él.', 'Todo se vuelve un solo movimiento largo y caliente.'];
@@ -450,6 +518,7 @@ export function limpiar(e: Estado, que: Limpieza): Estado {
     r.olor = 0;
     r.despeinada = false;
     t = 'Te bañas hasta no oler a nadie. Te peinas frente al espejo: ya no se nota nada.';
+    e = { ...e, cuerpo: { ...e.cuerpo, manchas: 0, errores: [], marcados: false, sudorReal: 0, sudorFalso: 0, olorDe: null, vistos: [] } };
   } else {
     r.escondido = true;
     r.sabanas = false;
@@ -573,13 +642,48 @@ export function responder(e: Estado, id: string): Estado {
 
 /* ---------- ciclos ---------- */
 
-export const puedeCambiar = (e: Estado): boolean => e.quiebre >= 70;
+/** Se puede empezar otro ciclo: con él quebrado, o ya cerrado por un final (el luto se respeta). */
+export const puedeCambiar = (e: Estado): boolean => {
+  if (e.luto && e.dia * 1440 + e.reloj < e.luto.hasta) return false;
+  return e.quiebre >= 70 || !!e.final;
+};
+
+/** El que fue tu pareja, como contacto del ciclo siguiente. */
+const EX_PAREJA = (e: Estado): Contacto => ({
+  id: `ex-${e.ciclo}`,
+  nombre: e.nombre,
+  tipo: 'expareja',
+  persona: null,
+  bio: e.final === 'cortado' ? 'Se fue con su caja y la llave devuelta. Cuenta su versión.' : e.final === 'coma' ? 'Sigue en el hospital.' : e.final === 'loco' ? 'Duerme en el sillón y acusa a todos.' : 'Apagado. Cree que lo amas.',
+  vio: null,
+  lealtad: 40,
+  vence: null,
+  total: 240,
+  demanda: null,
+  liston: 1,
+  historial: [`Fue tu pareja (ciclo ${e.ciclo + 1})`],
+  archivado: false,
+  candado: false,
+  muerto: false,
+  congelado: false,
+  aporteQuiebre: 0,
+  favorDebe: 0,
+  flechas: [],
+  piel: LOOK_EL.piel,
+  pelo: LOOK_EL.pelo,
+});
 
 export function nuevoCiclo(e: Estado): Estado {
   const ciclo = e.ciclo + 1;
   const f = fresco();
+  // El teléfono guarda los hilos de los que ya no están, y el que se fue vivo queda como tu ex.
+  const ex: Contacto[] = e.final && e.final !== 'asesinado' ? [EX_PAREJA(e)] : [];
   return {
     ...f,
+    prefs: e.prefs,
+    hilos: e.hilos,
+    contactos: ex,
+    inicioCiclo: e.dia,
     ciclo,
     nombre: NOMBRES_EL[ciclo % NOMBRES_EL.length],
     dia: e.dia,

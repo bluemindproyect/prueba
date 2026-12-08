@@ -1530,5 +1530,19 @@
       "todas": true,
       "pasos": []
     }
-  ]
+  ],
+  "economia": {
+    "salarioSemanal": 10000,
+    "motel4h": 400,
+    "cineEntrada": 100,
+    "outfit": 700,
+    "sicario": 20000,
+    "favorVale": 10000,
+    "prestamoMaxPorLealtad": 200,
+    "graciaDias": 7,
+    "interesDesdeDia": 10,
+    "interesDiario": 0.01,
+    "interesTope": 0.3,
+    "cobradorDia": 15
+  }
 }

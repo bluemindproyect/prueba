@@ -3,7 +3,7 @@
  * Todos los personajes son adultos e inventados.
  */
 
-export type Escena = 'cama' | 'bano' | 'sotano' | 'oficina' | 'archivo' | 'gym' | 'vestidor' | 'hotel' | 'bar' | 'coche';
+export type Escena = 'cama' | 'bano' | 'sotano' | 'oficina' | 'archivo' | 'gym' | 'vestidor' | 'hotel' | 'bar' | 'coche' | 'carcel' | 'psiquiatrico' | 'hospital' | 'velorio';
 
 export interface Lugar {
   id: string;
@@ -17,12 +17,39 @@ export interface Lugar {
 export type Rol = 'hermano' | 'amigo' | 'companero' | 'tuamigo' | 'ex' | 'desconocido';
 export type Rasgo = 'timido' | 'ingenuo' | 'culpa' | 'miedo';
 
+/** Lo que está haciendo él en un tramo: decide el icono del medallón. */
+export type Actividad =
+  | 'dormir'
+  | 'banarse'
+  | 'vestirse'
+  | 'trabajar'
+  | 'entrenar'
+  | 'manejar'
+  | 'cerveza'
+  | 'series'
+  | 'sotano'
+  | 'casa'
+  | 'tienda'
+  | 'favor'
+  | 'telefono'
+  | 'buscar'
+  | 'turno'
+  | 'viaje'
+  | 'fiesta'
+  | 'caminar'
+  | 'ronda'
+  | 'encerrado'
+  | 'hospital'
+  | 'sillon';
+
 /** Un tramo del día: de qué minuto a qué minuto está en qué lugar. */
 export interface Tramo {
   de: number;
   a: number;
   lugar: string;
   hace: string;
+  /** qué hace, para el icono del medallón (sin él se toma como «en casa») */
+  act?: Actividad;
 }
 
 export interface Persona {
@@ -56,6 +83,10 @@ export const ZONAS: Record<string, string> = {
   gym: 'El gimnasio',
   hotel: 'El hotel',
   coche: 'Tu coche',
+  carcel: 'La cárcel',
+  psiquiatrico: 'El psiquiátrico',
+  hospital: 'El hospital',
+  velorio: 'El velorio',
 };
 
 export const LUGARES_BASE: readonly Lugar[] = [
@@ -69,6 +100,28 @@ export const LUGARES_BASE: readonly Lugar[] = [
   { id: 'hotel-bar', zona: 'hotel', nombre: 'El bar del hotel', privado: false, escena: 'bar' },
   { id: 'hotel-cuarto', zona: 'hotel', nombre: 'Un cuarto de hotel', privado: true, escena: 'hotel' },
   { id: 'coche', zona: 'coche', nombre: 'Tu coche', privado: true, escena: 'coche' },
+];
+
+/**
+ * Lugares a los que solo va él (no salen en el mapa): el camino cuando maneja, la tienda a la que
+ * lo mandas, la calle cuando sale a caminar, el viaje corto.
+ */
+export const LUGARES_DE_EL: readonly Lugar[] = [
+  { id: 'fuera-camino', zona: 'camino', nombre: 'El camino', privado: false, escena: 'coche' },
+  { id: 'fuera-tienda', zona: 'fuera', nombre: 'La tienda', privado: false, escena: 'bar' },
+  { id: 'fuera-calle', zona: 'fuera', nombre: 'La calle', privado: false, escena: 'bar' },
+  { id: 'fuera-viaje', zona: 'viaje', nombre: 'Otra ciudad', privado: false, escena: 'hotel' },
+];
+
+/**
+ * Lugares que solo existen a ratos: la cárcel y el psiquiátrico (mientras está encerrado), el
+ * hospital (en coma) y el velorio (mientras dura el luto). Salen en el mapa solo entonces.
+ */
+export const LUGARES_ESPECIALES: readonly Lugar[] = [
+  { id: 'carcel', zona: 'carcel', nombre: 'La cárcel', privado: true, escena: 'carcel' },
+  { id: 'psiquiatrico', zona: 'psiquiatrico', nombre: 'El psiquiátrico', privado: true, escena: 'psiquiatrico' },
+  { id: 'hospital', zona: 'hospital', nombre: 'El hospital', privado: true, escena: 'hospital' },
+  { id: 'velorio', zona: 'velorio', nombre: 'El velorio', privado: false, escena: 'velorio' },
 ];
 
 /** Las casas de los demás: solo el dormitorio y el baño. */
@@ -144,8 +197,11 @@ export function circuloDe(ciclo: number): Persona[] {
       rasgo: 'timido',
       aprecio: 0.6,
       umbral: 44,
-      casa: false,
-      rutina: [{ de: 510, a: 1020, lugar: 'trabajo-oficina', hace: 'en su escritorio, junto a {n}' }],
+      casa: true,
+      rutina: [
+        { de: 510, a: 1020, lugar: 'trabajo-oficina', hace: 'en su escritorio, junto a {n}' },
+        { de: 1110, a: 1440, lugar: 'companero-dormitorio', hace: 'en su casa, con la tele prendida' },
+      ],
       look: look('#f0c9a5', '#6b4a2b', '#d8d4cc', '#38384a'),
     },
   ];
@@ -216,36 +272,36 @@ export const LOOK_EL: Look = { piel: '#e9bf9b', pelo: '#2b1d14', ropa: '#4d6fa8'
 /** Su día normal. `etapa` lo va cambiando: mientras más quebrado, más se le rompe la rutina. */
 export function rutinaEl(etapa: number, dia: number): Tramo[] {
   const r: Tramo[] = [
-    { de: 0, a: 420, lugar: 'casa-habitacion', hace: 'duerme abrazado a tu almohada' },
-    { de: 420, a: 460, lugar: 'casa-bano', hace: 'se baña cantando' },
-    { de: 460, a: 500, lugar: 'casa-habitacion', hace: 'se viste y te deja un beso en la frente' },
+    { de: 0, a: 420, lugar: 'casa-habitacion', hace: 'duerme abrazado a tu almohada', act: 'dormir' },
+    { de: 420, a: 460, lugar: 'casa-bano', hace: 'se baña cantando', act: 'banarse' },
+    { de: 460, a: 500, lugar: 'casa-habitacion', hace: 'se viste y te deja un beso en la frente', act: 'vestirse' },
   ];
   // trabajo
   if (etapa >= 5) {
-    r.push({ de: 500, a: 1080, lugar: 'casa-habitacion', hace: 'no fue a trabajar; está acostado mirando el techo' });
+    r.push({ de: 500, a: 1080, lugar: 'casa-habitacion', hace: 'no fue a trabajar; está acostado mirando el techo', act: 'casa' });
   } else {
     const salida = etapa >= 3 ? 900 : 1020;
-    r.push({ de: 510, a: salida, lugar: 'trabajo-oficina', hace: etapa >= 3 ? 'trabaja sin ganas, revisa el celular cada minuto' : 'trabaja en su escritorio' });
-    if (etapa >= 3) r.push({ de: salida + 20, a: 1080, lugar: 'casa-habitacion', hace: 'salió temprano del trabajo; está en casa, solo' });
+    r.push({ de: 510, a: salida, lugar: 'trabajo-oficina', hace: etapa >= 3 ? 'trabaja sin ganas, revisa el celular cada minuto' : 'trabaja en su escritorio', act: 'trabajar' });
+    if (etapa >= 3) r.push({ de: salida + 20, a: 1080, lugar: 'casa-habitacion', hace: 'salió temprano del trabajo; está en casa, solo', act: 'casa' });
   }
   // tarde
   const saltaGym = etapa >= 2 || dia % 4 === 3;
   if (!saltaGym) {
-    r.push({ de: 1050, a: 1140, lugar: 'gym-sala', hace: 'entrena con {amigo}' });
-    r.push({ de: 1140, a: 1170, lugar: 'gym-vestidor', hace: 'se ducha en los vestidores' });
+    r.push({ de: 1050, a: 1140, lugar: 'gym-sala', hace: 'entrena con {amigo}', act: 'entrenar' });
+    r.push({ de: 1140, a: 1170, lugar: 'gym-vestidor', hace: 'se ducha en los vestidores', act: 'banarse' });
   } else if (etapa < 3) {
-    r.push({ de: 1040, a: 1180, lugar: 'casa-habitacion', hace: 'se saltó el gym; llegó temprano a casa' });
+    r.push({ de: 1040, a: 1180, lugar: 'casa-habitacion', hace: 'se saltó el gym; llegó temprano a casa', act: 'casa' });
   }
   // noche
   if (dia % 3 === 2 && etapa < 4) {
-    r.push({ de: 1200, a: 1290, lugar: 'hotel-bar', hace: 'toma una cerveza con {amigo} en el bar del hotel' });
-    r.push({ de: 1310, a: 1440, lugar: 'casa-habitacion', hace: 've series en la cama, esperándote' });
+    r.push({ de: 1200, a: 1290, lugar: 'hotel-bar', hace: 'toma una cerveza con {amigo} en el bar del hotel', act: 'cerveza' });
+    r.push({ de: 1310, a: 1440, lugar: 'casa-habitacion', hace: 've series en la cama, esperándote', act: 'series' });
   } else if (etapa >= 4) {
-    r.push({ de: 1180, a: 1320, lugar: 'casa-habitacion', hace: 'acostado con la luz apagada, despierto' });
-    r.push({ de: 1320, a: 1440, lugar: 'casa-sotano', hace: 'no puede dormir; bajó al sótano a revolver cajas' });
+    r.push({ de: 1180, a: 1320, lugar: 'casa-habitacion', hace: 'acostado con la luz apagada, despierto', act: 'casa' });
+    r.push({ de: 1320, a: 1440, lugar: 'casa-sotano', hace: 'no puede dormir; bajó al sótano a revolver cajas', act: 'sotano' });
   } else {
-    r.push({ de: 1190, a: 1215, lugar: 'casa-sotano', hace: 'baja al sótano a buscar algo' });
-    r.push({ de: 1215, a: 1440, lugar: 'casa-habitacion', hace: 've series en la cama, esperándote' });
+    r.push({ de: 1190, a: 1215, lugar: 'casa-sotano', hace: 'baja al sótano a buscar algo', act: 'sotano' });
+    r.push({ de: 1215, a: 1440, lugar: 'casa-habitacion', hace: 've series en la cama, esperándote', act: 'series' });
   }
   return r.sort((a, b) => a.de - b.de);
 }

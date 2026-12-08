@@ -12,6 +12,7 @@
  *   gestos               las caras: `id|nombre|a|h|as|abre|mx|my|forma|k|open|w|lado|extras`
  *   acciones             icono, texto y nombre corto de cada acción del menú (y si está activa)
  *   probador             las secuencias animadas del probador 🧪
+ *   economia             precios, salario, préstamos e intereses (Fase 2)
  *
  * Se edita desde el panel `/editor` (guarda el archivo directo en disco al correr `npm run dev`)
  * o a mano. Este archivo solo le pone tipos al JSON para que el resto del juego lo use.
@@ -67,6 +68,26 @@ export interface AccionProbador {
   pasos: PasoProbador[];
 }
 
+/** Precios y reglas del dinero: salario, motel, sicario, préstamos, intereses y cobrador. */
+export interface Economia {
+  salarioSemanal: number;
+  motel4h: number;
+  cineEntrada: number;
+  outfit: number;
+  sicario: number;
+  /** cuánto de deuda salda un favor */
+  favorVale: number;
+  /** lo más que presta un contacto: lealtad × esto */
+  prestamoMaxPorLealtad: number;
+  /** días sin molestia */
+  graciaDias: number;
+  interesDesdeDia: number;
+  interesDiario: number;
+  /** el interés acumulado nunca pasa de esta fracción del monto */
+  interesTope: number;
+  cobradorDia: number;
+}
+
 export interface Ajustes {
   _info?: string;
   ella: { poses: Pose[] };
@@ -89,11 +110,30 @@ export interface Ajustes {
   gestos: Record<'el' | 'ella' | 'otro', string[]>;
   acciones: Record<string, AccionAjuste>;
   probador: AccionProbador[];
+  economia: Economia;
 }
 
 export const AJUSTES = datos as unknown as Ajustes;
 
 export const ACTOS = AJUSTES.actos;
+
+const ECONOMIA_BASE: Economia = {
+  salarioSemanal: 10000,
+  motel4h: 400,
+  cineEntrada: 100,
+  outfit: 700,
+  sicario: 20000,
+  favorVale: 10000,
+  prestamoMaxPorLealtad: 200,
+  graciaDias: 7,
+  interesDesdeDia: 10,
+  interesDiario: 0.01,
+  interesTope: 0.3,
+  cobradorDia: 15,
+};
+
+/** La economía del juego; si alguien borró una clave del JSON, se usa la base. */
+export const ECONOMIA: Economia = { ...ECONOMIA_BASE, ...(AJUSTES.economia ?? {}) };
 
 /** Una variable numérica de un acto (si alguien la borró del JSON, usa `porDefecto`). */
 export function variable(acto: keyof Ajustes['actos'], nombre: string, porDefecto: number): number {

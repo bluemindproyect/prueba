@@ -49,6 +49,10 @@ const ICONO_CUARTO: Record<Escena, string> = {
   hotel: '🛎️',
   bar: '🍸',
   coche: '🚗',
+  carcel: '⛓️',
+  psiquiatrico: '✚',
+  hospital: '🏥',
+  velorio: '🕯️',
 };
 
 /** Edificio y color de cada zona. Las casas de los demás usan `casa-otro`. */
