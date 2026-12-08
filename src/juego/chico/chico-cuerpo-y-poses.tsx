@@ -1,5 +1,6 @@
 import { useId, useMemo } from 'react';
 import { Rostro } from '../caras/cara-dibujo';
+import { AJUSTES } from '../ajustes/ajustes';
 import { dibujarCuerpo3D, hombre3D, poseDeEl } from '../cuerpo3d/cuerpo-3d';
 import type { Look } from '../datos/datos-lugares-personas-y-tiempos';
 import type { Gesto } from '../caras/caras-lista-de-gestos';
@@ -33,9 +34,20 @@ export interface PoseChico {
   sep?: number;
   /** cuánto baja el cuerpo */
   baja?: number;
+  /** todo el cuerpo hacia adelante: −90 acostado boca arriba, +90 boca abajo */
+  inclinar?: number;
+  /** todo el cuerpo de lado (en el plano de la pantalla): ±90 acostado de lado */
+  ladear?: number;
+  /** pene: ángulo desde colgando (0) hacia adelante (90) y hacia arriba (>90) */
+  pene?: number;
+  /** pene hacia un lado (grados) */
+  peneLado?: number;
+  /** largo del pene (1 = normal) */
+  peneLargo?: number;
 }
 
-export const CHICO_PARADO: PoseChico = { izq: [7, 3], der: [7, 3] };
+/** Vive en `ajustes/ajustes.json` (`el.parado`). */
+export const CHICO_PARADO: PoseChico = AJUSTES.el.parado;
 
 const TINTA = '#2a1f2e';
 const f = (n: number): string => n.toFixed(1);

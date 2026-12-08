@@ -19,22 +19,24 @@ export interface ResultadoM {
   segundos: number;
 }
 
-import { POSES } from '../chica/chica-cuerpo-ropa-y-poses';
+import { ACTOS, variable } from '../ajustes/ajustes';
 import type { Pose } from '../chica/chica-cuerpo-ropa-y-poses';
 import type { PoseChico } from '../chico/chico-cuerpo-y-poses';
 import { poseDeElla, poseDeEl } from '../cuerpo3d/cuerpo-3d';
 import type { Pose3D } from '../cuerpo3d/cuerpo-3d';
 import { fondo, posesDe, profundidadDe, vaiven } from '../animaciones/animacion-mamada';
 
-const META_BASE = 100;
-const META_PASO = 22;
-const META_TOPE = 300;
-const SUBIDA = 36;
-const SUBIDA_PASO = 3.4;
-const CAIDA = 30;
-const CAIDA_PASO = 2.6;
-const PISO = 0.3;
-const CORRIDA_MIN = 0.9;
+// Los números vienen de `ajustes/ajustes.json` → `actos.minijuego`. Edítalos en /editor.
+const V = (n: string, d: number) => variable('minijuego', n, d);
+const META_BASE = V('META_BASE', 100);
+const META_PASO = V('META_PASO', 22);
+const META_TOPE = V('META_TOPE', 300);
+const SUBIDA = V('SUBIDA', 36);
+const SUBIDA_PASO = V('SUBIDA_PASO', 3.4);
+const CAIDA = V('CAIDA', 30);
+const CAIDA_PASO = V('CAIDA_PASO', 2.6);
+const PISO = V('PISO', 0.3);
+const CORRIDA_MIN = V('CORRIDA_MIN', 0.9);
 
 const clamp = (v: number, a: number, b: number) => Math.min(b, Math.max(a, v));
 
@@ -116,14 +118,14 @@ export function resultadoM(s: Estado): ResultadoM {
    ===================================================================== */
 
 /** Cámara: tres cuartos, enfrentados. */
-export const GIRO_M = 60;
-export const ELEV_M = 8;
+export const GIRO_M = V('GIRO_M', 60);
+export const ELEV_M = V('ELEV_M', 8);
 /** Medio hueco entre los dos, en px. */
-export const SEPARACION_M = 21;
+export const SEPARACION_M = V('SEPARACION_M', 21);
 
 /** De perrito: ella doblada, él encima de su cadera. */
-const PERRO_ELLA: Pose = { ...POSES[0], id: 'perro', nombre: 'De perrito', di: 44, fi: 20, dd: 44, fd: 20, inc: -32, cab: -14, sep: 26, rod: 30, flex: 62, cara: 'ojoscerrados' };
-const PERRO_EL: PoseChico = { izq: [56, 78], der: [56, 78], cab: 14, inc: 22 };
+const PERRO_ELLA: Pose = ACTOS.minijuego.ella.PERRO_ELLA;
+const PERRO_EL: PoseChico = ACTOS.minijuego.el.PERRO_EL;
 
 export interface Poses3D {
   ella: Pose3D;

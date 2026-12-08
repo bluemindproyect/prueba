@@ -1,8 +1,8 @@
-import { POSES } from '../chica/chica-cuerpo-ropa-y-poses';
 import type { Pose } from '../chica/chica-cuerpo-ropa-y-poses';
 import { CHICO_PARADO } from '../chico/chico-cuerpo-y-poses';
 import type { PoseChico } from '../chico/chico-cuerpo-y-poses';
 import type { Gesto } from '../caras/caras-lista-de-gestos';
+import { ACTOS, variable } from '../ajustes/ajustes';
 
 /**
  * El abrazo animado: las posturas de los dos y cuánto dura cada parte. Todo en segundos.
@@ -31,54 +31,48 @@ export interface Efecto {
   nivel?: Nivel;
 }
 
+// Todos los números y poses vienen de `ajustes/ajustes.json` → `actos.abrazo`. Edítalos en /editor.
+const V = (n: string, d: number) => variable('abrazo', n, d);
+const A = ACTOS.abrazo;
+
 /** Qué tan juntos quedan los dos al abrazarse (en unidades del escenario). */
-export const SEPARACION = 40;
-export const T_ABRIR = 0.5;
-export const T_CERRAR = 0.7;
+export const SEPARACION = V('SEPARACION', 40);
+export const T_ABRIR = V('T_ABRIR', 0.5);
+export const T_CERRAR = V('T_CERRAR', 0.7);
 /** Lo que tarda en cerrar los brazos (la fase «abrazar» del escenario). */
 export const T_ABRAZAR = T_CERRAR;
-export const T_PEGAR = 0.5;
-export const T_MANTENER = 2.6;
+export const T_PEGAR = V('T_PEGAR', 0.5);
+export const T_MANTENER = V('T_MANTENER', 2.6);
 /** Cada cuánto se menea la cadera mientras están pegados. */
-export const T_MENEO = 0.9;
-export const T_SOLTAR = 0.8;
+export const T_MENEO = V('T_MENEO', 0.9);
+export const T_SOLTAR = V('T_SOLTAR', 0.8);
 /** Cuánto sigue su cara de después de soltarlo. */
-export const T_DESPUES = 2.4;
+export const T_DESPUES = V('T_DESPUES', 2.4);
+const NIVEL_PEGADO = V('NIVEL_PEGADO', 35);
+const NIVEL_ESPALDAS = V('NIVEL_ESPALDAS', 70);
+const SOSPECHA_BAJA_NIVEL = V('SOSPECHA_BAJA_NIVEL', 60);
+const FUERZA_MINIMA = V('FUERZA_MINIMA', 0.45);
 
-const PARADA = POSES[0];
 
 /* ---------- abrir ---------- */
 
-export const ELLA_ABRE: Pose = { ...PARADA, id: 'abrazoAbre', nombre: 'Abre los brazos', di: 28, fi: 38, dd: 64, fd: 72, cab: 5, cara: 'dulce' };
-export const EL_ABRE: PoseChico = { izq: [26, 30], der: [62, 62], cab: 3 };
+export const ELLA_ABRE: Pose = A.ella.ELLA_ABRE;
+export const EL_ABRE: PoseChico = A.el.EL_ABRE;
 
 /* ---------- cerrar ---------- */
 
-export const ELLA_ABRAZA: Pose = { ...PARADA, id: 'abrazo', nombre: 'Abrazándolo', di: 16, fi: -92, dd: 104, fd: 86, inc: 3, cab: 11, cara: 'dulce' };
-export const EL_ABRAZA: PoseChico = { izq: [14, -90], der: [102, 84], cab: 10, inc: 3 };
+export const ELLA_ABRAZA: Pose = A.ella.ELLA_ABRAZA;
+export const EL_ABRAZA: PoseChico = A.el.EL_ABRAZA;
 
 /* ---------- pegado: brazos al cuello y manos en el culo ---------- */
 
-export const ELLA_PEGADA: Pose = {
-  ...PARADA,
-  id: 'pegada',
-  nombre: 'Pegada a él',
-  di: 24,
-  fi: -112,
-  dd: 118,
-  fd: 106,
-  inc: 7,
-  cab: -9,
-  sep: 13,
-  rod: 17,
-  cara: 'labio',
-};
-export const EL_PEGADO: PoseChico = { izq: [20, -104], der: [120, 94], cab: -13, inc: 7 };
+export const ELLA_PEGADA: Pose = A.ella.ELLA_PEGADA;
+export const EL_PEGADO: PoseChico = A.el.EL_PEGADO;
 
 /* ---------- de espaldas: ella delante, él encima de su espalda ---------- */
 
-export const ELLA_ESPALDAS: Pose = { ...PARADA, id: 'espaldas', nombre: 'De espaldas', di: 10, fi: -44, dd: 10, fd: -44, inc: -4, cab: 13, sep: 10, cara: 'ojoscerrados' };
-export const EL_DETRAS: PoseChico = { izq: [66, 94], der: [66, 94], cab: 14, inc: 5 };
+export const ELLA_ESPALDAS: Pose = A.ella.ELLA_ESPALDAS;
+export const EL_DETRAS: PoseChico = A.el.EL_DETRAS;
 
 const L = (a: number, b: number, t: number): number => a + (b - a) * t;
 const C = (v: number, lo: number, hi: number): number => Math.max(lo, Math.min(hi, v));
@@ -115,7 +109,7 @@ export function late(t: number): number {
  * a 100 se queda en un 45 %, rígido y con los brazos a medias.
  */
 export function fuerzaDe(sospecha: number): number {
-  return 1 - C(sospecha / 100, 0, 1) * 0.55;
+  return 1 - C(sospecha / 100, 0, 1) * (1 - FUERZA_MINIMA);
 }
 
 /**
@@ -125,9 +119,9 @@ export function fuerzaDe(sospecha: number): number {
  */
 export function nivelDe(excitacion: number, sospecha = 0): Nivel {
   const e = C(excitacion, 0, 100);
-  const n: Nivel = e >= 70 ? 'espaldas' : e >= 35 ? 'pegado' : 'normal';
-  if (sospecha >= 60 && n === 'espaldas') return 'pegado';
-  if (sospecha >= 60 && n === 'pegado') return 'normal';
+  const n: Nivel = e >= NIVEL_ESPALDAS ? 'espaldas' : e >= NIVEL_PEGADO ? 'pegado' : 'normal';
+  if (sospecha >= SOSPECHA_BAJA_NIVEL && n === 'espaldas') return 'pegado';
+  if (sospecha >= SOSPECHA_BAJA_NIVEL && n === 'pegado') return 'normal';
   return n;
 }
 
@@ -155,6 +149,8 @@ export function mezclaPose(a: Pose, b: Pose, t: number): Pose {
     sep: C(L(a.sep ?? 0, b.sep ?? 0, t), 0, 40),
     rod: C(L(a.rod ?? 0, b.rod ?? 0, t), -20, 25),
     baja: C(L(a.baja ?? 0, b.baja ?? 0, t), 0, 60),
+    inclinar: L(a.inclinar ?? 0, b.inclinar ?? 0, t),
+    ladear: L(a.ladear ?? 0, b.ladear ?? 0, t),
   };
 }
 
@@ -164,6 +160,11 @@ export function mezclaChico(a: PoseChico, b: PoseChico, t: number): PoseChico {
     der: [L(a.der[0], b.der[0], t), L(a.der[1], b.der[1], t)],
     cab: C(L(a.cab ?? 0, b.cab ?? 0, t), -20, 20),
     inc: C(L(a.inc ?? 0, b.inc ?? 0, t), -15, 15),
+    inclinar: L(a.inclinar ?? 0, b.inclinar ?? 0, t),
+    ladear: L(a.ladear ?? 0, b.ladear ?? 0, t),
+    pene: L(a.pene ?? 9, b.pene ?? 9, t),
+    peneLado: L(a.peneLado ?? 0, b.peneLado ?? 0, t),
+    peneLargo: L(a.peneLargo ?? 1, b.peneLargo ?? 1, t),
     paso: 0,
   };
 }

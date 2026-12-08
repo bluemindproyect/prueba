@@ -1,0 +1,117 @@
+/**
+ * AJUSTES CENTRALES DEL JUEGO
+ * ===========================
+ * Todos los valores que se pueden tocar sin programar viven en `ajustes.json`:
+ *
+ *   ella.poses           poses sueltas de ella (las del probador y las del juego)
+ *   el.parado            la pose de él de pie
+ *   actos.abrazo         poses de los dos, tiempos y umbrales del abrazo
+ *   actos.mamada         poses, tiempos, ritmo y caras de la mamada
+ *   actos.momento        poses del momento a solas (abrazo, beso, perrito...), ritmos y reacciones de él
+ *   actos.minijuego      carga, orgasmos y cámara del minijuego
+ *   gestos               las caras: `id|nombre|a|h|as|abre|mx|my|forma|k|open|w|lado|extras`
+ *   acciones             icono, texto y nombre corto de cada acción del menú (y si está activa)
+ *   probador             las secuencias animadas del probador 🧪
+ *
+ * Se edita desde el panel `/editor` (guarda el archivo directo en disco al correr `npm run dev`)
+ * o a mano. Este archivo solo le pone tipos al JSON para que el resto del juego lo use.
+ */
+import datos from './ajustes.json';
+import type { Pose } from '../chica/chica-cuerpo-ropa-y-poses';
+import type { PoseChico } from '../chico/chico-cuerpo-y-poses';
+
+export type Ritmo = 'lento' | 'firme' | 'rapido';
+
+/** Pose de él tal como se guarda: con nombre para el editor. */
+export interface PoseChicoAjuste extends PoseChico {
+  nombre: string;
+  izq: [number, number];
+  der: [number, number];
+}
+
+export interface Acto {
+  nombre: string;
+  descripcion: string;
+  /** números sueltos: tiempos (s), separaciones (px), umbrales (0 a 100) */
+  variables: Record<string, number>;
+  ella: Record<string, Pose>;
+  el: Record<string, PoseChicoAjuste>;
+}
+
+export interface AccionAjuste {
+  ico: string;
+  /** puede llevar `{nombre}` o `{minutos}` */
+  texto: string;
+  corto: string;
+  activa: boolean;
+  minutos?: number;
+}
+
+export interface PasoProbador {
+  /** id de una pose de `ella.poses`, o `acto/CLAVE` para una pose de un acto (ej. `mamada/ELLA_MAMA`) */
+  pose: string;
+  ir: number;
+  quedarse: number;
+  cara?: string;
+  /** cambios sueltos sobre la pose (ej. `{ "fd": 130 }`) */
+  cambios?: Partial<Pose>;
+}
+
+export interface AccionProbador {
+  id: string;
+  ico: string;
+  nombre: string;
+  repetir?: boolean;
+  /** si es true, recorre todas las poses de ella */
+  todas?: boolean;
+  pasos: PasoProbador[];
+}
+
+export interface Ajustes {
+  _info?: string;
+  ella: { poses: Pose[] };
+  el: { parado: PoseChicoAjuste };
+  actos: {
+    abrazo: Acto;
+    mamada: Acto & { ritmo: Record<Ritmo, number>; fondo: Record<Ritmo, number>; caras: Record<'suave' | 'honda' | 'garganta', string> };
+    momento: Acto & {
+      mecer: Record<Ritmo, number>;
+      empuje: Record<Ritmo, number>;
+      sube: Record<Ritmo, number>;
+      nombreRitmo: Record<Ritmo, string>;
+      posesFuertes: string[];
+      poseCerca: string;
+      poseComoSiNada: string;
+      reaccionesEl: Record<'seVa' | 'seQueda' | 'grita' | 'seEnoja' | 'llora', PoseChicoAjuste>;
+    };
+    minijuego: Acto;
+  };
+  gestos: Record<'el' | 'ella' | 'otro', string[]>;
+  acciones: Record<string, AccionAjuste>;
+  probador: AccionProbador[];
+}
+
+export const AJUSTES = datos as unknown as Ajustes;
+
+export const ACTOS = AJUSTES.actos;
+
+/** Una variable numérica de un acto (si alguien la borró del JSON, usa `porDefecto`). */
+export function variable(acto: keyof Ajustes['actos'], nombre: string, porDefecto: number): number {
+  const v = AJUSTES.actos[acto].variables[nombre];
+  return typeof v === 'number' && Number.isFinite(v) ? v : porDefecto;
+}
+
+/** Busca una pose de ella: `id` de `ella.poses` o `acto/CLAVE`. */
+export function poseElla(ref: string, poses: readonly Pose[] = AJUSTES.ella.poses, actos: Ajustes['actos'] = AJUSTES.actos): Pose | undefined {
+  const [acto, clave] = ref.split('/');
+  if (clave) return (actos as unknown as Record<string, Acto | undefined>)[acto]?.ella[clave];
+  return poses.find((p) => p.id === ref);
+}
+
+/** Texto, icono y nombre corto de una acción del menú, con `{nombre}`/`{minutos}` ya puestos. */
+export function accion(id: string, vars: Record<string, string | number> = {}): AccionAjuste {
+  const a = AJUSTES.acciones[id] ?? { ico: '•', texto: id, corto: id, activa: true };
+  const todo = { minutos: a.minutos ?? '', ...vars };
+  const poner = (t: string) => t.replace(/\{(\w+)\}/g, (_, k: string) => String((todo as Record<string, string | number>)[k] ?? ''));
+  return { ...a, texto: poner(a.texto), corto: poner(a.corto) };
+}

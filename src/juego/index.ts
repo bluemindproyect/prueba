@@ -5,6 +5,10 @@
  *
  *   juego/
  *   ├─ index.ts                     ← este archivo: el mapa de todo
+ *   ├─ ajustes/                     ← ⭐ TODO LO EDITABLE EN UN SOLO LUGAR
+ *   │   ├─ ajustes.json                    poses de los monos, actos íntimos, tiempos, gestos, acciones, secuencias
+ *   │   └─ ajustes.ts                      tipos y ayudas para leer el JSON
+ *   ├─ editor/editor-panel.tsx      ← página /editor: edita ajustes.json con vista previa y guarda el código
  *   ├─ juego-principal.tsx          ← la pantalla del juego: une muñecos, escenario, reacciones y guardado
  *   │
  *   ├─ cuerpo3d/                    ← EL CUERPO 3D de ella y de él (articulaciones, medidas, ropa, caras)
@@ -58,6 +62,10 @@
 export { default as Juego } from './juego-principal';
 export { default as PantallaTusPalabras } from './pantallas/pantalla-tus-palabras';
 export { default as GaleriaDeGestos } from './caras/galeria-de-gestos';
+export { default as EditorPanel } from './editor/editor-panel';
+
+// ── Ajustes centrales (ajustes.json) ─────────────────────────────────────────
+export * as Ajustes from './ajustes/ajustes';
 
 // ── Muñecos ──────────────────────────────────────────────────────────────────
 export * as Cuerpo3D from './cuerpo3d/cuerpo-3d';

@@ -1,5 +1,6 @@
 import { useId, useMemo } from 'react';
 import type { Gesto } from '../caras/caras-lista-de-gestos';
+import { AJUSTES } from '../ajustes/ajustes';
 import { ELLA_3D, dibujarCuerpo3D, poseDeElla, ropaDeElla } from '../cuerpo3d/cuerpo-3d';
 
 /**
@@ -41,35 +42,12 @@ export interface Pose {
   rod?: number; // rodillas hacia afuera (+) o adentro (-)
   baja?: number; // cuánto baja el cuerpo (flexión)
   flex?: number; // flexión de la rodilla: 0 de pie, ~80 arrodillada
+  inclinar?: number; // todo el cuerpo hacia adelante: −90 acostada boca arriba, +90 boca abajo
+  ladear?: number; // todo el cuerpo de lado (gira en el plano de la pantalla): ±90 acostada de lado
 }
 
-export const POSES: readonly Pose[] = [
-  { id: 'parada', nombre: 'Parada', di: 6, fi: 3, dd: 6, fd: 3, inc: 0, cab: 0, cara: 'neutra' },
-  { id: 'saluda', nombre: 'Saludando', di: 6, fi: 3, dd: 50, fd: 165, inc: 0, cab: 5, cara: 'victoria' },
-  { id: 'espalda', nombre: 'Manos atrás', di: 8, fi: -28, dd: 8, fd: -28, inc: 0, cab: 6, cara: 'dulce' },
-  { id: 'timida', nombre: 'Manos al pecho', di: 16, fi: -135, dd: 16, fd: -135, inc: 0, cab: 7, cara: 'culpaella' },
-  { id: 'cruzada', nombre: 'Brazos cruzados', di: 22, fi: -108, dd: 22, fd: -108, inc: 0, cab: -4, cara: 'burla' },
-  { id: 'cadera', nombre: 'Mano en la cadera', di: 6, fi: 3, dd: 38, fd: -55, inc: -3, cab: -6, cara: 'seduccion' },
-  { id: 'mejilla', nombre: 'Mano en la mejilla', di: 6, fi: 3, dd: 92, fd: -140, inc: 2, cab: 9, cara: 'risacontenida' },
-  { id: 'abraza', nombre: 'Abrazándose', di: 14, fi: -102, dd: 14, fd: -102, inc: 0, cab: 8, cara: 'angustia' },
-  { id: 'pelo', nombre: 'Tocándose el pelo', di: 6, fi: 3, dd: 76, fd: -165, inc: 3, cab: -7, cara: 'labio' },
-  { id: 'abierta', nombre: 'Brazos abiertos', di: 52, fi: 66, dd: 52, fd: 66, inc: 0, cab: 0, cara: 'dulce' },
-  { id: 'hombros', nombre: 'Encogida de hombros', di: 16, fi: 108, dd: 16, fd: 108, inc: 0, cab: 7, cara: 'nervios' },
-  { id: 'senala', nombre: 'Señalando', di: 6, fi: 3, dd: 72, fd: 82, inc: 0, cab: 3, cara: 'calculadora' },
-  { id: 'juntas', nombre: 'Manos juntas', di: 10, fi: -46, dd: 10, fd: -46, inc: 0, cab: 5, cara: 'ternurafingida' },
-  { id: 'deseo', nombre: 'Insinuándose', di: 38, fi: -55, dd: 76, fd: -165, inc: -4, cab: -8, cara: 'deseoella' },
-  { id: 'placer', nombre: 'Entregada', di: 30, fi: 50, dd: 30, fd: 50, inc: 4, cab: 12, cara: 'placerfuerte' },
-  { id: 'piernas', nombre: 'Piernas separadas', di: 12, fi: 6, dd: 12, fd: 6, inc: 0, cab: 4, cara: 'sedienta', sep: 17 },
-  { id: 'sentadilla', nombre: 'Sentadilla', di: 62, fi: 70, dd: 62, fd: 70, inc: 0, cab: 0, cara: 'esfuerzo', sep: 28, rod: 20, baja: 54, flex: 52 },
-  { id: 'agitada', nombre: 'Agitada, manos en la cintura', di: 38, fi: -55, dd: 38, fd: -55, inc: 2, cab: 6, cara: 'jadeo', sep: 9 },
-  { id: 'apoyada', nombre: 'Apoyada, jadeando', di: 22, fi: 6, dd: 22, fd: 6, inc: 7, cab: 12, cara: 'agotada', sep: 18, rod: 10, baja: 24, flex: 22 },
-  { id: 'arqueada', nombre: 'Arqueada', di: 150, fi: 172, dd: 150, fd: 172, inc: -7, cab: -10, cara: 'gemido', sep: 13 },
-  { id: 'aguanta', nombre: 'Aguantando', di: 18, fi: -118, dd: 18, fd: -118, inc: 0, cab: 8, cara: 'aguanta', sep: 8, rod: -9, baja: 10 },
-  { id: 'tiembla', nombre: 'Temblando', di: 20, fi: -120, dd: 20, fd: -120, inc: 2, cab: 10, cara: 'tiemblo', sep: 11, rod: -12, baja: 14 },
-  { id: 'rendida', nombre: 'Rendida', di: 40, fi: 25, dd: 40, fd: 25, inc: 9, cab: 18, cara: 'entregadaella', sep: 15, rod: 8, baja: 18 },
-  { id: 'estira', nombre: 'Estirándose', di: 140, fi: 176, dd: 140, fd: 176, inc: 0, cab: -4, cara: 'alivio', sep: 10 },
-  { id: 'victoria', nombre: 'Victoria', di: 140, fi: 160, dd: 140, fd: 160, inc: 0, cab: 0, cara: 'victoria' },
-];
+/** Las poses viven en `ajustes/ajustes.json` (`ella.poses`). Edítalas en /editor. */
+export const POSES: readonly Pose[] = AJUSTES.ella.poses;
 
 export const PIEL = '#f4cfb0';
 export const PIEL_SOMBRA = '#e6b794';

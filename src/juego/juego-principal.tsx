@@ -10,6 +10,7 @@ import { MapaDeLaCiudad } from './escenario/mapa-de-la-ciudad';
 import type { ZonaEnMapa } from './escenario/mapa-de-la-ciudad';
 import { ProbadorDeLaChica } from './chica/probador-de-la-chica';
 import type { BolitaDatos } from './escenario/bolita-menu-acciones';
+import { AJUSTES, accion as accionAjuste } from './ajustes/ajustes';
 import type { Efecto } from './animaciones/animacion-abrazo';
 import { mostrarGuia, yaVista } from './ui/guia-tutorial';
 import type { PasoGuia } from './ui/guia-tutorial';
@@ -131,6 +132,12 @@ interface EnCurso {
   etapa: number;
   sospecha: number;
 }
+
+/** id, icono, texto y nombre corto de una acción, sacados de `ajustes.json` → `acciones`. */
+const txt = (id: string, vars: Record<string, string | number> = {}) => {
+  const a = accionAjuste(id, vars);
+  return { id, ico: a.ico, texto: a.texto, corto: a.corto };
+};
 
 const gesto = (id: string): Gesto => gestoPorId(id) ?? (gestoPorId('neutra') as Gesto);
 
@@ -492,37 +499,39 @@ export default function Paseo() {
 
   const acciones: Accion[] = [];
   if (puedeCerrarAhora && sigue) {
-    acciones.push({ id: 'cerrar', ico: '🔒', texto: `Cerrar la puerta con ${sigue.nombre}`, corto: 'Cerrar puerta', hacer: cerrarPuerta, rosa: true, tour: 'cerrar' });
+    acciones.push({ ...txt('cerrar', { nombre: sigue.nombre }), hacer: cerrarPuerta, rosa: true, tour: 'cerrar' });
   }
   if (personaCerca) {
     const p = personaCerca.p;
-    acciones.push({ id: 'platicar', ico: '💬', texto: 'Platicar', corto: 'Platicar', hacer: () => hablar(p, 'conversar'), bolita: true });
-    acciones.push({ id: 'indirecta', ico: '😏', texto: 'Lanzar una indirecta', corto: 'Indirecta', hacer: () => hablar(p, 'indirecta'), bolita: true });
-    acciones.push({ id: 'lucirte', ico: '💃', texto: 'Lucirte', corto: 'Lucirte', hacer: () => hablar(p, 'mostrarte'), bolita: true });
-    if (sigue) acciones.push({ id: 'ocupada', ico: '💗', texto: `Ya te sigue ${sigue.nombre}`, corto: 'Ya te sigue', hacer: () => undefined, off: true, bolita: true });
-    else acciones.push({ id: 'invitar', ico: '💗', texto: `Invitar a ${p.nombre}`, corto: 'Invitar', hacer: () => invitarA(p), rosa: true, bolita: true });
+    acciones.push({ ...txt('platicar'), hacer: () => hablar(p, 'conversar'), bolita: true });
+    acciones.push({ ...txt('indirecta'), hacer: () => hablar(p, 'indirecta'), bolita: true });
+    acciones.push({ ...txt('lucirte'), hacer: () => hablar(p, 'mostrarte'), bolita: true });
+    if (sigue) acciones.push({ ...txt('ocupada', { nombre: sigue.nombre }), hacer: () => undefined, off: true, bolita: true });
+    else acciones.push({ ...txt('invitar', { nombre: p.nombre }), hacer: () => invitarA(p), rosa: true, bolita: true });
   } else if (juntoAEl) {
-    acciones.push({ id: 'tierna', ico: '🤍', texto: 'Ser tierna con él', corto: 'Ser tierna', hacer: serTierna, bolita: true });
-    acciones.push({ id: 'fria', ico: '🧊', texto: 'Ser fría con él', corto: 'Ser fría', hacer: serFria, bolita: true });
+    acciones.push({ ...txt('tierna'), hacer: serTierna, bolita: true });
+    acciones.push({ ...txt('fria'), hacer: serFria, bolita: true });
   } else {
     const r = e.rastros;
-    if (lugarAct.id === 'casa-habitacion' && r.sabanas) acciones.push({ id: 'sabanas', ico: '🧺', texto: 'Cambiar las sábanas', corto: 'Sábanas', hacer: () => limpiarYa('sabanas') });
-    if ((lugarAct.escena === 'bano' || lugarAct.escena === 'vestidor') && r.olor > 5) acciones.push({ id: 'banar', ico: '🚿', texto: 'Bañarte', corto: 'Bañarte', hacer: () => limpiarYa('banar') });
-    if (r.despeinada && lugarAct.privado) acciones.push({ id: 'peinar', ico: '💇', texto: 'Arreglarte el pelo', corto: 'Peinarte', hacer: () => limpiarYa('peinar') });
-    if (lugarAct.zona === 'casa' && r.ropa) acciones.push({ id: 'ropa-tirada', ico: '👕', texto: 'Esconder su ropa', corto: 'Su ropa', hacer: () => limpiarYa('ropa') });
-    if (lugarAct.escena === 'sotano' && (r.sabanas || r.ropa)) acciones.push({ id: 'caja', ico: '📦', texto: 'Guardar todo en una caja', corto: 'Caja', hacer: () => limpiarYa('esconder') });
+    if (lugarAct.id === 'casa-habitacion' && r.sabanas) acciones.push({ ...txt('sabanas'), hacer: () => limpiarYa('sabanas') });
+    if ((lugarAct.escena === 'bano' || lugarAct.escena === 'vestidor') && r.olor > 5) acciones.push({ ...txt('banar'), hacer: () => limpiarYa('banar') });
+    if (r.despeinada && lugarAct.privado) acciones.push({ ...txt('peinar'), hacer: () => limpiarYa('peinar') });
+    if (lugarAct.zona === 'casa' && r.ropa) acciones.push({ ...txt('ropa-tirada'), hacer: () => limpiarYa('ropa') });
+    if (lugarAct.escena === 'sotano' && (r.sabanas || r.ropa)) acciones.push({ ...txt('caja'), hacer: () => limpiarYa('esconder') });
     if (ESCENAS_ROPA.has(lugarAct.escena) && lugarAct.privado && !sigue) {
-      acciones.push({ id: 'ropa', ico: ropa === 'bikini' ? '👗' : '👙', texto: ropa === 'bikini' ? 'Vestirte' : 'Ponerte el bikini', corto: ropa === 'bikini' ? 'Vestirte' : 'Bikini', hacer: cambiarRopa });
+      acciones.push({ ...txt(ropa === 'bikini' ? 'vestirte' : 'bikini'), hacer: cambiarRopa });
     }
   }
-  if (sigue && !personaCerca) acciones.push({ id: 'soltar', ico: '👋', texto: `Que ${sigue.nombre} se vaya`, corto: 'Despedir', hacer: despedir });
+  if (sigue && !personaCerca) acciones.push({ ...txt('soltar', { nombre: sigue.nombre }), hacer: despedir });
   if (!personaCerca && !juntoAEl) {
-    acciones.push({ id: 'mapa', ico: '🗺', texto: 'Ir a otro lugar', corto: 'Mapa', hacer: () => setMapa(true) });
-    acciones.push({ id: 'esperar', ico: '⏳', texto: 'Esperar 15 min', corto: 'Esperar', hacer: () => hacer((s) => avanzar(s, 15)) });
+    acciones.push({ ...txt('mapa'), hacer: () => setMapa(true) });
+    acciones.push({ ...txt('esperar'), hacer: () => hacer((s) => avanzar(s, AJUSTES.acciones.esperar?.minutos ?? 15)) });
   }
 
-  const enBolita = acciones.filter((a) => a.bolita);
-  const enDock = acciones.filter((a) => !a.bolita);
+  // Las que apagaste en /editor (activa: false) no salen.
+  const visibles = acciones.filter((a) => AJUSTES.acciones[a.id]?.activa !== false);
+  const enBolita = visibles.filter((a) => a.bolita);
+  const enDock = visibles.filter((a) => !a.bolita);
   const bolita: BolitaDatos | null =
     enBolita.length > 0 && cerca
       ? { id: cerca, ico: juntoAEl ? '🤍' : '💗', titulo: juntoAEl ? e.nombre : (personaCerca?.p.nombre ?? ''), acciones: enBolita }
@@ -783,6 +792,9 @@ export default function Paseo() {
             >
               🧪 Probar gestos y acciones de ella
             </button>
+            <a className={styles.menuBtn2} href="/editor">
+              🛠 Editor de monos y acciones
+            </a>
             <button type="button" className={styles.menuBtn2} onClick={verGuia}>
               ❓ Cómo se juega
             </button>

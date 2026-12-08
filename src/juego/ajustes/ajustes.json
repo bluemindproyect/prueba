@@ -1,0 +1,1466 @@
+{
+  "_info": "AJUSTES DEL JUEGO. Todo lo que se puede tocar sin programar: poses de los monos, actos, tiempos, gestos y acciones. Edítalo en /editor o aquí mismo. Ángulos en grados, tiempos en segundos.",
+  "ella": {
+    "poses": [
+      {
+        "id": "parada",
+        "nombre": "Parada",
+        "cara": "neutra",
+        "di": 6,
+        "fi": 3,
+        "dd": 6,
+        "fd": 3,
+        "inc": 0,
+        "cab": 0,
+        "sep": 0,
+        "rod": 0,
+        "baja": 0,
+        "flex": 0
+      },
+      {
+        "id": "saluda",
+        "nombre": "Saludando",
+        "cara": "victoria",
+        "di": 6,
+        "fi": 3,
+        "dd": 50,
+        "fd": 165,
+        "inc": 0,
+        "cab": 5,
+        "sep": 0,
+        "rod": 0,
+        "baja": 0,
+        "flex": 0
+      },
+      {
+        "id": "espalda",
+        "nombre": "Manos atrás",
+        "cara": "dulce",
+        "di": 8,
+        "fi": -28,
+        "dd": 8,
+        "fd": -28,
+        "inc": 0,
+        "cab": 6,
+        "sep": 0,
+        "rod": 0,
+        "baja": 0,
+        "flex": 0
+      },
+      {
+        "id": "timida",
+        "nombre": "Manos al pecho",
+        "cara": "culpaella",
+        "di": 16,
+        "fi": -135,
+        "dd": 16,
+        "fd": -135,
+        "inc": 0,
+        "cab": 7,
+        "sep": 0,
+        "rod": 0,
+        "baja": 0,
+        "flex": 0
+      },
+      {
+        "id": "cruzada",
+        "nombre": "Brazos cruzados",
+        "cara": "burla",
+        "di": 22,
+        "fi": -108,
+        "dd": 22,
+        "fd": -108,
+        "inc": 0,
+        "cab": -4,
+        "sep": 0,
+        "rod": 0,
+        "baja": 0,
+        "flex": 0
+      },
+      {
+        "id": "cadera",
+        "nombre": "Mano en la cadera",
+        "cara": "seduccion",
+        "di": 6,
+        "fi": 3,
+        "dd": 38,
+        "fd": -55,
+        "inc": -3,
+        "cab": -6,
+        "sep": 0,
+        "rod": 0,
+        "baja": 0,
+        "flex": 0
+      },
+      {
+        "id": "mejilla",
+        "nombre": "Mano en la mejilla",
+        "cara": "risacontenida",
+        "di": 6,
+        "fi": 3,
+        "dd": 92,
+        "fd": -140,
+        "inc": 2,
+        "cab": 9,
+        "sep": 0,
+        "rod": 0,
+        "baja": 0,
+        "flex": 0
+      },
+      {
+        "id": "abraza",
+        "nombre": "Abrazándose",
+        "cara": "angustia",
+        "di": 14,
+        "fi": -102,
+        "dd": 14,
+        "fd": -102,
+        "inc": 0,
+        "cab": 8,
+        "sep": 0,
+        "rod": 0,
+        "baja": 0,
+        "flex": 0
+      },
+      {
+        "id": "pelo",
+        "nombre": "Tocándose el pelo",
+        "cara": "labio",
+        "di": 6,
+        "fi": 3,
+        "dd": 76,
+        "fd": -165,
+        "inc": 3,
+        "cab": -7,
+        "sep": 0,
+        "rod": 0,
+        "baja": 0,
+        "flex": 0
+      },
+      {
+        "id": "abierta",
+        "nombre": "Brazos abiertos",
+        "cara": "dulce",
+        "di": 52,
+        "fi": 66,
+        "dd": 52,
+        "fd": 66,
+        "inc": 0,
+        "cab": 0,
+        "sep": 0,
+        "rod": 0,
+        "baja": 0,
+        "flex": 0
+      },
+      {
+        "id": "hombros",
+        "nombre": "Encogida de hombros",
+        "cara": "nervios",
+        "di": 16,
+        "fi": 108,
+        "dd": 16,
+        "fd": 108,
+        "inc": 0,
+        "cab": 7,
+        "sep": 0,
+        "rod": 0,
+        "baja": 0,
+        "flex": 0
+      },
+      {
+        "id": "senala",
+        "nombre": "Señalando",
+        "cara": "calculadora",
+        "di": 6,
+        "fi": 3,
+        "dd": 72,
+        "fd": 82,
+        "inc": 0,
+        "cab": 3,
+        "sep": 0,
+        "rod": 0,
+        "baja": 0,
+        "flex": 0
+      },
+      {
+        "id": "juntas",
+        "nombre": "Manos juntas",
+        "cara": "ternurafingida",
+        "di": 10,
+        "fi": -46,
+        "dd": 10,
+        "fd": -46,
+        "inc": 0,
+        "cab": 5,
+        "sep": 0,
+        "rod": 0,
+        "baja": 0,
+        "flex": 0
+      },
+      {
+        "id": "deseo",
+        "nombre": "Insinuándose",
+        "cara": "deseoella",
+        "di": 38,
+        "fi": -55,
+        "dd": 76,
+        "fd": -165,
+        "inc": -4,
+        "cab": -8,
+        "sep": 0,
+        "rod": 0,
+        "baja": 0,
+        "flex": 0
+      },
+      {
+        "id": "placer",
+        "nombre": "Entregada",
+        "cara": "placerfuerte",
+        "di": 30,
+        "fi": 50,
+        "dd": 30,
+        "fd": 50,
+        "inc": 4,
+        "cab": 12,
+        "sep": 0,
+        "rod": 0,
+        "baja": 0,
+        "flex": 0
+      },
+      {
+        "id": "piernas",
+        "nombre": "Piernas separadas",
+        "cara": "sedienta",
+        "di": 12,
+        "fi": 6,
+        "dd": 12,
+        "fd": 6,
+        "inc": 0,
+        "cab": 4,
+        "sep": 17,
+        "rod": 0,
+        "baja": 0,
+        "flex": 0
+      },
+      {
+        "id": "sentadilla",
+        "nombre": "Sentadilla",
+        "cara": "esfuerzo",
+        "di": 62,
+        "fi": 70,
+        "dd": 62,
+        "fd": 70,
+        "inc": 0,
+        "cab": 0,
+        "sep": 28,
+        "rod": 20,
+        "baja": 54,
+        "flex": 52
+      },
+      {
+        "id": "agitada",
+        "nombre": "Agitada, manos en la cintura",
+        "cara": "jadeo",
+        "di": 38,
+        "fi": -55,
+        "dd": 38,
+        "fd": -55,
+        "inc": 2,
+        "cab": 6,
+        "sep": 9,
+        "rod": 0,
+        "baja": 0,
+        "flex": 0
+      },
+      {
+        "id": "apoyada",
+        "nombre": "Apoyada, jadeando",
+        "cara": "agotada",
+        "di": 22,
+        "fi": 6,
+        "dd": 22,
+        "fd": 6,
+        "inc": 7,
+        "cab": 12,
+        "sep": 18,
+        "rod": 10,
+        "baja": 24,
+        "flex": 22
+      },
+      {
+        "id": "arqueada",
+        "nombre": "Arqueada",
+        "cara": "gemido",
+        "di": 150,
+        "fi": 172,
+        "dd": 150,
+        "fd": 172,
+        "inc": -7,
+        "cab": -10,
+        "sep": 13,
+        "rod": 0,
+        "baja": 0,
+        "flex": 0
+      },
+      {
+        "id": "aguanta",
+        "nombre": "Aguantando",
+        "cara": "aguanta",
+        "di": 18,
+        "fi": -118,
+        "dd": 18,
+        "fd": -118,
+        "inc": 0,
+        "cab": 8,
+        "sep": 8,
+        "rod": -9,
+        "baja": 10,
+        "flex": 0
+      },
+      {
+        "id": "tiembla",
+        "nombre": "Temblando",
+        "cara": "tiemblo",
+        "di": 20,
+        "fi": -120,
+        "dd": 20,
+        "fd": -120,
+        "inc": 2,
+        "cab": 10,
+        "sep": 11,
+        "rod": -12,
+        "baja": 14,
+        "flex": 0
+      },
+      {
+        "id": "rendida",
+        "nombre": "Rendida",
+        "cara": "entregadaella",
+        "di": 40,
+        "fi": 25,
+        "dd": 40,
+        "fd": 25,
+        "inc": 9,
+        "cab": 18,
+        "sep": 15,
+        "rod": 8,
+        "baja": 18,
+        "flex": 0
+      },
+      {
+        "id": "estira",
+        "nombre": "Estirándose",
+        "cara": "alivio",
+        "di": 140,
+        "fi": 176,
+        "dd": 140,
+        "fd": 176,
+        "inc": 0,
+        "cab": -4,
+        "sep": 10,
+        "rod": 0,
+        "baja": 0,
+        "flex": 0
+      },
+      {
+        "id": "victoria",
+        "nombre": "Victoria",
+        "cara": "victoria",
+        "di": 140,
+        "fi": 160,
+        "dd": 140,
+        "fd": 160,
+        "inc": 0,
+        "cab": 0,
+        "sep": 0,
+        "rod": 0,
+        "baja": 0,
+        "flex": 0
+      }
+    ]
+  },
+  "el": {
+    "parado": {
+      "nombre": "Parado",
+      "izq": [
+        7,
+        3
+      ],
+      "der": [
+        7,
+        3
+      ],
+      "cab": 0,
+      "inc": 0,
+      "flex": 0,
+      "sep": 0,
+      "baja": 0
+    }
+  },
+  "actos": {
+    "abrazo": {
+      "nombre": "Abrazo",
+      "descripcion": "Arranca con un tirón, cierra, se pega y se menean. Sube de nivel con la excitación.",
+      "variables": {
+        "SEPARACION": 40,
+        "T_ABRIR": 0.5,
+        "T_CERRAR": 0.7,
+        "T_PEGAR": 0.5,
+        "T_MANTENER": 2.6,
+        "T_MENEO": 0.9,
+        "T_SOLTAR": 0.8,
+        "T_DESPUES": 2.4,
+        "NIVEL_PEGADO": 35,
+        "NIVEL_ESPALDAS": 70,
+        "SOSPECHA_BAJA_NIVEL": 60,
+        "FUERZA_MINIMA": 0.45
+      },
+      "ella": {
+        "ELLA_ABRE": {
+          "id": "abrazoAbre",
+          "nombre": "Abre los brazos",
+          "cara": "dulce",
+          "di": 28,
+          "fi": 38,
+          "dd": 64,
+          "fd": 72,
+          "inc": 0,
+          "cab": 5,
+          "sep": 0,
+          "rod": 0,
+          "baja": 0,
+          "flex": 0
+        },
+        "ELLA_ABRAZA": {
+          "id": "abrazo",
+          "nombre": "Abrazándolo",
+          "cara": "dulce",
+          "di": 16,
+          "fi": -92,
+          "dd": 104,
+          "fd": 86,
+          "inc": 3,
+          "cab": 11,
+          "sep": 0,
+          "rod": 0,
+          "baja": 0,
+          "flex": 0
+        },
+        "ELLA_PEGADA": {
+          "id": "pegada",
+          "nombre": "Pegada a él",
+          "cara": "labio",
+          "di": 24,
+          "fi": -112,
+          "dd": 118,
+          "fd": 106,
+          "inc": 7,
+          "cab": -9,
+          "sep": 13,
+          "rod": 17,
+          "baja": 0,
+          "flex": 0
+        },
+        "ELLA_ESPALDAS": {
+          "id": "espaldas",
+          "nombre": "De espaldas",
+          "cara": "ojoscerrados",
+          "di": 10,
+          "fi": -44,
+          "dd": 10,
+          "fd": -44,
+          "inc": -4,
+          "cab": 13,
+          "sep": 10,
+          "rod": 0,
+          "baja": 0,
+          "flex": 0
+        }
+      },
+      "el": {
+        "EL_ABRE": {
+          "nombre": "Abre los brazos",
+          "izq": [
+            26,
+            30
+          ],
+          "der": [
+            62,
+            62
+          ],
+          "cab": 3,
+          "inc": 0,
+          "flex": 0,
+          "sep": 0,
+          "baja": 0
+        },
+        "EL_ABRAZA": {
+          "nombre": "Abrazándola",
+          "izq": [
+            14,
+            -90
+          ],
+          "der": [
+            102,
+            84
+          ],
+          "cab": 10,
+          "inc": 3,
+          "flex": 0,
+          "sep": 0,
+          "baja": 0
+        },
+        "EL_PEGADO": {
+          "nombre": "Pegado, manos abajo",
+          "izq": [
+            20,
+            -104
+          ],
+          "der": [
+            120,
+            94
+          ],
+          "cab": -13,
+          "inc": 7,
+          "flex": 0,
+          "sep": 0,
+          "baja": 0
+        },
+        "EL_DETRAS": {
+          "nombre": "Detrás de ella",
+          "izq": [
+            66,
+            94
+          ],
+          "der": [
+            66,
+            94
+          ],
+          "cab": 14,
+          "inc": 5,
+          "flex": 0,
+          "sep": 0,
+          "baja": 0
+        }
+      }
+    },
+    "mamada": {
+      "nombre": "Mamada",
+      "descripcion": "Ella arrodillada, él de pie inclinado con las manos en su cabeza.",
+      "variables": {
+        "Y_RODILLAS": 60,
+        "SEPARACION": 20,
+        "T_BAJAR": 0.7,
+        "T_ABRIR": 0.35,
+        "T_MAMAR": 1.1,
+        "T_HUNDIR": 0.5,
+        "T_SALIR": 0.6,
+        "T_LIMPIAR": 1.8,
+        "T_TRAGAR": 0.9,
+        "NIVEL_HONDA": 45,
+        "NIVEL_GARGANTA": 78
+      },
+      "ritmo": {
+        "lento": 1.6,
+        "firme": 1.1,
+        "rapido": 0.72
+      },
+      "fondo": {
+        "lento": 0.25,
+        "firme": 0.4,
+        "rapido": 0.55
+      },
+      "caras": {
+        "suave": "labio",
+        "honda": "ojoscerrados",
+        "garganta": "aguanta"
+      },
+      "ella": {
+        "ELLA_BAJA": {
+          "id": "bajaMamada",
+          "nombre": "Se agacha",
+          "cara": "labio",
+          "di": -49,
+          "fi": -127,
+          "dd": 3,
+          "fd": 136,
+          "inc": 19,
+          "cab": 13,
+          "sep": 36,
+          "rod": 18,
+          "baja": 37,
+          "flex": 105
+        },
+        "ELLA_AGACHA": {
+          "id": "agachada",
+          "nombre": "Manos en sus muslos",
+          "cara": "labio",
+          "di": 50,
+          "fi": -20,
+          "dd": 10,
+          "fd": -18,
+          "inc": 15,
+          "cab": 2,
+          "sep": 12,
+          "rod": 16,
+          "baja": 56,
+          "flex": 62
+        },
+        "ELLA_MAMA": {
+          "id": "mamando",
+          "nombre": "Mamando",
+          "cara": "sedienta",
+          "di": 34,
+          "fi": -92,
+          "dd": -4,
+          "fd": 117,
+          "inc": 23,
+          "cab": 17,
+          "sep": 11,
+          "rod": 40,
+          "baja": 81,
+          "flex": 110
+        },
+        "ELLA_HONDO": {
+          "id": "hondo",
+          "nombre": "Hasta el fondo",
+          "cara": "aguanta",
+          "di": 33,
+          "fi": 40,
+          "dd": 35,
+          "fd": 42,
+          "inc": 21,
+          "cab": -16,
+          "sep": 10,
+          "rod": 22,
+          "baja": 74,
+          "flex": 80
+        },
+        "ELLA_SALE": {
+          "id": "sale",
+          "nombre": "Sale a respirar",
+          "cara": "jadeo",
+          "di": 22,
+          "fi": 20,
+          "dd": 24,
+          "fd": 22,
+          "inc": 14,
+          "cab": 4,
+          "sep": 12,
+          "rod": 18,
+          "baja": 66,
+          "flex": 74
+        },
+        "ELLA_TRAGA": {
+          "id": "traga",
+          "nombre": "Traga",
+          "cara": "alivio",
+          "di": 18,
+          "fi": 12,
+          "dd": 20,
+          "fd": 14,
+          "inc": 12,
+          "cab": 6,
+          "sep": 12,
+          "rod": 17,
+          "baja": 64,
+          "flex": 72
+        }
+      },
+      "el": {
+        "EL_MANOS": {
+          "nombre": "Manos en su cabeza",
+          "izq": [
+            -7,
+            2
+          ],
+          "der": [
+            -40,
+            -88
+          ],
+          "cab": 8,
+          "inc": -3,
+          "flex": 0,
+          "sep": 0,
+          "baja": 0
+        },
+        "EL_AGARRA": {
+          "nombre": "La agarra",
+          "izq": [
+            -12,
+            -14
+          ],
+          "der": [
+            -18,
+            -25
+          ],
+          "cab": 14,
+          "inc": 18,
+          "flex": 0,
+          "sep": 0,
+          "baja": 0
+        },
+        "EL_CABEZA": {
+          "nombre": "Le empuja la cabeza",
+          "izq": [
+            40,
+            51
+          ],
+          "der": [
+            38,
+            -20
+          ],
+          "cab": -17,
+          "inc": 5,
+          "flex": 0,
+          "sep": 6,
+          "baja": 0
+        },
+        "EL_AGUANTA": {
+          "nombre": "Aguanta",
+          "izq": [
+            -14,
+            -12
+          ],
+          "der": [
+            -20,
+            -22
+          ],
+          "cab": -10,
+          "inc": 24,
+          "flex": 0,
+          "sep": 0,
+          "baja": 0
+        }
+      }
+    },
+    "momento": {
+      "nombre": "Momento a solas",
+      "descripcion": "La escena íntima: abrazo, beso, posturas de pie y de perrito. Tú eliges el ritmo.",
+      "variables": {
+        "TOPE": 96,
+        "GIRO": 62,
+        "ELEV": 7
+      },
+      "mecer": {
+        "lento": 3.6,
+        "firme": 2.6,
+        "rapido": 1.7
+      },
+      "empuje": {
+        "lento": 4.4,
+        "firme": 6.6,
+        "rapido": 9.4
+      },
+      "sube": {
+        "lento": 1.1,
+        "firme": 1.8,
+        "rapido": 2.8
+      },
+      "nombreRitmo": {
+        "lento": "Despacio",
+        "firme": "Firme",
+        "rapido": "Rápido"
+      },
+      "posesFuertes": [
+        "arqueada",
+        "aguanta",
+        "piernas",
+        "placer",
+        "rendida"
+      ],
+      "poseCerca": "timida",
+      "poseComoSiNada": "hombros",
+      "ella": {
+        "ABRAZO": {
+          "id": "abrazo",
+          "nombre": "Abrazo",
+          "cara": "neutra",
+          "di": 8,
+          "fi": 4,
+          "dd": 108,
+          "fd": 172,
+          "inc": 4,
+          "cab": 9,
+          "sep": 0,
+          "rod": 0,
+          "baja": 0,
+          "flex": 0
+        },
+        "BESO": {
+          "id": "beso",
+          "nombre": "Beso",
+          "cara": "neutra",
+          "di": 8,
+          "fi": 4,
+          "dd": 108,
+          "fd": 172,
+          "inc": 6,
+          "cab": 15,
+          "sep": 0,
+          "rod": 0,
+          "baja": 0,
+          "flex": 0
+        },
+        "PERRO_ELLA": {
+          "id": "perro",
+          "nombre": "De perrito",
+          "cara": "ojoscerrados",
+          "di": 44,
+          "fi": 20,
+          "dd": 44,
+          "fd": 20,
+          "inc": -32,
+          "cab": -14,
+          "sep": 26,
+          "rod": 30,
+          "baja": 92,
+          "flex": 62
+        }
+      },
+      "el": {
+        "ABRAZO_EL": {
+          "nombre": "Abrazo",
+          "izq": [
+            10,
+            24
+          ],
+          "der": [
+            56,
+            100
+          ],
+          "cab": -9,
+          "inc": -4,
+          "flex": 0,
+          "sep": 0,
+          "baja": 0
+        },
+        "BESO_EL": {
+          "nombre": "Beso",
+          "izq": [
+            10,
+            24
+          ],
+          "der": [
+            56,
+            100
+          ],
+          "cab": -15,
+          "inc": -6,
+          "flex": 0,
+          "sep": 0,
+          "baja": 0
+        },
+        "DETRAS_EL": {
+          "nombre": "Detrás",
+          "izq": [
+            58,
+            92
+          ],
+          "der": [
+            58,
+            92
+          ],
+          "cab": -6,
+          "inc": 0,
+          "flex": 0,
+          "sep": 0,
+          "baja": 0
+        },
+        "ENCIMA_EL": {
+          "nombre": "Encima",
+          "izq": [
+            46,
+            74
+          ],
+          "der": [
+            46,
+            74
+          ],
+          "cab": -12,
+          "inc": -3,
+          "flex": 0,
+          "sep": 0,
+          "baja": 0
+        },
+        "PERRO_EL": {
+          "nombre": "De perrito",
+          "izq": [
+            56,
+            78
+          ],
+          "der": [
+            56,
+            78
+          ],
+          "cab": 14,
+          "inc": 22,
+          "flex": 0,
+          "sep": 0,
+          "baja": 0
+        }
+      },
+      "reaccionesEl": {
+        "seVa": {
+          "nombre": "Se va",
+          "izq": [
+            6,
+            2
+          ],
+          "der": [
+            6,
+            2
+          ],
+          "cab": 8,
+          "inc": 0,
+          "flex": 0,
+          "sep": 0,
+          "baja": 0
+        },
+        "seQueda": {
+          "nombre": "Se queda",
+          "izq": [
+            4,
+            0
+          ],
+          "der": [
+            4,
+            0
+          ],
+          "cab": 6,
+          "inc": 0,
+          "flex": 0,
+          "sep": 0,
+          "baja": 0
+        },
+        "grita": {
+          "nombre": "Grita",
+          "izq": [
+            34,
+            70
+          ],
+          "der": [
+            30,
+            64
+          ],
+          "cab": -10,
+          "inc": -3,
+          "flex": 0,
+          "sep": 0,
+          "baja": 0
+        },
+        "seEnoja": {
+          "nombre": "Se enoja",
+          "izq": [
+            14,
+            -40
+          ],
+          "der": [
+            14,
+            -40
+          ],
+          "cab": -6,
+          "inc": 0,
+          "flex": 0,
+          "sep": 0,
+          "baja": 0
+        },
+        "llora": {
+          "nombre": "Llora",
+          "izq": [
+            24,
+            -150
+          ],
+          "der": [
+            24,
+            -150
+          ],
+          "cab": 14,
+          "inc": 4,
+          "flex": 0,
+          "sep": 0,
+          "baja": 0
+        }
+      }
+    },
+    "minijuego": {
+      "nombre": "Minijuego (mamada / perrito)",
+      "descripcion": "Carga, orgasmos y cámara del minijuego de ritmo.",
+      "variables": {
+        "META_BASE": 100,
+        "META_PASO": 22,
+        "META_TOPE": 300,
+        "SUBIDA": 36,
+        "SUBIDA_PASO": 3.4,
+        "CAIDA": 30,
+        "CAIDA_PASO": 2.6,
+        "PISO": 0.3,
+        "CORRIDA_MIN": 0.9,
+        "GIRO_M": 60,
+        "ELEV_M": 8,
+        "SEPARACION_M": 21
+      },
+      "ella": {
+        "PERRO_ELLA": {
+          "id": "perro",
+          "nombre": "De perrito",
+          "cara": "ojoscerrados",
+          "di": 44,
+          "fi": 20,
+          "dd": 44,
+          "fd": 20,
+          "inc": -32,
+          "cab": -14,
+          "sep": 26,
+          "rod": 30,
+          "baja": 0,
+          "flex": 62
+        }
+      },
+      "el": {
+        "PERRO_EL": {
+          "nombre": "De perrito",
+          "izq": [
+            56,
+            78
+          ],
+          "der": [
+            56,
+            78
+          ],
+          "cab": 14,
+          "inc": 22,
+          "flex": 0,
+          "sep": 0,
+          "baja": 0
+        }
+      }
+    }
+  },
+  "gestos": {
+    "el": [
+      "sereno|Sereno|0|0|0|1|0|0|0|.15|0|1|0|",
+      "feliz|Feliz|0|.3|0|1|0|0|1|.9|.3|1.1|0|r",
+      "risa|Risa|0|.4|0|1|0|0|1|1|.8|1.2|0|r",
+      "ternura|Ternura|-.3|.2|0|1|0|0|0|.6|0|1|0|rb",
+      "orgulloso|Orgulloso|.1|.4|0|.9|0|-.3|0|.4|0|.9|.6|",
+      "enamorado|Enamorado|-.2|.5|0|1.1|0|0|0|.7|.1|1|0|rb",
+      "relajado|Relajado|0|-.2|0|.7|0|.2|3|.3|0|1|0|",
+      "bromista|Bromista|.3|.5|.4|1|0|0|0|.7|.2|1.1|.7|",
+      "curioso|Curioso|0|.5|0|1.1|.3|-.3|0|.1|0|.8|.3|",
+      "extrañado|Extrañado|.2|.3|0|1|.2|0|0|-.1|0|.9|-.3|",
+      "cejaalzada|Ceja alzada|0|.2|.9|1|0|0|0|0|0|.9|.4|",
+      "pensativo|Pensativo|0|.1|0|.8|.4|-.5|0|0|0|.7|.3|",
+      "inquieto|Inquieto|-.3|.4|0|1.1|-.3|0|0|-.1|0|.9|0|s",
+      "distraido|Distraído|0|0|0|.9|-.6|-.2|0|.05|0|.9|0|",
+      "sospechosoleve|Sospecha leve|.3|-.1|.5|.8|.2|0|0|-.15|0|.9|-.2|",
+      "confundido|Confundido|-.1|.4|-.5|1.1|0|0|0|-.2|.15|.8|-.3|",
+      "receloso|Receloso|.5|-.2|0|.7|.3|0|3|-.2|0|.9|-.2|o",
+      "miradafija|Mirada fija|.6|-.3|0|.9|0|0|0|-.05|0|.8|0|o",
+      "tenso|Tenso|.4|.1|0|1|0|0|0|-.2|0|.8|0|s",
+      "mandibula|Mandíbula apretada|.7|-.2|0|.8|0|0|3|-.3|0|.9|0|oR",
+      "forzando|Forzando la sonrisa|-.2|.3|0|1|0|0|0|.5|0|1|.5|s",
+      "ojeroso|Ojeroso|-.1|0|0|.7|0|.3|0|-.3|0|.9|0|op",
+      "ansioso|Ansioso|-.3|.4|0|1.2|-.2|0|0|-.2|.1|.8|0|s",
+      "vigilante|Vigilante|.4|0|0|1.1|.4|-.1|0|-.05|0|.8|0|o",
+      "furioso|Furioso|1|-.4|0|.8|0|0|3|-.6|.5|1.1|0|Rvd",
+      "gruñendo|Gruñendo|.9|-.3|0|.7|0|0|3|-.5|.6|1.2|0|Rd",
+      "rojo|Rojo de rabia|.8|-.2|0|.9|0|0|0|-.4|.1|1|0|R",
+      "gritando|Gritando|.9|-.1|0|1|0|0|0|-.3|1|1.1|0|Rd",
+      "desden|Desdén|.4|0|.6|.7|.5|.2|3|-.3|0|.9|-.6|",
+      "ceño|Ceño fruncido|1|-.5|0|.9|0|0|0|-.3|0|.9|0|",
+      "venas|Venas marcadas|.8|-.2|0|1|0|0|0|-.4|.2|1|0|Rv",
+      "contenido|Rabia contenida|.7|-.1|0|.8|0|.1|3|-.1|0|.8|0|o",
+      "triste|Triste|-.7|.1|0|1|0|.3|0|-.5|0|.9|0|",
+      "vidrioso|Ojos vidriosos|-.8|.2|0|1.2|0|.2|0|-.4|0|.9|0|lb",
+      "lloriqueo|Lloriqueo|-.9|.2|0|1|0|.4|0|-.7|.2|1|0|l",
+      "abatido|Abatido|-.4|-.4|0|.7|0|.6|3|-.4|0|.9|0|o",
+      "decepcionado|Decepcionado|-.3|0|0|.9|0|.5|0|-.3|0|.8|-.2|",
+      "suplica|Suplicante|-.9|.5|0|1.3|0|0|0|-.4|.1|.8|0|lb",
+      "cansado|Cansado|-.2|-.3|0|.6|0|.4|3|-.2|0|.9|0|op",
+      "resignado|Resignado|-.4|-.1|0|.8|0|.5|0|-.1|0|.8|0|",
+      "vacio|Mirada vacía|0|-.2|0|.9|0|0|0|-.05|0|.8|0|op",
+      "llanto|Llanto|-.8|.1|0|.5|0|.3|2|-.7|.6|1|0|Lr",
+      "sollozo|Sollozo|-.9|.2|0|.3|0|.3|2|-.8|.8|1.1|0|Lr",
+      "devastado|Devastado|-.7|-.1|0|.5|0|.5|2|-.6|.3|1|0|Lp",
+      "ausente|Ausente|0|-.4|0|.5|.5|.6|3|-.2|0|.8|0|opl",
+      "rota|Voz rota|-1|.3|0|.7|0|.2|0|-.6|.5|.9|0|L",
+      "histerico|Histérico|-.5|.5|0|1.4|0|0|0|-.4|1|1.2|0|LRs",
+      "derrumbado|Derrumbado|-.6|-.5|0|.4|0|.7|2|-.5|.2|1|0|Lpo",
+      "calmahueca|Calma hueca|0|-.3|0|.8|0|.1|0|.1|0|.9|.3|opl",
+      "suplicafinal|Ruega que te quedes|-1|.6|0|1.3|0|0|0|-.6|.4|1|0|Lb"
+    ],
+    "ella": [
+      "neutra|Neutra|0|0|0|1|0|0|0|.1|0|1|0|",
+      "dulce|Sonrisa dulce|-.2|.3|0|1|0|0|0|.7|0|1|0|r",
+      "ternurafingida|Ternura fingida|-.4|.4|0|1.1|0|0|0|.6|0|1|.3|rb",
+      "culpaella|Culpa|-.6|.2|0|1|-.3|.2|0|-.2|0|.9|0|r",
+      "placersuave|Placer suave|-.3|.1|0|.6|0|0|2|.5|.14|1|0|rb",
+      "placerfuerte|Placer fuerte|-.4|.3|0|.3|0|0|2|.2|.5|1.05|0|Rs",
+      "labio|Mordiéndose el labio|-.2|.3|0|.95|0|.35|0|.3|0|.7|.2|r",
+      "ojoscerrados|Ojos cerrados|-.3|0|0|0|0|0|2|.3|.2|1|0|r",
+      "deseoella|Deseo tierno|-.2|.3|0|.95|0|.1|0|.5|.05|.9|0|rb",
+      "orgasmo|Orgasmo|-.6|.5|0|.2|0|0|2|.2|1|1.2|0|Rs",
+      "risacontenida|Risa contenida|0|.3|0|1|0|0|1|.7|0|.8|.4|r",
+      "burla|Pícara|.1|.4|.3|1|.2|0|0|.6|.1|.9|.3|r",
+      "nervios|Nervios|-.3|.5|0|1.2|-.3|0|0|-.1|0|.8|0|s",
+      "cinica|Pensativa|0|.2|.3|1|.3|-.2|0|.2|0|.9|0|",
+      "angustia|Angustia|-.8|.4|0|1.2|0|.1|0|-.4|.2|.9|0|ls",
+      "pobrecitoella|Pobrecito (excitada)|-.35|.2|0|.95|0|.2|0|.4|.12|.9|.1|rb",
+      "calculadora|Serena|0|.1|0|1|0|0|0|.3|.05|.9|.1|",
+      "seduccion|Coqueta|.1|.4|.3|1|.2|0|0|.55|.05|.9|.4|r",
+      "sorpresaella|Sorpresa|-.1|.8|0|1.4|0|0|0|0|.4|.7|0|",
+      "esfuerzo|Esfuerzo|-.5|.1|0|.55|0|0|3|-.1|.25|1.05|0|Rs",
+      "jadeo|Jadeando|-.35|.3|0|.45|0|.1|3|.1|.55|1|0|Rs",
+      "sudorosa|Sonrisa sudorosa|-.15|.3|0|.8|0|0|1|.8|.2|1.05|0|rsb",
+      "aguanta|Aguantando|-.7|.1|0|.35|0|0|2|-.3|.15|.9|0|Rsd",
+      "gemido|Gemido|-.55|.5|0|.25|0|0|2|.15|.65|1|0|Rsb",
+      "agotada|Agotada|-.3|-.2|0|.4|0|.3|3|.2|.3|1|0|Rs",
+      "entregadaella|Entregada|-.45|.4|0|.3|0|.2|2|.45|.3|1.05|.1|Rsb",
+      "sedienta|Con ganas|-.1|.3|0|.7|0|.3|3|.5|.2|1|.2|Rsb",
+      "tiemblo|Temblando|-.6|.5|0|.5|0|0|2|-.1|.4|.95|0|Rs",
+      "alivio|Alivio feliz|-.2|.3|0|.15|0|0|2|.9|.35|1.1|0|rsb",
+      "victoria|Feliz|0|.4|0|1|0|0|1|.9|.3|1|0|r"
+    ],
+    "otro": [
+      "timido|Tímido|-.2|.1|0|1|-.2|.4|0|.3|0|.8|0|R",
+      "ingenuo|Ingenuo|0|.4|0|1.1|0|0|0|.7|.1|1|0|r",
+      "culpaotro|Con culpa|-.6|.1|0|1|-.4|.3|0|-.2|0|.9|0|r",
+      "miedo|Con miedo|-.5|.8|0|1.5|0|0|0|-.1|.3|.7|0|s",
+      "deseootro|Deseo|-.1|0|0|.8|0|0|3|.4|.15|1|0|R",
+      "nervioso|Nervioso|-.3|.4|0|1.2|.3|0|0|.1|0|.8|.2|s",
+      "sorprendido|Sorprendido|0|.9|0|1.4|0|0|0|.1|.5|.8|0|",
+      "avergonzado|Avergonzado|-.4|.1|0|.8|-.5|.5|0|.1|0|.8|0|R",
+      "ansiosootro|Ansioso|-.3|.5|0|1.1|.2|-.2|0|-.1|.1|.8|0|s",
+      "embobado|Embobado|-.1|.4|0|1.1|0|0|0|.5|.2|1|0|rb",
+      "dudoso|Dudoso|.1|.2|.7|1|.3|0|0|-.1|0|.8|-.3|",
+      "rendido|Rendido|-.2|-.1|0|.7|0|.3|3|.3|.1|1|0|R"
+    ]
+  },
+  "acciones": {
+    "cerrar": {
+      "ico": "🔒",
+      "texto": "Cerrar la puerta con {nombre}",
+      "corto": "Cerrar puerta",
+      "activa": true
+    },
+    "platicar": {
+      "ico": "💬",
+      "texto": "Platicar",
+      "corto": "Platicar",
+      "activa": true
+    },
+    "indirecta": {
+      "ico": "😏",
+      "texto": "Lanzar una indirecta",
+      "corto": "Indirecta",
+      "activa": true
+    },
+    "lucirte": {
+      "ico": "💃",
+      "texto": "Lucirte",
+      "corto": "Lucirte",
+      "activa": true
+    },
+    "ocupada": {
+      "ico": "💗",
+      "texto": "Ya te sigue {nombre}",
+      "corto": "Ya te sigue",
+      "activa": true
+    },
+    "invitar": {
+      "ico": "💗",
+      "texto": "Invitar a {nombre}",
+      "corto": "Invitar",
+      "activa": true
+    },
+    "tierna": {
+      "ico": "🤍",
+      "texto": "Ser tierna con él",
+      "corto": "Ser tierna",
+      "activa": true
+    },
+    "fria": {
+      "ico": "🧊",
+      "texto": "Ser fría con él",
+      "corto": "Ser fría",
+      "activa": true
+    },
+    "sabanas": {
+      "ico": "🧺",
+      "texto": "Cambiar las sábanas",
+      "corto": "Sábanas",
+      "activa": true
+    },
+    "banar": {
+      "ico": "🚿",
+      "texto": "Bañarte",
+      "corto": "Bañarte",
+      "activa": true
+    },
+    "peinar": {
+      "ico": "💇",
+      "texto": "Arreglarte el pelo",
+      "corto": "Peinarte",
+      "activa": true
+    },
+    "ropa-tirada": {
+      "ico": "👕",
+      "texto": "Esconder su ropa",
+      "corto": "Su ropa",
+      "activa": true
+    },
+    "caja": {
+      "ico": "📦",
+      "texto": "Guardar todo en una caja",
+      "corto": "Caja",
+      "activa": true
+    },
+    "bikini": {
+      "ico": "👙",
+      "texto": "Ponerte el bikini",
+      "corto": "Bikini",
+      "activa": true
+    },
+    "vestirte": {
+      "ico": "👗",
+      "texto": "Vestirte",
+      "corto": "Vestirte",
+      "activa": true
+    },
+    "soltar": {
+      "ico": "👋",
+      "texto": "Que {nombre} se vaya",
+      "corto": "Despedir",
+      "activa": true
+    },
+    "mapa": {
+      "ico": "🗺",
+      "texto": "Ir a otro lugar",
+      "corto": "Mapa",
+      "activa": true
+    },
+    "esperar": {
+      "ico": "⏳",
+      "texto": "Esperar {minutos} min",
+      "corto": "Esperar",
+      "activa": true,
+      "minutos": 15
+    }
+  },
+  "probador": [
+    {
+      "id": "saludar",
+      "ico": "👋",
+      "nombre": "Saludar",
+      "pasos": [
+        {
+          "pose": "saluda",
+          "ir": 0.4,
+          "quedarse": 0.3
+        },
+        {
+          "pose": "saluda",
+          "ir": 0.25,
+          "quedarse": 0,
+          "cambios": {
+            "fd": 130
+          }
+        },
+        {
+          "pose": "saluda",
+          "ir": 0.25,
+          "quedarse": 0
+        },
+        {
+          "pose": "saluda",
+          "ir": 0.25,
+          "quedarse": 0,
+          "cambios": {
+            "fd": 130
+          }
+        },
+        {
+          "pose": "saluda",
+          "ir": 0.25,
+          "quedarse": 0.5
+        },
+        {
+          "pose": "parada",
+          "ir": 0.5,
+          "quedarse": 0
+        }
+      ]
+    },
+    {
+      "id": "abrazar",
+      "ico": "🤍",
+      "nombre": "Abrazar",
+      "pasos": [
+        {
+          "pose": "abrazo/ELLA_ABRE",
+          "ir": 0.5,
+          "quedarse": 0.2
+        },
+        {
+          "pose": "abrazo/ELLA_ABRAZA",
+          "ir": 0.7,
+          "quedarse": 1.2
+        },
+        {
+          "pose": "abrazo/ELLA_PEGADA",
+          "ir": 0.5,
+          "quedarse": 1.2
+        },
+        {
+          "pose": "abrazo/ELLA_ESPALDAS",
+          "ir": 0.7,
+          "quedarse": 1.2
+        },
+        {
+          "pose": "parada",
+          "ir": 0.8,
+          "quedarse": 0,
+          "cara": "dulce"
+        }
+      ]
+    },
+    {
+      "id": "seducir",
+      "ico": "💋",
+      "nombre": "Seducir",
+      "pasos": [
+        {
+          "pose": "cadera",
+          "ir": 0.5,
+          "quedarse": 0.8
+        },
+        {
+          "pose": "pelo",
+          "ir": 0.5,
+          "quedarse": 0.8
+        },
+        {
+          "pose": "deseo",
+          "ir": 0.5,
+          "quedarse": 1
+        },
+        {
+          "pose": "parada",
+          "ir": 0.6,
+          "quedarse": 0,
+          "cara": "seduccion"
+        }
+      ]
+    },
+    {
+      "id": "arrodillarse",
+      "ico": "🧎‍♀️",
+      "nombre": "Arrodillarse",
+      "pasos": [
+        {
+          "pose": "mamada/ELLA_BAJA",
+          "ir": 0.7,
+          "quedarse": 0.2
+        },
+        {
+          "pose": "mamada/ELLA_AGACHA",
+          "ir": 0.5,
+          "quedarse": 0.4
+        },
+        {
+          "pose": "mamada/ELLA_MAMA",
+          "ir": 0.5,
+          "quedarse": 0.6
+        },
+        {
+          "pose": "mamada/ELLA_HONDO",
+          "ir": 0.5,
+          "quedarse": 0.6
+        },
+        {
+          "pose": "mamada/ELLA_SALE",
+          "ir": 0.6,
+          "quedarse": 0.6
+        },
+        {
+          "pose": "mamada/ELLA_TRAGA",
+          "ir": 0.6,
+          "quedarse": 0.8
+        },
+        {
+          "pose": "parada",
+          "ir": 0.9,
+          "quedarse": 0
+        }
+      ]
+    },
+    {
+      "id": "vaiven",
+      "ico": "🔁",
+      "nombre": "Vaivén (repite)",
+      "repetir": true,
+      "pasos": [
+        {
+          "pose": "mamada/ELLA_MAMA",
+          "ir": 0.45,
+          "quedarse": 0
+        },
+        {
+          "pose": "mamada/ELLA_HONDO",
+          "ir": 0.45,
+          "quedarse": 0
+        }
+      ]
+    },
+    {
+      "id": "ejercicio",
+      "ico": "🏋️",
+      "nombre": "Ejercicio",
+      "pasos": [
+        {
+          "pose": "estira",
+          "ir": 0.6,
+          "quedarse": 0.4
+        },
+        {
+          "pose": "sentadilla",
+          "ir": 0.7,
+          "quedarse": 0.3
+        },
+        {
+          "pose": "estira",
+          "ir": 0.7,
+          "quedarse": 0.2
+        },
+        {
+          "pose": "sentadilla",
+          "ir": 0.7,
+          "quedarse": 0.3
+        },
+        {
+          "pose": "agitada",
+          "ir": 0.6,
+          "quedarse": 0.8
+        },
+        {
+          "pose": "apoyada",
+          "ir": 0.6,
+          "quedarse": 0.8
+        },
+        {
+          "pose": "parada",
+          "ir": 0.6,
+          "quedarse": 0
+        }
+      ]
+    },
+    {
+      "id": "desfile",
+      "ico": "🎞",
+      "nombre": "Todas las poses",
+      "todas": true,
+      "pasos": []
+    }
+  ]
+}

@@ -1,8 +1,8 @@
-import { POSES } from '../chica/chica-cuerpo-ropa-y-poses';
 import type { Pose } from '../chica/chica-cuerpo-ropa-y-poses';
 import { CHICO_PARADO } from '../chico/chico-cuerpo-y-poses';
 import type { PoseChico } from '../chico/chico-cuerpo-y-poses';
 import type { Gesto } from '../caras/caras-lista-de-gestos';
+import { ACTOS, variable } from '../ajustes/ajustes';
 
 /**
  * La mamada: ella arrodillada a la altura de su cadera y él de pie, inclinado sobre ella con
@@ -33,38 +33,47 @@ export interface Efecto {
   profundidad?: Profundidad;
 }
 
+// Todos los números y poses vienen de `ajustes/ajustes.json` → `actos.mamada`. Edítalos en /editor.
+const V = (n: string, d: number) => variable('mamada', n, d);
+const M = ACTOS.mamada;
+
 /** Cuánto hay que bajarla respecto al piso para que la boca quede a la altura de la cadera. */
-export const Y_RODILLAS = 60;
+export const Y_RODILLAS = V('Y_RODILLAS', 60);
 /** Qué tan pegada queda a él (entre centros). */
-export const SEPARACION = 20;
+export const SEPARACION = V('SEPARACION', 20);
 
-export const T_BAJAR = 0.7;
-export const T_ABRIR = 0.35;
+export const T_BAJAR = V('T_BAJAR', 0.7);
+export const T_ABRIR = V('T_ABRIR', 0.35);
 /** Periodo base del vaivén, en segundos; cada ritmo lo acorta. */
-export const T_MAMAR = 1.1;
-export const T_HUNDIR = 0.5;
-export const T_SALIR = 0.6;
-export const T_LIMPIAR = 1.8;
-export const T_TRAGAR = 0.9;
+export const T_MAMAR = V('T_MAMAR', 1.1);
+export const T_HUNDIR = V('T_HUNDIR', 0.5);
+export const T_SALIR = V('T_SALIR', 0.6);
+export const T_LIMPIAR = V('T_LIMPIAR', 1.8);
+export const T_TRAGAR = V('T_TRAGAR', 0.9);
+/** Umbrales de profundidad; los usa también el 3D para elegir la cara. */
+export const NIVEL_HONDA = V('NIVEL_HONDA', 45);
+export const NIVEL_GARGANTA = V('NIVEL_GARGANTA', 78);
 
-const PARADA = POSES[0];
+/* ---------- ella ----------
+   Los números del JSON están en la escala del dibujo plano: `flex` 105–110 son 143° de rodilla
+   en 3D y los brazos van con los signos cambiados. Aquí se normalizan; `flex` queda en el rango
+   de arrodillada (58–90) para que `poseDeElla` dé cadera y rodilla reales. */
 
-/* ---------- ella ---------- */
+export const ELLA_BAJA: Pose = { ...M.ella.ELLA_BAJA, flex: 78, di: 10, fi: -30, dd: 12, fd: -28, cab: 10 };
+export const ELLA_AGACHA: Pose = { ...M.ella.ELLA_AGACHA, flex: 62 };
+export const ELLA_MAMA: Pose = { ...M.ella.ELLA_MAMA, flex: 88, di: 26, fi: 30, dd: 28, fd: 32 };
+export const ELLA_HONDO: Pose = { ...M.ella.ELLA_HONDO, flex: 76, di: 24, fi: 34, dd: 26, fd: 36 };
+export const ELLA_SALE: Pose = { ...M.ella.ELLA_SALE, flex: 70 };
+export const ELLA_TRAGA: Pose = { ...M.ella.ELLA_TRAGA, flex: 68 };
 
-export const ELLA_BAJA: Pose = { ...PARADA, id: 'bajaMamada', nombre: 'Se agacha', di: 16, fi: -8, dd: 18, fd: -6, inc: 10, cab: 8, sep: 13, rod: 14, flex: 40, baja: 34, cara: 'labio' };
-export const ELLA_AGACHA: Pose = { ...PARADA, id: 'agachada', nombre: 'Manos en sus muslos', di: 8, fi: -20, dd: 10, fd: -18, inc: 15, cab: 2, sep: 12, rod: 16, flex: 62, baja: 56, cara: 'labio' };
-export const ELLA_MAMA: Pose = { ...PARADA, id: 'mamando', nombre: 'Mamando', di: 28, fi: 34, dd: 30, fd: 36, inc: 18, cab: -8, sep: 11, rod: 20, flex: 76, baja: 70, cara: 'ojoscerrados' };
-export const ELLA_HONDO: Pose = { ...PARADA, id: 'hondo', nombre: 'Hasta el fondo', di: 33, fi: 40, dd: 35, fd: 42, inc: 21, cab: -16, sep: 10, rod: 22, flex: 80, baja: 74, cara: 'aguanta' };
-export const ELLA_SALE: Pose = { ...PARADA, id: 'sale', nombre: 'Sale a respirar', di: 22, fi: 20, dd: 24, fd: 22, inc: 14, cab: 4, sep: 12, rod: 18, flex: 74, baja: 66, cara: 'jadeo' };
-export const ELLA_TRAGA: Pose = { ...PARADA, id: 'traga', nombre: 'Traga', di: 18, fi: 12, dd: 20, fd: 14, inc: 12, cab: 6, sep: 12, rod: 17, flex: 72, baja: 64, cara: 'alivio' };
+/* ---------- él ----------
+   Las manos van delante y abajo, a la altura de su cabeza. */
 
-/* ---------- él ---------- */
-
-export const EL_PLANTADO: PoseChico = { ...CHICO_PARADO };
-export const EL_MANOS: PoseChico = { izq: [4, -6], der: [6, -8], cab: 8, inc: 10 };
-export const EL_AGARRA: PoseChico = { izq: [-12, -14], der: [-18, -25], cab: 14, inc: 18 };
-export const EL_CABEZA: PoseChico = { izq: [-16, -18], der: [-24, -30], cab: 20, inc: 22 };
-export const EL_AGUANTA: PoseChico = { izq: [-14, -12], der: [-20, -22], cab: -10, inc: 24 };
+export const EL_PLANTADO: PoseChico = CHICO_PARADO;
+export const EL_MANOS: PoseChico = { ...M.el.EL_MANOS, izq: [38, 26], der: [44, 32] };
+export const EL_AGARRA: PoseChico = { ...M.el.EL_AGARRA, izq: [30, 34], der: [34, 40] };
+export const EL_CABEZA: PoseChico = { ...M.el.EL_CABEZA, izq: [48, 58], der: [46, 52] };
+export const EL_AGUANTA: PoseChico = { ...M.el.EL_AGUANTA, izq: [26, 20], der: [28, 22] };
 
 const L = (a: number, b: number, t: number): number => a + (b - a) * t;
 const C = (v: number, lo: number, hi: number): number => Math.max(lo, Math.min(hi, v));
@@ -81,7 +90,7 @@ export function anticipo(t: number): number {
   return x < 0.15 ? -0.12 * (x / 0.15) : suave((x - 0.15) / 0.85);
 }
 
-const RITMO: Record<'lento' | 'firme' | 'rapido', number> = { lento: 1.6, firme: 1.1, rapido: 0.72 };
+const RITMO: Record<'lento' | 'firme' | 'rapido', number> = M.ritmo;
 
 /**
  * El vaivén de la cabeza: 0 cuando está arriba y 1 cuando está abajo. Cambia de velocidad con el
@@ -96,17 +105,17 @@ export function vaiven(t: number, ritmo: 'lento' | 'firme' | 'rapido' = 'firme')
 
 /** Envolvente de fondo: nunca es un 0 plano, siempre queda algo metido. */
 export function fondo(ritmo: 'lento' | 'firme' | 'rapido' = 'firme'): number {
-  return ritmo === 'rapido' ? 0.55 : ritmo === 'firme' ? 0.4 : 0.25;
+  return M.fondo[ritmo];
 }
 
 /** Hasta dónde llega según la excitación (0 a 100). */
 export function profundidadDe(excitacion: number): Profundidad {
   const e = C(excitacion, 0, 100);
-  return e >= 78 ? 'garganta' : e >= 45 ? 'honda' : 'suave';
+  return e >= NIVEL_GARGANTA ? 'garganta' : e >= NIVEL_HONDA ? 'honda' : 'suave';
 }
 
 /** El gesto que le toca a ella en cada profundidad. */
-export const CARA_DE: Record<Profundidad, string> = { suave: 'labio', honda: 'ojoscerrados', garganta: 'aguanta' };
+export const CARA_DE: Record<Profundidad, string> = M.caras;
 
 /** Las poses de fondo según la profundidad, ya mezcladas con el vaivén. */
 export function posesDe(profundidad: Profundidad, v: number): { ella: Pose; el: PoseChico } {
@@ -137,6 +146,8 @@ export function mezclaPose(a: Pose, b: Pose, t: number): Pose {
     rod: C(L(a.rod ?? 0, b.rod ?? 0, k), -20, 40),
     baja: C(L(a.baja ?? 0, b.baja ?? 0, k), 0, 120),
     flex: C(L(a.flex ?? 0, b.flex ?? 0, k), 0, 110),
+    inclinar: L(a.inclinar ?? 0, b.inclinar ?? 0, k),
+    ladear: L(a.ladear ?? 0, b.ladear ?? 0, k),
   };
 }
 
@@ -148,6 +159,11 @@ export function mezclaChico(a: PoseChico, b: PoseChico, t: number): PoseChico {
     cab: C(L(a.cab ?? 0, b.cab ?? 0, k), -22, 22),
     inc: C(L(a.inc ?? 0, b.inc ?? 0, k), -15, 34),
     flex: C(L(a.flex ?? 0, b.flex ?? 0, k), 0, 110),
+    inclinar: L(a.inclinar ?? 0, b.inclinar ?? 0, k),
+    ladear: L(a.ladear ?? 0, b.ladear ?? 0, k),
+    pene: L(a.pene ?? 9, b.pene ?? 9, k),
+    peneLado: L(a.peneLado ?? 0, b.peneLado ?? 0, k),
+    peneLargo: L(a.peneLargo ?? 1, b.peneLargo ?? 1, k),
     paso: 0,
   };
 }

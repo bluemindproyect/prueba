@@ -7,6 +7,8 @@ import { gestoPorId, gestosDe } from '../caras/caras-lista-de-gestos';
 import type { Gesto } from '../caras/caras-lista-de-gestos';
 import { ELLA_ABRAZA, ELLA_ABRE, ELLA_ESPALDAS, ELLA_PEGADA } from '../animaciones/animacion-abrazo';
 import { ELLA_AGACHA, ELLA_BAJA, ELLA_HONDO, ELLA_MAMA, ELLA_SALE, ELLA_TRAGA } from '../animaciones/animacion-mamada';
+import { ACTOS, AJUSTES, poseElla } from '../ajustes/ajustes';
+import type { AccionProbador } from '../ajustes/ajustes';
 import { cn } from '@/lib/cn';
 import styles from './probador-de-la-chica.module.css';
 
@@ -45,6 +47,7 @@ const POSES_ANIMACION: readonly { pose: Pose; de: string }[] = [
 ];
 
 /* ---------- acciones: secuencias de poses ---------- */
+// Las secuencias viven en `ajustes/ajustes.json` → `probador`. Edítalas en /editor.
 
 interface Paso {
   pose: Pose;
@@ -65,90 +68,13 @@ interface Accion {
   repetir?: boolean;
 }
 
-const pose = (id: string): Pose => POSES.find((p) => p.id === id) ?? PARADA;
+/** Convierte una secuencia de los ajustes en pasos con sus poses ya resueltas. */
+export function pasosDe(a: AccionProbador, poses: readonly Pose[] = POSES, actos = ACTOS): Paso[] {
+  if (a.todas) return poses.map((p) => ({ pose: p, ir: 0.45, quedarse: 0.7 }));
+  return a.pasos.map((p) => ({ pose: { ...(poseElla(p.pose, poses, actos) ?? PARADA), ...(p.cambios ?? {}) }, ir: p.ir, quedarse: p.quedarse, cara: p.cara }));
+}
 
-const ACCIONES: readonly Accion[] = [
-  {
-    id: 'saludar',
-    ico: '👋',
-    nombre: 'Saludar',
-    pasos: [
-      { pose: pose('saluda'), ir: 0.4, quedarse: 0.3 },
-      { pose: { ...pose('saluda'), fd: 130 }, ir: 0.25, quedarse: 0 },
-      { pose: pose('saluda'), ir: 0.25, quedarse: 0 },
-      { pose: { ...pose('saluda'), fd: 130 }, ir: 0.25, quedarse: 0 },
-      { pose: pose('saluda'), ir: 0.25, quedarse: 0.5 },
-      { pose: PARADA, ir: 0.5, quedarse: 0 },
-    ],
-  },
-  {
-    id: 'abrazar',
-    ico: '🤍',
-    nombre: 'Abrazar',
-    pasos: [
-      { pose: ELLA_ABRE, ir: 0.5, quedarse: 0.2 },
-      { pose: ELLA_ABRAZA, ir: 0.7, quedarse: 1.2 },
-      { pose: ELLA_PEGADA, ir: 0.5, quedarse: 1.2 },
-      { pose: ELLA_ESPALDAS, ir: 0.7, quedarse: 1.2 },
-      { pose: PARADA, ir: 0.8, quedarse: 0, cara: 'dulce' },
-    ],
-  },
-  {
-    id: 'seducir',
-    ico: '💋',
-    nombre: 'Seducir',
-    pasos: [
-      { pose: pose('cadera'), ir: 0.5, quedarse: 0.8 },
-      { pose: pose('pelo'), ir: 0.5, quedarse: 0.8 },
-      { pose: pose('deseo'), ir: 0.5, quedarse: 1 },
-      { pose: PARADA, ir: 0.6, quedarse: 0, cara: 'seduccion' },
-    ],
-  },
-  {
-    id: 'arrodillarse',
-    ico: '🧎‍♀️',
-    nombre: 'Arrodillarse',
-    pasos: [
-      { pose: ELLA_BAJA, ir: 0.7, quedarse: 0.2 },
-      { pose: ELLA_AGACHA, ir: 0.5, quedarse: 0.4 },
-      { pose: ELLA_MAMA, ir: 0.5, quedarse: 0.6 },
-      { pose: ELLA_HONDO, ir: 0.5, quedarse: 0.6 },
-      { pose: ELLA_SALE, ir: 0.6, quedarse: 0.6 },
-      { pose: ELLA_TRAGA, ir: 0.6, quedarse: 0.8 },
-      { pose: PARADA, ir: 0.9, quedarse: 0 },
-    ],
-  },
-  {
-    id: 'vaiven',
-    ico: '🔁',
-    nombre: 'Vaivén (repite)',
-    repetir: true,
-    pasos: [
-      { pose: ELLA_MAMA, ir: 0.45, quedarse: 0 },
-      { pose: ELLA_HONDO, ir: 0.45, quedarse: 0 },
-    ],
-  },
-  {
-    id: 'ejercicio',
-    ico: '🏋️',
-    nombre: 'Ejercicio',
-    pasos: [
-      { pose: pose('estira'), ir: 0.6, quedarse: 0.4 },
-      { pose: pose('sentadilla'), ir: 0.7, quedarse: 0.3 },
-      { pose: pose('estira'), ir: 0.7, quedarse: 0.2 },
-      { pose: pose('sentadilla'), ir: 0.7, quedarse: 0.3 },
-      { pose: pose('agitada'), ir: 0.6, quedarse: 0.8 },
-      { pose: pose('apoyada'), ir: 0.6, quedarse: 0.8 },
-      { pose: PARADA, ir: 0.6, quedarse: 0 },
-    ],
-  },
-  {
-    id: 'desfile',
-    ico: '🎞',
-    nombre: 'Todas las poses',
-    pasos: POSES.map((p) => ({ pose: p, ir: 0.45, quedarse: 0.7 })),
-  },
-];
+const ACCIONES: readonly Accion[] = AJUSTES.probador.map((a) => ({ id: a.id, ico: a.ico, nombre: a.nombre, repetir: a.repetir, pasos: pasosDe(a) }));
 
 /* ---------- mezcla de poses (incluye rodillas) ---------- */
 
@@ -171,6 +97,8 @@ function mezclar(a: Pose, b: Pose, t: number): Pose {
     rod: lerp(a.rod ?? 0, b.rod ?? 0, t),
     baja: lerp(a.baja ?? 0, b.baja ?? 0, t),
     flex: lerp(a.flex ?? 0, b.flex ?? 0, t),
+    inclinar: lerp(a.inclinar ?? 0, b.inclinar ?? 0, t),
+    ladear: lerp(a.ladear ?? 0, b.ladear ?? 0, t),
   };
 }
 

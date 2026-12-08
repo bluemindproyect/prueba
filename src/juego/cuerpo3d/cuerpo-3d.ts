@@ -34,12 +34,15 @@ export interface Pose3D {
   cadera: number; rodilla: number; pie: number; dedos: number; abre: number; giro: number; caderaDif: number; rodillaDif: number;
   /** 0 a 1: se inclina sola hasta que manos y rodillas tocan el piso */
   apoyo: number;
+  /** pene (solo él): ángulo desde colgando hacia adelante/arriba, hacia un lado y largo (1 normal) */
+  pene: number; peneLado: number; peneLargo: number;
 }
 
 export const POSE3D_BASE: Pose3D = {
   pelvis: 0, cintura: 0, pecho: 0, cuello: 0, cab: 0, inclinar: 0, ladear: 0, cinturaF: 0, pechoF: 0, cuelloF: 0, cabezaGiro: 0, cabezaF: 0,
   hombros: 0, di: 6, fi: 3, mi: 0, pi: 0, pfi: 0, pmi: 0, hi: 0, ci: 0, dd: 6, fd: 3, md: 0, pd: 0, pfd: 0, pmd: 0, hd: 0, cd: 0,
   cadera: 0, rodilla: 0, pie: 0, dedos: 0, abre: 3, giro: 0, caderaDif: 0, rodillaDif: 0, apoyo: 0,
+  pene: 9, peneLado: 0, peneLargo: 1,
 };
 
 /** `inc` (inclinación de lado) se reparte entre pelvis, cintura y pecho. */
@@ -53,11 +56,13 @@ export function poseDeElla(p: Pose): Pose3D {
   const flex = p.flex ?? 0;
   const arrodillada = flex >= 58;
   return pose3D({
+    inclinar: p.inclinar ?? 0, ladear: p.ladear ?? 0,
     inc: p.inc, cab: p.cab, di: p.di, fi: p.fi, dd: p.dd, fd: p.fd,
     abre: 3 + (p.sep ?? 0) * 0.45, giro: p.rod ?? 0,
-    cadera: arrodillada ? Math.max(0, (flex - 60) * 0.9) : flex * 1.2,
-    rodilla: arrodillada ? flex * 1.3 : flex * 1.9,
-    pie: arrodillada ? 90 : -flex * 0.6,
+    // `flex` es «cuánto baja», no la flexión de la rodilla: se pasa a grados de cadera y rodilla.
+    cadera: arrodillada ? 10 + (flex - 60) * 0.45 : flex * 1.2,
+    rodilla: clamp(arrodillada ? 76 + (flex - 60) * 0.5 : flex * 1.9, 0, 145),
+    pie: arrodillada ? -6 : -flex * 0.6,
   });
 }
 
@@ -65,6 +70,7 @@ export function poseDeElla(p: Pose): Pose3D {
 export function poseDeEl(p: PoseChico): Pose3D {
   const paso = p.paso ?? 0, flex = p.flex ?? 0;
   return pose3D({
+    inclinar: p.inclinar ?? 0, ladear: p.ladear ?? 0, pene: p.pene ?? 9, peneLado: p.peneLado ?? 0, peneLargo: p.peneLargo ?? 1,
     inc: p.inc ?? 0, cab: p.cab ?? 0,
     di: p.izq[0], fi: p.izq[1], dd: p.der[0], fd: p.der[1],
     abre: 3 + (p.sep ?? 0) * 0.45,
@@ -272,6 +278,47 @@ function armar(pj: Personaje3D, n: Pose3D): Esqueleto {
   const g0 = esqueleto(pj, n, incl);
   const dy = PISO - Math.max(bajoPiernas(g0), bajoBrazos(g0), bajoTorso(pj, g0));
   return esqueleto(pj, n, incl, dy);
+}
+
+/** Nombres de las articulaciones que se pueden agarrar en el editor. `I` = izquierda de quien mira, `D` = derecha. */
+export type Articulacion =
+  | 'cabeza' | 'pecho' | 'pelvis'
+  | 'hombroI' | 'codoI' | 'manoI' | 'hombroD' | 'codoD' | 'manoD'
+  | 'caderaI' | 'rodillaI' | 'tobilloI' | 'caderaD' | 'rodillaD' | 'tobilloD'
+  | 'peneRaiz' | 'penePunta';
+
+/** Raíz y punta del pene en 3D, según `pene` (ángulo), `peneLado` y `peneLargo`. Con los valores por defecto queda colgando como antes. */
+function peneDe(T: Record<string, Tr>, n: Pose3D): { raiz: V3; punta: V3 } {
+  const a = rad(n.pene ?? 9), l = rad(n.peneLado ?? 0), L = 26.3 * (n.peneLargo ?? 1);
+  const r0: V3 = [120, 266, 11];
+  const d: V3 = [Math.sin(l), Math.cos(l) * Math.cos(a), Math.cos(l) * Math.sin(a)];
+  return { raiz: ap3(T.pelvis, r0), punta: ap3(T.pelvis, add(r0, mul(d, L))) };
+}
+
+/**
+ * Dónde cae cada articulación en el dibujo (mismo marco que `dibujarCuerpo3D`: x = 120 al centro,
+ * piso en y = 438), con la misma cámara. Lo usa el editor para poner las manijas sobre el cuerpo.
+ */
+export function articulaciones3D(pj: Personaje3D, n: Pose3D, giro = 0, elev = 5): Record<Articulacion, [number, number]> {
+  const g = armar(pj, n);
+  const T = g.T;
+  const cg = Math.cos(rad(giro)), sg = Math.sin(rad(giro)), ce = Math.cos(rad(elev)), se = Math.sin(rad(elev));
+  const proy = (p: V3): [number, number] => {
+    const z = -(p[0] - 120) * sg + p[2] * cg;
+    return [120 + (p[0] - 120) * cg + p[2] * sg, PISO + (p[1] - PISO) * ce + z * se];
+  };
+  const [bI, bD] = g.brazos;
+  const [pI, pD] = g.piernas;
+  return {
+    cabeza: proy(ap3(T.cabeza, [120, 90, 0])),
+    pecho: proy(ap3(T.pecho, [120, 178, 0])),
+    pelvis: proy(ap3(T.pelvis, [120, 256, 0])),
+    hombroI: proy(bI.S), codoI: proy(bI.E), manoI: proy(bI.W),
+    hombroD: proy(bD.S), codoD: proy(bD.E), manoD: proy(bD.W),
+    caderaI: proy(pI.H), rodillaI: proy(pI.K), tobilloI: proy(pI.A),
+    caderaD: proy(pD.H), rodillaD: proy(pD.K), tobilloD: proy(pD.A),
+    peneRaiz: proy(peneDe(T, n).raiz), penePunta: proy(peneDe(T, n).punta),
+  };
 }
 
 /* =====================================================================
@@ -531,7 +578,7 @@ export function dibujarCuerpo3D(pj: Personaje3D, n: Pose3D, op: OpcionesCuerpo):
   // Pene de él, sin ropa: en 3D para que se vea desde cualquier ángulo.
   let pene = '', peneAtras = false;
   if (!pj.femenino && !ropaEl) {
-    const raiz = ap3(T.pelvis, [120, 266, 11]), punta = ap3(T.pelvis, [120, 292, 15]), esc0 = ap3(T.pelvis, [120, 276, 7]);
+    const { raiz, punta } = peneDe(T, n), esc0 = ap3(T.pelvis, [120, 276, 7]);
     const rP = proy(raiz), pP = proy(punta), eP = proy(esc0);
     const piel2 = oscurecer(c.piel, 0.06), borde2 = c.contorno;
     pene = unir(tramo(eP, [eP[0], eP[1] + 3, eP[2]], 7 * k, 6.4 * k), oscurecer(c.piel, 0.12), borde2, 1.8) +

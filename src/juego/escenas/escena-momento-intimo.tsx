@@ -23,6 +23,7 @@ import { climaxDe, lineaDe, ropaDe } from '../datos/frases-del-momento';
 import type { Tramo } from '../datos/frases-del-momento';
 // Los cuerpos son 3D: se proyectan con una cámara y caen solos en el mismo marco (x = 120, piso = 438).
 import { ELLA_3D, hombre3D, poseDeElla, poseDeEl, ropaDeElla, dibujarCuerpo3D } from '../cuerpo3d/cuerpo-3d';
+import { ACTOS, variable } from '../ajustes/ajustes';
 import { cn } from '@/lib/cn';
 import styles from '../juego-principal.module.css';
 
@@ -42,28 +43,25 @@ type Ritmo = 'lento' | 'firme' | 'rapido';
 
 const g = (id: string): Gesto => gestoPorId(id) ?? (gestoPorId('neutra') as Gesto);
 
-const ABRAZO: Pose = { ...POSES[0], id: 'abrazo', nombre: 'Abrazo', di: 8, fi: 4, dd: 108, fd: 172, inc: 4, cab: 9 };
-const BESO: Pose = { ...ABRAZO, id: 'beso', nombre: 'Beso', inc: 6, cab: 15 };
-const CERCA: Pose = POSES.find((p) => p.id === 'timida') ?? POSES[0];
-const COMO_SI_NADA: Pose = POSES.find((p) => p.id === 'hombros') ?? POSES[0];
+// Las poses y los números del momento vienen de `ajustes/ajustes.json` → `actos.momento`. Edítalos en /editor.
+const MO = ACTOS.momento;
+const poseDe = (id: string, otra: Pose): Pose => POSES.find((p) => p.id === id) ?? otra;
+const ABRAZO: Pose = MO.ella.ABRAZO;
+const BESO: Pose = MO.ella.BESO;
+const CERCA: Pose = poseDe(MO.poseCerca, POSES[0]);
+const COMO_SI_NADA: Pose = poseDe(MO.poseComoSiNada, POSES[0]);
 // Él está volteado hacia ella: su brazo «der» es el que la abraza.
-const ABRAZO_EL: PoseChico = { izq: [10, 24], der: [56, 100], cab: -9, inc: -4 };
-const BESO_EL: PoseChico = { izq: [10, 24], der: [56, 100], cab: -15, inc: -6 };
-const DETRAS_EL: PoseChico = { izq: [58, 92], der: [58, 92], cab: -6 };
-const ENCIMA_EL: PoseChico = { izq: [46, 74], der: [46, 74], cab: -12, inc: -3 };
+const ABRAZO_EL: PoseChico = MO.el.ABRAZO_EL;
+const BESO_EL: PoseChico = MO.el.BESO_EL;
+const DETRAS_EL: PoseChico = MO.el.DETRAS_EL;
+const ENCIMA_EL: PoseChico = MO.el.ENCIMA_EL;
 
 /** De perrito: ella doblada hacia el lado contrario a él, él encima de su cadera. */
-const PERRO_ELLA: Pose = { ...POSES[0], id: 'perro', nombre: 'De perrito', di: 44, fi: 20, dd: 44, fd: 20, inc: -32, cab: -14, sep: 26, rod: 30, flex: 62, baja: 92, cara: 'ojoscerrados' };
-const PERRO_EL: PoseChico = { izq: [56, 78], der: [56, 78], cab: 14, inc: 22 };
+const PERRO_ELLA: Pose = MO.ella.PERRO_ELLA;
+const PERRO_EL: PoseChico = MO.el.PERRO_EL;
 
 /** Posturas explícitas de pie: se van turnando cuando ya están desnudos. */
-const FUERTES: readonly Pose[] = [
-  POSES.find((p) => p.id === 'arqueada') ?? BESO,
-  POSES.find((p) => p.id === 'aguanta') ?? BESO,
-  POSES.find((p) => p.id === 'piernas') ?? BESO,
-  POSES.find((p) => p.id === 'placer') ?? BESO,
-  POSES.find((p) => p.id === 'rendida') ?? BESO,
-];
+const FUERTES: readonly Pose[] = MO.posesFuertes.map((id) => poseDe(id, BESO));
 
 // Se desnudan con la excitación: primero el top, después todo.
 const ROPA_TOP_FUERA: Ropa = { ...ROPA_BIKINI, vestido: PIEL, sombra: PIEL_SOMBRA };
@@ -72,31 +70,25 @@ const ROPA_TOP_FUERA: Ropa = { ...ROPA_BIKINI, vestido: PIEL, sombra: PIEL_SOMBR
 const ROPA_EL = { arriba: '#5a6b86', abajo: '#3a4254', zapatos: '#2a2320' };
 
 /** Cómo se para él según lo que hace al verlos. */
-const POSE_REACCION: Record<Reaccion, PoseChico> = {
-  seVa: { izq: [6, 2], der: [6, 2], cab: 8 },
-  seQueda: { izq: [4, 0], der: [4, 0], cab: 6 },
-  grita: { izq: [34, 70], der: [30, 64], cab: -10, inc: -3 },
-  seEnoja: { izq: [14, -40], der: [14, -40], cab: -6 },
-  llora: { izq: [24, -150], der: [24, -150], cab: 14, inc: 4 },
-};
+const POSE_REACCION: Record<Reaccion, PoseChico> = MO.reaccionesEl;
 
 const lerp = (a: number, b: number, k: number): number => a + (b - a) * Math.max(0, Math.min(1, k));
 
 /** Cuánto se mece la pareja (segundos por vaivén) según el ritmo. */
-const MECER: Record<Ritmo, number> = { lento: 3.6, firme: 2.6, rapido: 1.7 };
+const MECER: Record<Ritmo, number> = MO.mecer;
 /** Velocidad del empuje de perrito, en radianes por segundo. */
-const EMPUJE: Record<Ritmo, number> = { lento: 4.4, firme: 6.6, rapido: 9.4 };
+const EMPUJE: Record<Ritmo, number> = MO.empuje;
 /** Cuánto sube la excitación por segundo con cada ritmo (de 0 a 96). */
-const SUBE: Record<Ritmo, number> = { lento: 1.1, firme: 1.8, rapido: 2.8 };
+const SUBE: Record<Ritmo, number> = MO.sube;
 const SUBE_RITMO: Record<Ritmo, string> = { lento: '›', firme: '››', rapido: '›››' };
-const NOMBRE_RITMO: Record<Ritmo, string> = { lento: 'Despacio', firme: 'Firme', rapido: 'Rápido' };
+const NOMBRE_RITMO: Record<Ritmo, string> = MO.nombreRitmo;
 /** La excitación nunca llega sola al final: el momento dura lo que tú quieras. */
-const TOPE = 96;
+const TOPE = variable('momento', 'TOPE', 96);
 
 /** Ángulo de cámara: tres cuartos, para que se les vea la cara y el cuerpo a la vez. */
-const GIRO = 62;
+const GIRO = variable('momento', 'GIRO', 62);
 /** Picado leve: se ve el piso y el cuerpo no queda plano. */
-const ELEV = 7;
+const ELEV = variable('momento', 'ELEV', 7);
 
 interface Props {
   escena: Escena;
