@@ -15,7 +15,7 @@ import { AJUSTES, accion as accionAjuste } from './ajustes/ajustes';
 import type { Efecto } from './animaciones/animacion-abrazo';
 import { mostrarGuia, yaVista } from './ui/guia-tutorial';
 import type { PasoGuia } from './ui/guia-tutorial';
-import { ETAPAS, LOOK_EL, T, ZONAS } from './datos/datos-lugares-personas-y-tiempos';
+import { ETAPAS, LOOK_EL, LOOK_INTERNADO, LOOK_PRESO, T, ZONAS } from './datos/datos-lugares-personas-y-tiempos';
 import type { Persona } from './datos/datos-lugares-personas-y-tiempos';
 import { gestoDeEl, gestoPorId } from './caras/caras-lista-de-gestos';
 import { CHICO_PARADO } from './chico/chico-cuerpo-y-poses';
@@ -50,6 +50,8 @@ import {
   zonaDe,
 } from './reacciones/reacciones-del-mundo';
 import type { Aviso, Estado, Limpieza } from './reacciones/reacciones-del-mundo';
+import { abrirVisita, lugaresDelMapa, nivelSufrimiento } from './reacciones/encierro';
+import { velorioAbierto } from './reacciones/finales';
 import { anchoDe, luzDe, posiciones, puertasDe } from './escenario/escenario-cuartos-medidas';
 import { carasAbrazo } from './reacciones/reacciones-caras-abrazo';
 import { corazones, invitar, planear, puedeCerrar, seguidor, soltar, terminarConEl, terminarMomento } from './reacciones/reacciones-momento-a-solas';
@@ -164,6 +166,22 @@ const txt = (id: string, vars: Record<string, string | number> = {}) => {
 };
 
 const gesto = (id: string): Gesto => gestoPorId(id) ?? (gestoPorId('neutra') as Gesto);
+
+/** Su cara encerrado: cada encierro más roto; sedado, con los ojos a media asta. */
+const CARA_PRESO: readonly (readonly string[])[] = [
+  ['suplica', 'ansioso', 'tenso'],
+  ['lloriqueo', 'suplica', 'ojeroso'],
+  ['devastado', 'llanto', 'sollozo'],
+  ['ausente', 'vacio', 'derrumbado'],
+];
+function gestoEncerrado(e: Estado, vuelta: number): Gesto {
+  const enc = e.encierro;
+  const n = nivelSufrimiento(e);
+  if (enc?.dosis === 'sedar') return { ...gesto('cansado'), id: 'sedado', abre: 0.25, forma: 3, k: -0.2, open: 0.12, extras: ['ojeras', 'palido'] };
+  if (enc?.dosis === 'alterar') return { ...gesto(n >= 2 ? 'histerico' : 'confundido'), id: 'alterado', abre: 1.45, mx: vuelta % 2 ? 0.6 : -0.6 };
+  const l = CARA_PRESO[n];
+  return gesto(l[vuelta % l.length]);
+}
 
 /** Lo que cabe en un globo: frases completas hasta unas 96 letras. */
 function paraGlobo(t: string, max = 96): string {
@@ -308,7 +326,9 @@ export default function Paseo() {
 
   const et = etapaDe(e);
   const el = tramoEl(e);
-  const todos = useMemo(() => lugares(e.ciclo), [e.ciclo]);
+  // En el mapa también la cárcel y el psiquiátrico (siempre), y el velorio mientras está abierto.
+  const velorio = velorioAbierto(e);
+  const todos = useMemo(() => lugaresDelMapa(e), [e.ciclo, e.final, velorio]); // eslint-disable-line react-hooks/exhaustive-deps
   const zonas = useMemo(() => [...new Set(todos.map((l) => l.zona))], [todos]);
   const lugarAct = lugarPorId(e.ciclo, e.lugar);
   const lugarEl = lugarPorId(e.ciclo, el.lugar);
@@ -327,7 +347,8 @@ export default function Paseo() {
   // teléfono dibujen la misma cara al abrir la página.
   const tramo20 = Math.floor(e.reloj / 20) + e.dia * 72;
   const gestoEl = useMemo(() => gestoDeEl(et, e.sospecha, () => ((tramo20 * 9301 + 49297) % 233280) / 233280), [et, tramo20, Math.round(e.sospecha / 12)]); // eslint-disable-line react-hooks/exhaustive-deps
-  const piensa = fmt(T.piensa[et][Math.floor(e.reloj / 45) % T.piensa[et].length], e);
+  // Encerrado no piensa en abrazarte: lo que trae en la cabeza es su última queja.
+  const piensa = aquiEl && e.encierro?.dentro && e.lugar === e.encierro.tipo ? e.quejaTexto || el.hace : fmt(T.piensa[et][Math.floor(e.reloj / 45) % T.piensa[et].length], e);
   const puedeCerrarAhora = puedeCerrar(e);
   const personaCerca = cerca && cerca !== 'el' ? (aqui.find(({ p }) => p.id === cerca) ?? null) : null;
   const juntoAEl = cerca === 'el' && aquiEl;
@@ -373,7 +394,31 @@ export default function Paseo() {
       pose: excitado ? { ...CHICO_PARADO, ereccion: 1 } : undefined,
     };
   });
-  if (aquiEl) gente.unshift({ id: 'el', nombre: e.nombre, x: xs.el, look: LOOK_EL, g: elCeloso ? gesto('receloso') : gestoEl, corazones: null, esEl: true });
+  // Encerrado: en la cárcel agarrado a las rejas; en el psiquiátrico con la camisa de fuerza.
+  const encerradoAqui = aquiEl && !!e.encierro?.dentro && e.lugar === e.encierro.tipo;
+  if (encerradoAqui && e.encierro) {
+    const preso = e.encierro.tipo === 'carcel';
+    const sedado = e.encierro.dosis === 'sedar';
+    gente.unshift({
+      id: 'el',
+      nombre: e.nombre,
+      // Cerca de la entrada, para que lo veas en cuanto llegas.
+      x: Math.round(ancho * (preso ? 0.31 : 0.33)),
+      look: preso ? LOOK_PRESO : LOOK_INTERNADO,
+      g: gestoEncerrado(e, tramo20),
+      corazones: null,
+      esEl: true,
+      encierro: preso ? 'carcel' : 'camisa',
+      pose: preso ? { ...CHICO_PARADO, izq: [150, -40], der: [150, -40] } : { ...CHICO_PARADO, izq: [6, -115], der: [6, -115], cab: sedado ? 16 : 6, inc: sedado ? 4 : 0 },
+    });
+  } else if (aquiEl) gente.unshift({ id: 'el', nombre: e.nombre, x: xs.el, look: LOOK_EL, g: elCeloso ? gesto('receloso') : gestoEl, corazones: null, esEl: true });
+
+  // Encerrado, se queja en voz alta: globo encima de él cada vez que suelta una.
+  const quejas = e.senal.queja;
+  useEffect(() => {
+    if (encerradoAqui && e.quejaTexto) decir('el', e.quejaTexto);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [quejas]);
 
   const caraElla = juntoAEl
     ? 'dulce'
@@ -642,6 +687,9 @@ export default function Paseo() {
     if (sigue) acciones.push({ ...txt('ocupada', { nombre: sigue.nombre }), hacer: () => undefined, off: true, bolita: true });
     else acciones.push({ ...txt('invitar', { nombre: p.nombre }), hacer: () => invitarA(p), rosa: true, bolita: true });
     acciones.push({ ...txt('bajarle', { nombre: p.nombre }), hacer: () => hacerloAqui(p), rosa: true, bolita: true });
+  } else if (juntoAEl && encerradoAqui) {
+    // Encerrado no hay ternura ni nada más: solo la visita.
+    acciones.push({ ...txt('visitarlo', { nombre: e.nombre }), hacer: () => hacer(abrirVisita), rosa: true, bolita: true });
   } else if (juntoAEl) {
     acciones.push({ ...txt('tierna'), hacer: serTierna, bolita: true });
     acciones.push({ ...txt('fria'), hacer: serFria, bolita: true });

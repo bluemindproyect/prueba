@@ -2,6 +2,7 @@ import { ETAPA_DESDE, ENCUENTRO, ETAPAS, LOOK_EL, LUGARES_BASE, LUGARES_DE_EL, L
 import type { Lugar, Persona, Tramo } from '../datos/datos-lugares-personas-y-tiempos';
 import { lineasDe } from '../datos/frases-tuyas';
 import { HACE_ESPERA } from '../datos/textos-rutina-puerta-cuerpo';
+import { ENCIERRO } from '../datos/textos-encierro-locura-y-luto';
 import { rutinaEfectiva, tramoEn } from './rutina-efectiva';
 import type { TramoEf } from './rutina-efectiva';
 import { normalizarSistemas, sistemasFrescos } from './sistemas-estado';
@@ -155,7 +156,7 @@ const fijo = (de: number, a: number, lugar: string, hace: string, act: TramoEf['
 export function tramosDe(e: Estado): TramoEf[] {
   if (elFuera(e)) return [];
   const o = e.dia * 1440;
-  if (e.encierro?.dentro) return [fijo(e.encierro.desde, e.encierro.hasta, e.encierro.tipo, e.encierro.tipo === 'carcel' ? 'está preso, sentado en el suelo' : 'está internado, con la camisa puesta', 'encerrado')];
+  if (e.encierro?.dentro) return [fijo(e.encierro.desde, e.encierro.hasta, e.encierro.tipo, e.encierro.tipo === 'carcel' ? ENCIERRO.haceCarcel : ENCIERRO.hacePsiq, 'encerrado')];
   if (e.final === 'coma') return [fijo(o - 1440, o + 2880, 'hospital', 'está en coma, conectado a las máquinas', 'hospital')];
   // Loco o deprimido: su rutina de quiebre (no trabaja, no sale).
   const et = e.final === 'loco' || e.final === 'depresion' ? 5 : etapaDe(e);

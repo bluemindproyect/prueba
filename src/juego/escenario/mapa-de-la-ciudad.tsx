@@ -63,6 +63,10 @@ const ESTILO_ZONA: Record<string, { ico: string; color: string }> = {
   hotel: { ico: '🏨', color: '#f0b35a' },
   coche: { ico: '🚗', color: '#c9a0ff' },
   'casa-otro': { ico: '🏡', color: '#d9a07a' },
+  carcel: { ico: '⛓️', color: '#9aa0a8' },
+  psiquiatrico: { ico: '✚', color: '#7fd1c4' },
+  hospital: { ico: '🏥', color: '#a8d8f0' },
+  velorio: { ico: '🕯️', color: '#b9a3c9' },
 };
 
 const estiloDe = (zona: string) => ESTILO_ZONA[zona] ?? ESTILO_ZONA['casa-otro'];

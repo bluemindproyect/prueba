@@ -35,6 +35,8 @@ export interface Figura {
   esEl?: boolean;
   /** postura del cuerpo; sin ella, parado */
   pose?: PoseChico;
+  /** encerrado: tras las rejas (cárcel) o con la camisa de fuerza (psiquiátrico) */
+  encierro?: 'carcel' | 'camisa';
 }
 
 export interface Burbuja {
@@ -97,6 +99,33 @@ export function Globo({ x, texto, min, max }: { x: number; texto: string; min: n
   );
 }
 
+/** La camisa de fuerza encima de su cuerpo: blanca, con las mangas cruzadas y las correas. */
+function CamisaDeFuerza({ x }: { x: number }) {
+  const y = PISO;
+  return (
+    <g>
+      <path d={`M${x - 25} ${y - 139} Q${x} ${y - 145} ${x + 25} ${y - 139} L${x + 27} ${y - 90} Q${x} ${y - 86} ${x - 27} ${y - 90} Z`} fill="#efeee6" stroke="#c9c5b2" strokeWidth="1.5" />
+      <path d={`M${x - 26} ${y - 126} Q${x} ${y - 114} ${x + 26} ${y - 126} L${x + 26} ${y - 117} Q${x} ${y - 105} ${x - 26} ${y - 117} Z`} fill="#e2e0d3" stroke="#c9c5b2" strokeWidth="1" />
+      <rect x={x - 27} y={y - 101} width="54" height="4" rx="1.5" fill="#8a8574" />
+      <rect x={x - 2} y={y - 142} width="4" height="52" fill="#c9c5b2" />
+      <circle cx={x + 22} cy={y - 99} r="2" fill="#bdb8a4" />
+    </g>
+  );
+}
+
+/** Las rejas delante de él (las agarra con las manos). */
+function RejasDelante({ x }: { x: number }) {
+  return (
+    <g pointerEvents="none">
+      <rect x={x - 64} y={PISO - 250} width="128" height="9" fill="#55585e" />
+      <rect x={x - 64} y={PISO - 64} width="128" height="7" fill="#55585e" />
+      {[-56, -30, -4, 22, 48].map((d) => (
+        <rect key={d} x={x + d} y={PISO - 250} width="7" height="250" fill="#6d7178" />
+      ))}
+    </g>
+  );
+}
+
 const PersonaFig = memo(function PersonaFig({ fig, mira, cerca }: { fig: Figura; mira: 1 | -1; cerca: boolean }) {
   const top = PISO - 206;
   return (
@@ -106,7 +135,9 @@ const PersonaFig = memo(function PersonaFig({ fig, mira, cerca }: { fig: Figura;
         <g transform={poner(fig.x, mira, SC)}>
           <CuerpoChico look={fig.look} g={fig.g} pose={fig.pose} giro={22} />
         </g>
+        {fig.encierro === 'camisa' && <CamisaDeFuerza x={fig.x} />}
       </g>
+      {fig.encierro === 'carcel' && <RejasDelante x={fig.x} />}
       {fig.corazones !== null && <Corazones x={fig.x} y={top - 30} n={fig.corazones} />}
       <text x={fig.x} y={top - 8} className={fig.esEl ? styles.nombreEl : styles.nombre}>
         {fig.esEl ? `♥ ${fig.nombre}` : fig.nombre}
@@ -524,14 +555,14 @@ export function Escenario(props: Props) {
           />
         </g>
         {ropaN > 0 && (
-          <g key={ropaN} className={styles.destello} style={{ transformOrigin: `${p.x}px ${PISO - 100}px` }}>
+          <g key={`ropa${ropaN}`} className={styles.destello} style={{ transformOrigin: `${p.x}px ${PISO - 100}px` }}>
             {[0, 60, 120, 180, 240, 300].map((a) => (
               <path key={a} d="M0 -9 L2.5 -2.5 L9 0 L2.5 2.5 L0 9 L-2.5 2.5 L-9 0 L-2.5 -2.5 Z" fill="#ffe7a8" transform={`translate(${f1(p.x + Math.cos((a * Math.PI) / 180) * 62)} ${f1(PISO - 100 + Math.sin((a * Math.PI) / 180) * 80)})`} />
             ))}
           </g>
         )}
         {lluvia && abrazo.current && (
-          <g key={lluvia.n} transform={`translate(${f1(lluvia.x)} ${PISO - 150})`}>
+          <g key={`lluvia${lluvia.n}`} transform={`translate(${f1(lluvia.x)} ${PISO - 150})`}>
             {CORAZONES_SUBEN.map((c, i) => (
               <g key={i} transform={`translate(${c.x} 0)`}>
                 <path d={CORAZON} className={styles.abrazoSube} fill={c.c} style={{ animationDelay: `${c.d}s`, ['--s' as string]: c.s } as CSSProperties} />
@@ -539,7 +570,7 @@ export function Escenario(props: Props) {
             ))}
           </g>
         )}
-        {burbuja && <Globo key={burbuja.n} x={quienHabla} texto={burbuja.texto} min={camX} max={camX + vw} />}
+        {burbuja && <Globo key={`globo${burbuja.n}`} x={quienHabla} texto={burbuja.texto} min={camX} max={camX + vw} />}
       </svg>
       {bolita && bolitaPos && <Bolita key={bolita.id} datos={bolita} x={bolitaPos.x} y={bolitaPos.y} w={tam.w} h={tam.h} />}
     </div>

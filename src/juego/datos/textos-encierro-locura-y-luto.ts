@@ -98,7 +98,8 @@ export const ENCIERRO = {
   incoherente: 'Lo que dijiste no cuadra con lo que vieron. Lo van a soltar antes.',
   saleCarcel: '{n} sale de la cárcel. Sin afeitar, con la ropa arrugada y las manos sucias. Mira todo lo que se mueve.',
   salePsiq: '{n} sale de San Rafael. Dócil, callado. Ya no revisa nada.',
-  sinVisitas: 'En la cárcel no hay visitas. Lo ves de lejos, sentado en el suelo con los demás.',
+  haceCarcel: 'está preso, agarrado a las rejas',
+  hacePsiq: 'está internado, con la camisa de fuerza puesta',
   visita: 'Lo sacan a la sala con la camisa puesta y las manos atadas por delante. Te mira como si fueras su salvación.',
   firma: 'Su mamá firma con la mano temblando. Se queda con una llave de la casa.',
   pesadilla: '{n} despierta gritando. Otra pesadilla del encierro.',
@@ -118,6 +119,8 @@ export const VISITA = {
   llevar: { texto: 'Llevarle algo suyo', detalle: 'Se aferra. Te ve como su salvadora.' },
   prometer: { texto: 'Prometerle que lo sacas pronto', detalle: 'Se calma. Queda la deuda.' },
   irme: { texto: 'Irte sin decir nada', detalle: 'Más aire. Se siente abandonado.' },
+  mirar: { texto: 'Quedarte mirándolo', detalle: 'Sin decir nada. Lo oyes quejarse.' },
+  mirado: 'Te quedas viéndolo con la camisa puesta. Él te habla y tú no contestas.',
   alterado: 'La enfermera asiente y anota. A los diez minutos {n} te pregunta quién eres.',
   sedado: 'Le ponen la inyección. {n} se va apagando con los ojos abiertos.',
   llevado: 'Le das su sudadera. {n} la abraza como niño. «Tú sí me quieres.»',
@@ -127,6 +130,98 @@ export const VISITA = {
 
 /** Lo que dice con la dosis alta (globo encima de él). */
 export const QUEJAS_DOSIS: readonly string[] = ['Ya me quiero ir.', 'Me duele la cabeza.', 'Sácame de aquí.', 'No me dejes.', 'Esto me pone raro, amor.', 'Ya no siento las manos.'];
+
+/*
+ * Sus quejas en voz alta mientras está encerrado (globo encima de él, solo si estás ahí).
+ * Cada lista va por nivel de sufrimiento: 0 la primera vez, 3 de la cuarta en adelante.
+ */
+
+export const QUEJAS_CARCEL: readonly (readonly string[])[] = [
+  ['Ya me quiero ir.', 'Yo no hice nada, güey. Esto es un error.', '¿A qué hora me sacan?', 'Aquí apesta a orines.', 'Háblale a alguien, amor. A quien sea.'],
+  ['Otra vez aquí no, por favor.', 'Ya no soporto.', 'No pegué el ojo. Uno no deja de mirarme.', 'Sácame de aquí, te lo ruego.', 'Me quitaron las agujetas. ¿Para qué quieren mis agujetas?'],
+  ['Ya no soporto este lugar. Ya no.', 'Me voy a volver loco aquí adentro.', 'Anoche me pegaron. Nadie vio nada.', 'Cuento las barras. Treinta y dos. Siempre treinta y dos.', '¿Por qué me haces esto? ¿Qué te hice?'],
+  ['Ya no aguanto. Te lo juro que ya no.', 'Mejor ya no me saques. Afuera también es esto.', 'Ya no sé ni qué día es.', 'Perdóname. No sé de qué, pero perdóname.', 'Ya no quiero estar, amor.'],
+];
+
+export const QUEJAS_PSIQUIATRICO: readonly (readonly string[])[] = [
+  ['Ya me quiero ir.', 'Yo no estoy loco. Diles.', 'Me aprieta la camisa. No siento los brazos.', 'Aquí nunca apagan la luz.', 'Ráscame la nariz, ¿sí? No puedo.'],
+  ['Otra vez la camisa no…', 'Ya no soporto.', 'El de al lado grita toda la noche.', 'Sácame de aquí. Firmo lo que quieras.', 'Me ponen algo en el jugo. Lo sé.'],
+  ['Ya no soporto. Ya no, ya no.', 'En las noches me amarran a la cama.', 'Ya no me acuerdo de cómo huele la casa.', 'Te juro que me porto bien. Sácame.', 'Me pidieron contar hasta cien y no pude.'],
+  ['Ya no aguanto, amor.', 'Aquí me voy a quedar. Ya lo sé.', 'Ya no quiero estar.', 'No me dejes otra vez. Otra vez no.', 'Ya no sé quién soy aquí adentro.'],
+];
+
+/** Sedado: arrastra las palabras. */
+export const QUEJAS_SEDADO: readonly (readonly string[])[] = [
+  ['Ya… me quiero… ir.', '¿Amor? ¿Eres tú?', 'Tengo la lengua… pesada.', 'No… no me dejes.'],
+  ['Ya no… soporto.', 'Todo se ve… lejos.', 'Sá… came.', '¿Ya es de noche… otra vez?'],
+  ['No siento… nada.', 'Quiero llorar y… no me sale.', 'Ya no… ya no…', '¿Cuánto… llevo aquí?'],
+  ['…', 'Ya me… quiero ir… a la casa.', 'No me… pongan más.', 'Ya… no estoy.'],
+];
+
+/** Con la realidad cambiada: confunde todo. */
+export const QUEJAS_ALTERADO: readonly (readonly string[])[] = [
+  ['¿Quién eres tú?', 'Las paredes respiran, ¿las ves?', 'Hay alguien debajo de mi cama.', 'Me cambiaron las manos.'],
+  ['Tú no eres tú. ¿Quién eres?', 'Ya me quiero ir… ¿a dónde iba?', 'Las enfermeras hablan de mí en inglés.', 'Esto me pone raro, raro, raro.'],
+  ['Sácame antes de que vuelvan.', 'Ya no soporto las voces.', 'Te vi entrar tres veces. ¿Cuál eres?', 'Me están borrando, poquito a poquito.'],
+  ['Ya no sé qué es verdad.', '¿Estoy aquí o estoy en la casa?', 'No me toques. No me toques. Sí, tócame.', 'Ya no quiero ver más cosas.'],
+];
+
+/** Cómo lo encuentras al llegar a la visita, por nivel de sufrimiento. */
+export const LLEGA_VISITA: Record<'carcel' | 'psiquiatrico', readonly string[]> = {
+  carcel: [
+    'Lo traen al otro lado de las rejas, con el uniforme naranja. Se agarra de los barrotes en cuanto te ve.',
+    'Otra vez el uniforme naranja. {n} ya no pregunta por qué; nada más se pega a las rejas y te busca los ojos.',
+    '{n} tarda en reconocerte. Trae un moretón en el pómulo y las uñas comidas hasta la carne.',
+    '{n} se arrastra hasta las rejas. Está flaco, gris, y te habla muy bajito.',
+  ],
+  psiquiatrico: [
+    ENCIERRO.visita,
+    'Lo sacan a la sala con la camisa puesta. Ya se sabe el camino; camina solo, sin que lo empujen.',
+    'Lo sientan frente a ti con la camisa apretada. Le tiembla la barbilla. Bajó de peso.',
+    'Lo traen entre dos. Trae la mirada en otro lado y la camisa ya le queda grande.',
+  ],
+};
+
+/** Lo que se nota de la dosis en la visita. */
+export const DOSIS_VISTA = { sedar: 'Está sedado: arrastra las palabras y parpadea despacio.', alterar: 'Está alterado: te mira como si no te conociera del todo.' } as const;
+
+/** Se lo llevan otra vez (por nivel; el 0 no dice nada). */
+export const REINCIDE: readonly string[] = [
+  '',
+  'Otra vez. {n} ya no se resiste; nomás te mira mientras se lo llevan.',
+  '{n} grita tu nombre hasta que cierran la puerta. Ya sabe a dónde va.',
+  '{n} se deja llevar sin decir nada. Ni voltea.',
+];
+
+/** Sale, y lo que se le nota (por nivel; el 0 no dice nada). */
+export const SALIDA_PESADA: readonly string[] = [
+  '',
+  'Es la segunda vez. Ya no te mira a los ojos.',
+  'Brinca con cualquier puerta. En las noches deja la luz prendida.',
+  'Ya no es el mismo. Se queda horas en la orilla de la cama, viendo la pared.',
+];
+
+/** El panel de la visita en la cárcel: a través de las rejas. */
+export const VISITA_CARCEL = {
+  titulo: 'La visita · cárcel',
+  hablar: { texto: 'Hablarle entre las rejas', detalle: 'Se agarra de los barrotes. Te oye como si fuera agua.' },
+  llevar: { texto: 'Llevarle algo', detalle: 'Cigarros, una torta, su sudadera. Te ve como su salvadora.' },
+  prometer: { texto: 'Prometerle que lo sacas', detalle: 'Se calma. Queda la deuda.' },
+  reirte: { texto: 'Reírte por dentro', detalle: 'Le pones cara de pena. Él no lo nota.' },
+  mirar: { texto: 'Quedarte mirándolo', detalle: 'Sin decir nada. Lo oyes quejarse.' },
+  irme: { texto: 'Irte sin decir nada', detalle: 'Más aire. Se siente abandonado.' },
+  hablado: [
+    'Le hablas bajito entre las rejas. {n} asiente a todo. «Ya mero, ¿verdad? Ya mero salgo.»',
+    'Le hablas de la casa, del perro del vecino. {n} llora sin hacer ruido. «Ya no soporto, amor.»',
+    'Le hablas y no contesta. Al final te agarra los dedos por entre los barrotes. «No te vayas todavía.»',
+    'Le hablas. {n} se ríe de algo que no dijiste y luego se tapa la cara. «Ya me quiero ir. Ya me quiero ir.»',
+  ],
+  llevado: 'Le pasas cigarros y una torta por la ventanilla. {n} se los guarda en el pecho. «Tú sí me quieres.»',
+  prometido: '«Te saco de aquí, te lo juro.» {n} asiente muy rápido. Te lo va a cobrar.',
+  reir: 'Le pones cara de pena a través de las rejas.',
+  mirado: 'Te quedas viéndolo. Él te habla y tú no contestas.',
+  ido: 'Te das la vuelta. {n} grita tu nombre hasta que cierran la reja del pasillo.',
+} as const;
 
 /** Calmarlo: lo que dice tu boca y lo que hace tu cara por dentro. */
 export const CALMAR: readonly string[] = ['«Ya, ya, amor. Aquí estoy.»', '«Respira. Ya casi te sacan.»', '«Todo va a estar bien, ¿sí?»'];

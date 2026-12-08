@@ -1248,6 +1248,12 @@
       "corto": "Ser fría",
       "activa": true
     },
+    "visitarlo": {
+      "ico": "«»",
+      "texto": "Hablarle a {nombre}",
+      "corto": "Hablarle",
+      "activa": true
+    },
     "sabanas": {
       "ico": "🧺",
       "texto": "Cambiar las sábanas",
