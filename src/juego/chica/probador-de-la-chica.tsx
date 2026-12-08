@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
+import { mezclarExtras } from '../cuerpo3d/cuerpo-3d';
 import { CaritaElla, Cuerpo, POSES, ROPA_BIKINI, ROPA_CASUAL, ROPA_DESNUDA, ROPA_ESCENA } from './chica-cuerpo-ropa-y-poses';
 import type { Pose, Ropa } from './chica-cuerpo-ropa-y-poses';
 import { gestoPorId, gestosDe } from '../caras/caras-lista-de-gestos';
@@ -97,6 +98,7 @@ function mezclar(a: Pose, b: Pose, t: number): Pose {
     rod: lerp(a.rod ?? 0, b.rod ?? 0, t),
     baja: lerp(a.baja ?? 0, b.baja ?? 0, t),
     flex: lerp(a.flex ?? 0, b.flex ?? 0, t),
+    ...mezclarExtras(a, b, t),
     inclinar: lerp(a.inclinar ?? 0, b.inclinar ?? 0, t),
     ladear: lerp(a.ladear ?? 0, b.ladear ?? 0, t),
   };

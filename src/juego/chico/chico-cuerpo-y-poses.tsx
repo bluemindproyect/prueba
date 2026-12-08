@@ -44,6 +44,20 @@ export interface PoseChico {
   peneLado?: number;
   /** largo del pene (1 = normal) */
   peneLargo?: number;
+  /** brazo izquierdo hacia adelante (+) o atrás (−): hombro y antebrazo */
+  pi?: number;
+  pfi?: number;
+  /** brazo derecho hacia adelante (+) o atrás (−): hombro y antebrazo */
+  pd?: number;
+  pfd?: number;
+  /** dobla el torso hacia adelante (+) o atrás (−) desde la cintura */
+  dobla?: number;
+  /** cabeza hacia adelante (+, asiente) o atrás (−) */
+  cabF?: number;
+  /** grados 3D directos de la pierna; si no están, salen de `flex` */
+  cadera?: number;
+  rodilla?: number;
+  pie?: number;
 }
 
 /** Vive en `ajustes/ajustes.json` (`el.parado`). */

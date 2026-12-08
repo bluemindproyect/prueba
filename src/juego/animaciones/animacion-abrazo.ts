@@ -1,4 +1,5 @@
 import type { Pose } from '../chica/chica-cuerpo-ropa-y-poses';
+import { mezclarExtras } from '../cuerpo3d/cuerpo-3d';
 import { CHICO_PARADO } from '../chico/chico-cuerpo-y-poses';
 import type { PoseChico } from '../chico/chico-cuerpo-y-poses';
 import type { Gesto } from '../caras/caras-lista-de-gestos';
@@ -149,6 +150,7 @@ export function mezclaPose(a: Pose, b: Pose, t: number): Pose {
     sep: C(L(a.sep ?? 0, b.sep ?? 0, t), 0, 40),
     rod: C(L(a.rod ?? 0, b.rod ?? 0, t), -20, 25),
     baja: C(L(a.baja ?? 0, b.baja ?? 0, t), 0, 60),
+    ...mezclarExtras(a, b, t),
     inclinar: L(a.inclinar ?? 0, b.inclinar ?? 0, t),
     ladear: L(a.ladear ?? 0, b.ladear ?? 0, t),
   };
@@ -160,6 +162,7 @@ export function mezclaChico(a: PoseChico, b: PoseChico, t: number): PoseChico {
     der: [L(a.der[0], b.der[0], t), L(a.der[1], b.der[1], t)],
     cab: C(L(a.cab ?? 0, b.cab ?? 0, t), -20, 20),
     inc: C(L(a.inc ?? 0, b.inc ?? 0, t), -15, 15),
+    ...mezclarExtras(a, b, t, 'el'),
     inclinar: L(a.inclinar ?? 0, b.inclinar ?? 0, t),
     ladear: L(a.ladear ?? 0, b.ladear ?? 0, t),
     pene: L(a.pene ?? 9, b.pene ?? 9, t),

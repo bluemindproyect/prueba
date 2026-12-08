@@ -67,7 +67,9 @@ export function Rostro({ g, aspecto = ASPECTO_EL, size = 96 }: { g: Gesto; aspec
   const cR = y0 - g.k * 3.5 - g.lado * 5;
   const mid = y0 + g.k * 21;
   const lowY = mid + g.open * 22 + Math.max(0, g.k) * 4;
-  const boca =
+  const boca = ex('bocaO') ? (
+    <ellipse cx="0" cy={f(mid + 4 + g.open * 8)} rx={f(Math.max(5, w * 0.5))} ry={f(5 + g.open * 12)} fill="#5a1f2a" stroke="#a3524a" strokeWidth="2.6" />
+  ) :
     g.open > 0.05 ? (
       <g>
         <path d={`M${f(-w)} ${f(cL)} Q0 ${f(mid)} ${f(w)} ${f(cR)} Q0 ${f(lowY + g.open * 6)} ${f(-w)} ${f(cL)} Z`} fill="#5a1f2a" />
@@ -233,7 +235,9 @@ function RostroElla({ g, aspecto, size }: { g: Gesto; aspecto: Aspecto; size: nu
   const barbilla = 44 + g.open * 9;
   const bajo = mid + g.open * 20 + 4;
   const labioSup = `M${f(-w)} ${f(cL)} C${f(-w * 0.55)} ${f(cL - 3)} -2.6 ${f(mid - 4.6)} 0 ${f(mid - 3)} C2.6 ${f(mid - 4.6)} ${f(w * 0.55)} ${f(cR - 3)} ${f(w)} ${f(cR)}`;
-  const boca =
+  const boca = ex('bocaO') ? (
+    <ellipse cx="0" cy={f(mid + 3 + g.open * 6)} rx={f(Math.max(3.4, w * 0.55))} ry={f(3.6 + g.open * 9)} fill="#5a1f2a" stroke={lab} strokeWidth="2" />
+  ) :
     g.open > 0.08 ? (
       <g>
         <path d={`${labioSup} Q0 ${f(bajo)} ${f(-w)} ${f(cL)} Z`} fill="#5a1f2a" />

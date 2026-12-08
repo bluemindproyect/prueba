@@ -4,7 +4,7 @@
  */
 
 export type Quien = 'el' | 'ella' | 'otro';
-export type Extra = 'rubor' | 'ruborFuerte' | 'sudor' | 'lagrima' | 'llanto' | 'venas' | 'ojeras' | 'palido' | 'brillo' | 'dientes';
+export type Extra = 'rubor' | 'ruborFuerte' | 'sudor' | 'lagrima' | 'llanto' | 'venas' | 'ojeras' | 'palido' | 'brillo' | 'dientes' | 'bocaO';
 
 export interface Gesto {
   id: string;
@@ -36,7 +36,7 @@ export interface Gesto {
 
 import { AJUSTES } from '../ajustes/ajustes';
 
-export const X: Record<string, Extra> = { r: 'rubor', R: 'ruborFuerte', s: 'sudor', l: 'lagrima', L: 'llanto', v: 'venas', o: 'ojeras', p: 'palido', b: 'brillo', d: 'dientes' };
+export const X: Record<string, Extra> = { r: 'rubor', R: 'ruborFuerte', s: 'sudor', l: 'lagrima', L: 'llanto', v: 'venas', o: 'ojeras', p: 'palido', b: 'brillo', d: 'dientes', O: 'bocaO' };
 
 // id|nombre|a|h|as|abre|mx|my|forma|k|open|w|lado|extras
 // Los gestos viven en `ajustes/ajustes.json` (`gestos`). Edítalos en /editor.

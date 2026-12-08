@@ -44,6 +44,20 @@ export interface Pose {
   flex?: number; // flexión de la rodilla: 0 de pie, ~80 arrodillada
   inclinar?: number; // todo el cuerpo hacia adelante: −90 acostada boca arriba, +90 boca abajo
   ladear?: number; // todo el cuerpo de lado (gira en el plano de la pantalla): ±90 acostada de lado
+  /** brazo izquierdo hacia adelante (+) o atrás (−): hombro y antebrazo */
+  pi?: number;
+  pfi?: number;
+  /** brazo derecho hacia adelante (+) o atrás (−): hombro y antebrazo */
+  pd?: number;
+  pfd?: number;
+  /** dobla el torso hacia adelante (+) o atrás (−) desde la cintura */
+  dobla?: number;
+  /** cabeza hacia adelante (+, asiente) o atrás (−) */
+  cabF?: number;
+  /** grados 3D directos de la pierna; si no están, salen de `flex` */
+  cadera?: number;
+  rodilla?: number;
+  pie?: number;
 }
 
 /** Las poses viven en `ajustes/ajustes.json` (`ella.poses`). Edítalas en /editor. */

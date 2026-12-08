@@ -1,6 +1,7 @@
 'use client';
 
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { mezclarExtras } from '../cuerpo3d/cuerpo-3d';
 import type { KeyboardEvent as ReactKeyboardEvent } from 'react';
 import { AJUSTES as AJUSTES_BASE } from '../ajustes/ajustes';
 import type { Ajustes, Ritmo } from '../ajustes/ajustes';
@@ -13,7 +14,7 @@ import { LOOK_EL } from '../datos/datos-lugares-personas-y-tiempos';
 import { PISO } from '../escenario/escenario-cuartos-medidas';
 import { SC, SE, poner } from '../escenario/escenario-caminar';
 import { cn } from '@/lib/cn';
-import { Manijas } from './manijas-articulaciones';
+import { Manijas, puntosDe } from './manijas-articulaciones';
 import styles from './editor-panel.module.css';
 
 /**
@@ -74,6 +75,8 @@ interface Cuadro {
   mece?: number;
   /** marcas extra que pone el movimiento (por ejemplo, la profundidad) */
   marcas?: Marca[];
+  /** él se está viniendo */
+  corrida?: boolean;
 }
 
 /** Un tramo: llega al `cuadro` en `ir` segundos y se queda `quedarse`. */
@@ -121,6 +124,7 @@ function mezclaPose(a: Pose, b: Pose, t: number): Pose {
     rod: L(a.rod ?? 0, b.rod ?? 0, k),
     baja: L(a.baja ?? 0, b.baja ?? 0, k),
     flex: L(a.flex ?? 0, b.flex ?? 0, k),
+    ...mezclarExtras(a, b, k),
     inclinar: L(a.inclinar ?? 0, b.inclinar ?? 0, k),
     ladear: L(a.ladear ?? 0, b.ladear ?? 0, k),
   };
@@ -135,6 +139,7 @@ function mezclaChico(a: PoseChico, b: PoseChico, t: number): PoseChico {
     flex: L(a.flex ?? 0, b.flex ?? 0, k),
     sep: L(a.sep ?? 0, b.sep ?? 0, k),
     baja: L(a.baja ?? 0, b.baja ?? 0, k),
+    ...mezclarExtras(a, b, k, 'el'),
     inclinar: L(a.inclinar ?? 0, b.inclinar ?? 0, k),
     ladear: L(a.ladear ?? 0, b.ladear ?? 0, k),
     pene: L(a.pene ?? 9, b.pene ?? 9, k),
@@ -286,7 +291,9 @@ function coreografia(aj: Ajustes, acto: ActoId, r: Ritmo): Acto {
     const abajo = V('Y_RODILLAS', 60) * SE;
     const HONDA = V('NIVEL_HONDA', 45);
     const GARGANTA = V('NIVEL_GARGANTA', 78);
-    const DURA = 9;
+    const TERMINA = C(V('TERMINA_EN', 100), 5, 100);
+    // 9 s de 0 a 100 de excitación: se queda mamando hasta que llega a TERMINA_EN
+    const DURA = Math.max(1, (9 * TERMINA) / 100);
     const fondo = M.fondo[r] ?? 0.4;
     const archivos = [F.mamada, F.momento];
     // arrodillada derecha, sin apoyo en el piso (eso es solo para el perrito)
@@ -330,7 +337,7 @@ function coreografia(aj: Ajustes, acto: ActoId, r: Ritmo): Acto {
             buscar: [{ archivo: VARS, texto: '"ritmo"' }, { archivo: VARS, texto: '"fondo"' }, { archivo: F.mamada, texto: 'export function vaiven' }, { archivo: F.mamada, texto: 'export function posesDe' }, { archivo: F.momento, texto: 'vaivenM(' }],
           },
           mover: (c, t) => {
-            const exc = (t / DURA) * 100;
+            const exc = (t / DURA) * TERMINA;
             const prof = exc >= GARGANTA ? 'garganta' : exc >= HONDA ? 'honda' : 'suave';
             const env = fondo + (1 - fondo) * vaiven(aj, t, r);
             const k = prof === 'garganta' ? 0.45 + env * 0.55 : prof === 'honda' ? 0.2 + env * 0.65 : env * 0.5;
@@ -355,6 +362,17 @@ function coreografia(aj: Ajustes, acto: ActoId, r: Ritmo): Acto {
               marcas: [nivel, mPose('el', elClaves[0], M.el[elClaves[0]].nombre, [F.mamada]), mPose('el', elClaves[1], M.el[elClaves[1]].nombre, [F.mamada])],
             };
           },
+        },
+        {
+          nombre: `Él termina (al ${TERMINA}% de excitación)`,
+          ir: 0.3,
+          quedarse: Math.max(1.2, v(aj, 'minijuego', 'CORRIDA_MIN', 0.9) + 1),
+          cuadro: { ...base, ella: M.ella.ELLA_HONDO, el: M.el.EL_AGUANTA, caraElla: M.caras.garganta, caraEl: 'rendido', corrida: true },
+          marcas: [
+            { tipo: 'nivel', texto: `Termina al ${TERMINA}%`, buscar: [{ archivo: VARS, texto: '"TERMINA_EN"' }, { archivo: F.minijuego, texto: 'TERMINA' }, { archivo: F.minijuego, texto: "fase: 'corrida'" }] },
+            mPose('ella', 'ELLA_HONDO', M.ella.ELLA_HONDO.nombre, [F.mamada]),
+            mPose('el', 'EL_AGUANTA', M.el.EL_AGUANTA.nombre, [F.mamada]),
+          ],
         },
         {
           nombre: 'Sale a respirar',
@@ -450,6 +468,16 @@ function coreografia(aj: Ajustes, acto: ActoId, r: Ritmo): Acto {
             { tipo: 'nivel', texto: 'Excitación ≥ 62 → perrito', buscar: [{ archivo: F.momento, texto: 'const perrito =' }, { archivo: F.momento, texto: 'const apoyoElla' }] },
           ],
           mueve: { tipo: 'mov', texto: `Empuje ${empuje} rad/s (${r})`, buscar: [{ archivo: VARS, texto: '"empuje"' }, { archivo: F.momento, texto: 'EMPUJE' }, { archivo: F.momento, texto: 'const ellaX' }, { archivo: F.momento, texto: 'const otroX' }] },
+        },
+        {
+          nombre: `Él termina (excitación ${v(aj, 'momento', 'TERMINA_EN', 100)})`,
+          ir: 0.4,
+          quedarse: v(aj, 'momento', 'ACABA_TRAS', 0) > 0 ? v(aj, 'momento', 'ACABA_TRAS', 0) : 2.2,
+          cuadro: { ella: MO.ella.PERRO_ELLA, el: MO.el.PERRO_EL, d: 30, apoyo: 1, caraElla: 'orgasmo', caraEl: 'rendido', ropa: 'desnuda', desnudo: true, corrida: true },
+          marcas: [
+            { tipo: 'nivel', texto: `Termina en ${v(aj, 'momento', 'TERMINA_EN', 100)}`, buscar: [{ archivo: VARS, texto: '"TERMINA_EN"' }, { archivo: F.momento, texto: 'TERMINA_EN' }, { archivo: F.momento, texto: 'const corrida =' }] },
+            { tipo: 'tiempo', texto: `Se cierra sola tras ${v(aj, 'momento', 'ACABA_TRAS', 0)}s (0 = tú)`, buscar: [{ archivo: VARS, texto: '"ACABA_TRAS"' }, { archivo: F.momento, texto: 'ACABA_TRAS' }] },
+          ],
         },
         {
           nombre: 'Como si nada',
@@ -907,6 +935,22 @@ export function VerActo({
               </g>
             )}
           </g>
+          {c.corrida && (() => {
+            const [px, py] = puntosDe('el', c.el, -giro, elev).penePunta;
+            const gx = otroX - 120 * SC + px * SC;
+            const gy = PISO - 437 * SC + py * SC;
+            return (
+              <g pointerEvents="none">
+                {[0, 1, 2, 3, 4].map((k) => (
+                  <ellipse key={k} cx={gx} cy={gy} rx="1.3" ry="2" fill="#f4efe6" opacity="0.95">
+                    <animate attributeName="cx" values={`${gx};${gx - 10 - k * 3}`} dur="0.7s" begin={`${k * 0.14}s`} repeatCount="indefinite" />
+                    <animate attributeName="cy" values={`${gy};${gy + 6 + k * 2}`} dur="0.7s" begin={`${k * 0.14}s`} repeatCount="indefinite" />
+                    <animate attributeName="opacity" values="0.95;0" dur="0.7s" begin={`${k * 0.14}s`} repeatCount="indefinite" />
+                  </ellipse>
+                ))}
+              </g>
+            );
+          })()}
           {!editarPose && etiquetas.map((m, k) => {
             const w = anchoEt(m.texto);
             const y = y0 + 6 + k * 12;

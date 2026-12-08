@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { mezclarExtras, piernasDe } from '../cuerpo3d/cuerpo-3d';
 import type { KeyboardEvent as ReactKeyboardEvent, ReactNode } from 'react';
 import { AJUSTES } from '../ajustes/ajustes';
 import type { AccionProbador, Ajustes, PasoProbador, PoseChicoAjuste } from '../ajustes/ajustes';
@@ -55,8 +56,19 @@ const AYUDA: Record<string, string> = {
   sep: 'Separación de las piernas',
   rod: 'Rodillas hacia afuera (+) o adentro (−)',
   baja: 'Cuánto baja el cuerpo',
-  flex: 'Flexión de rodilla (0 de pie, ~80 arrodillada)',
+  flex: 'Cuánto baja: 0 de pie · 58 arrodillada derecha · 110 sentada sobre los talones',
   inclinar: 'Todo el cuerpo: −90 boca arriba, +90 boca abajo',
+  pi: 'Brazo izquierdo hacia adelante (+) o atrás (−)',
+  pfi: 'Antebrazo izquierdo hacia adelante',
+  pd: 'Brazo derecho hacia adelante (+) o atrás (−)',
+  pfd: 'Antebrazo derecho hacia adelante',
+  dobla: 'Dobla el torso desde la cintura (+ adelante)',
+  cabF: 'Cabeza hacia adelante (+) o atrás (−)',
+  cadera: '3D directo: pierna hacia adelante. Si no lo tocas, sale de flex',
+  rodilla: '3D directo: cuánto dobla la rodilla (175 = sentada en los talones)',
+  pie: '3D directo: ángulo del pie',
+  TERMINA_EN: 'Excitación (0–100) a la que él termina. 100 = al tope',
+  ACABA_TRAS: 'Segundos después de que él termina en que la escena se cierra sola (0 = tú decides)',
   ladear: 'Todo el cuerpo de lado: ±90 acostada de lado',
   SEPARACION: 'Distancia entre los dos (px)',
   Y_RODILLAS: 'Hundirla más (px). El cuerpo 3D ya se apoya solo en el piso: déjalo en 0',
@@ -82,7 +94,7 @@ const AYUDA: Record<string, string> = {
   TOPE: 'Excitación máxima a la que sube sola',
   GIRO: 'Ángulo de cámara (grados)',
   ELEV: 'Picado de la cámara (grados)',
-  META_BASE: 'Carga necesaria para el primer orgasmo',
+  META_BASE: 'Carga para que él termine la primera vez (más alto = aguanta más)',
   META_PASO: 'Cuánto más hace falta por cada orgasmo',
   META_TOPE: 'Carga máxima necesaria',
   SUBIDA: 'Velocidad de subida al apretar',
@@ -108,7 +120,7 @@ const ROPAS: { id: string; nombre: string; ropa: Ropa }[] = [
   { id: 'desnuda', nombre: 'Desnuda', ropa: ROPA_DESNUDA },
 ];
 
-const CAMPOS_ELLA: { k: keyof Pose; min: number; max: number }[] = [
+const CAMPOS_ELLA: { k: keyof Pose; min: number; max: number; calc?: (p: Pose) => number }[] = [
   { k: 'di', min: -180, max: 180 },
   { k: 'fi', min: -180, max: 180 },
   { k: 'dd', min: -180, max: 180 },
@@ -121,9 +133,18 @@ const CAMPOS_ELLA: { k: keyof Pose; min: number; max: number }[] = [
   { k: 'flex', min: 0, max: 110 },
   { k: 'inclinar', min: -100, max: 100 },
   { k: 'ladear', min: -180, max: 180 },
+  { k: 'pi', min: -90, max: 150 },
+  { k: 'pfi', min: -120, max: 150 },
+  { k: 'pd', min: -90, max: 150 },
+  { k: 'pfd', min: -120, max: 150 },
+  { k: 'dobla', min: -40, max: 90 },
+  { k: 'cabF', min: -40, max: 50 },
+  { k: 'cadera', min: -60, max: 130, calc: (p) => Math.round(piernasDe(p).cadera) },
+  { k: 'rodilla', min: 0, max: 175, calc: (p) => Math.round(piernasDe(p).rodilla) },
+  { k: 'pie', min: -60, max: 120, calc: (p) => Math.round(piernasDe(p).pie) },
 ];
 
-const CAMPOS_EL: { k: string; nombre: string; min: number; max: number; ruta: Ruta; paso?: number; def?: number; soloDesnudo?: boolean }[] = [
+const CAMPOS_EL: { k: string; nombre: string; min: number; max: number; ruta: Ruta; paso?: number; def?: number; calc?: (p: PoseChicoAjuste) => number; soloDesnudo?: boolean }[] = [
   { k: 'izq0', nombre: 'Brazo izq · hombro', min: -180, max: 180, ruta: ['izq', 0] },
   { k: 'izq1', nombre: 'Brazo izq · antebrazo', min: -180, max: 180, ruta: ['izq', 1] },
   { k: 'der0', nombre: 'Brazo der · hombro', min: -180, max: 180, ruta: ['der', 0] },
@@ -135,6 +156,15 @@ const CAMPOS_EL: { k: string; nombre: string; min: number; max: number; ruta: Ru
   { k: 'baja', nombre: 'Baja el cuerpo', min: 0, max: 120, ruta: ['baja'] },
   { k: 'inclinar', nombre: 'Acostar (− boca arriba, + boca abajo)', min: -100, max: 100, ruta: ['inclinar'] },
   { k: 'ladear', nombre: 'Girar de lado (todo el cuerpo)', min: -180, max: 180, ruta: ['ladear'] },
+  { k: 'pi', nombre: 'Brazo izq hacia adelante', min: -90, max: 150, ruta: ['pi'] },
+  { k: 'pfi', nombre: 'Antebrazo izq hacia adelante', min: -120, max: 150, ruta: ['pfi'] },
+  { k: 'pd', nombre: 'Brazo der hacia adelante', min: -90, max: 150, ruta: ['pd'] },
+  { k: 'pfd', nombre: 'Antebrazo der hacia adelante', min: -120, max: 150, ruta: ['pfd'] },
+  { k: 'dobla', nombre: 'Doblar el torso (adelante +)', min: -40, max: 90, ruta: ['dobla'] },
+  { k: 'cabF', nombre: 'Cabeza adelante (asiente)', min: -40, max: 50, ruta: ['cabF'] },
+  { k: 'cadera', nombre: 'Cadera (pierna adelante, 3D)', min: -60, max: 130, ruta: ['cadera'], calc: (p) => Math.round(piernasDe(p, 'el').cadera) },
+  { k: 'rodilla', nombre: 'Rodilla (3D)', min: 0, max: 175, ruta: ['rodilla'], calc: (p) => Math.round(piernasDe(p, 'el').rodilla) },
+  { k: 'pie', nombre: 'Pie (3D)', min: -60, max: 120, ruta: ['pie'], calc: (p) => Math.round(piernasDe(p, 'el').pie) },
   { k: 'pene', nombre: 'Pene: ángulo (0 colgando, 90 al frente, >90 arriba)', min: -30, max: 140, ruta: ['pene'], def: 9, soloDesnudo: true },
   { k: 'peneLado', nombre: 'Pene: hacia un lado', min: -70, max: 70, ruta: ['peneLado'], soloDesnudo: true },
   { k: 'peneLargo', nombre: 'Pene: largo', min: 0.5, max: 1.8, ruta: ['peneLargo'], paso: 0.05, def: 1, soloDesnudo: true },
@@ -209,6 +239,7 @@ function mezclar(a: Pose, b: Pose, t: number): Pose {
     rod: lerp(a.rod ?? 0, b.rod ?? 0, t),
     baja: lerp(a.baja ?? 0, b.baja ?? 0, t),
     flex: lerp(a.flex ?? 0, b.flex ?? 0, t),
+    ...mezclarExtras(a, b, t),
     inclinar: lerp(a.inclinar ?? 0, b.inclinar ?? 0, t),
     ladear: lerp(a.ladear ?? 0, b.ladear ?? 0, t),
   };
@@ -555,6 +586,9 @@ export default function EditorPanel() {
           {nombre}
         </button>
       ))}
+      <button type="button" title="Borra cadera/rodilla/pie directos: la pierna vuelve a salir de flex" onClick={() => setAj((a) => ['cadera', 'rodilla', 'pie'].reduce((x, k) => escribir(x, [...ruta, k], undefined), a))}>
+        ↺ Piernas según flex
+      </button>
       <small>Para verlo acostado de perfil, gira la «Cámara».</small>
     </div>
   );
@@ -588,7 +622,7 @@ export default function EditorPanel() {
             </label>
           </div>
           {CAMPOS_ELLA.map((c) => (
-            <Deslizador key={c.k} nombre={c.k} ayuda={AYUDA[c.k]} valor={Number(p[c.k] ?? 0)} min={c.min} max={c.max} onCambio={(v) => poner([...entrada.ruta, c.k], v)} />
+            <Deslizador key={c.k} nombre={c.k} ayuda={AYUDA[c.k]} valor={Number(p[c.k] ?? c.calc?.(p) ?? 0)} min={c.min} max={c.max} onCambio={(v) => poner([...entrada.ruta, c.k], v)} />
           ))}
           <Posturas ruta={entrada.ruta} />
           <div className={styles.botones}>
@@ -621,7 +655,7 @@ export default function EditorPanel() {
           </label>
         </div>
         {CAMPOS_EL.map((c) => (
-          (!c.soloDesnudo || desnudo) && <Deslizador key={c.k} nombre={c.nombre} valor={Number(leer(p, c.ruta) ?? c.def ?? 0)} min={c.min} max={c.max} paso={c.paso} onCambio={(v) => poner([...entrada.ruta, ...c.ruta], v)} />
+          (!c.soloDesnudo || desnudo) && <Deslizador key={c.k} nombre={c.nombre} valor={Number(leer(p, c.ruta) ?? c.calc?.(p) ?? c.def ?? 0)} min={c.min} max={c.max} paso={c.paso} onCambio={(v) => poner([...entrada.ruta, ...c.ruta], v)} />
         ))}
         <Posturas ruta={entrada.ruta} />
         {!desnudo && <p className={styles.nota}>Marca «Él desnudo» (abajo de la vista) para ver y mover el pene.</p>}

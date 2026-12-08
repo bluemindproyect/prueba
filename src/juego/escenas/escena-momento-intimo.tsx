@@ -84,6 +84,10 @@ const SUBE_RITMO: Record<Ritmo, string> = { lento: '›', firme: '››', rapid
 const NOMBRE_RITMO: Record<Ritmo, string> = MO.nombreRitmo;
 /** La excitación nunca llega sola al final: el momento dura lo que tú quieras. */
 const TOPE = variable('momento', 'TOPE', 96);
+/** Excitación (0 a 100) a la que él termina solo. 100 o más: solo cuando aprietas «Terminar». */
+const TERMINA_EN = Math.min(100, variable('momento', 'TERMINA_EN', 100));
+/** Segundos después de que él termina en que la escena se cierra sola (0 = sigue hasta que tú termines). */
+const ACABA_TRAS = variable('momento', 'ACABA_TRAS', 0);
 
 /** Ángulo de cámara: tres cuartos, para que se les vea la cara y el cuerpo a la vez. */
 const GIRO = variable('momento', 'GIRO', 62);
@@ -143,7 +147,7 @@ export function Momento({ escena, ancho, luz, lugar, otro, nombreEl, etapa, plan
       setDesde((d) => d + 0.05);
       segundos.current += 0.05;
       const f = faseRef.current;
-      if (f === 'sube' || f === 'pasos' || f === 'frente') setT((v) => Math.min(TOPE, v + SUBE[ritmoRef.current] * 0.05));
+      if (f === 'sube' || f === 'pasos' || f === 'frente') setT((v) => Math.min(Math.max(TOPE, TERMINA_EN), v + SUBE[ritmoRef.current] * 0.05));
     }, 50);
     return () => window.clearInterval(id);
   }, []);
@@ -161,6 +165,15 @@ export function Momento({ escena, ancho, luz, lugar, otro, nombreEl, etapa, plan
 
   /** Tú decides cuándo termina. */
   const acabar = () => terminar(reaccion ? 'visto' : 'completo', 0);
+
+  // Él termina solo al llegar a TERMINA_EN; con ACABA_TRAS > 0 la escena se cierra sola después.
+  const termino = t >= TERMINA_EN;
+  useEffect(() => {
+    if (!termino || ACABA_TRAS <= 0) return;
+    const id = window.setTimeout(acabar, ACABA_TRAS * 1000);
+    return () => window.clearTimeout(id);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [termino]);
 
   /** Él abrió la puerta y decides parar: lo escondes. */
   const parar = () => {
@@ -316,7 +329,7 @@ export function Momento({ escena, ancho, luz, lugar, otro, nombreEl, etapa, plan
   const ereccion = mamando ? 1 : Math.min(1, 0.3 + t / 90);
   // Él recoge el top del suelo cuando entra.
   const topX = fase === 'frente' ? puertaX + 62 : centro + 92;
-  const corrida = t >= 100 || (mamando && (mm?.fase === 'corrida' || pasoElFinal));
+  const corrida = t >= TERMINA_EN || (mamando && (mm?.fase === 'corrida' || pasoElFinal));
   const sudor = Math.min(7, Math.max(0, Math.floor((t - 45) / 8)));
   // Lo que chorrea: desde que se pone de perrito hasta que él entra o ella se aparta.
   const chorrea = perrito && t >= 66;

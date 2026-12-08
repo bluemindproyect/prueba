@@ -52,29 +52,72 @@ export function pose3D(o: Partial<Pose3D> & { inc?: number }): Pose3D {
 }
 
 /** Pose plana de ella (la de siempre) → pose 3D. */
-export function poseDeElla(p: Pose): Pose3D {
+/**
+ * Cadera, rodilla y pie (grados 3D) de una pose plana. `flex` < 58: de pie, doblando rodillas.
+ * `flex` de 58 a 110: arrodillada, desde derecha con las espinillas en el piso (58) hasta sentada
+ * sobre los talones (110). Si la pose trae `cadera`, `rodilla` o `pie`, esos ganan.
+ */
+export function piernasDe(p: { flex?: number; cadera?: number; rodilla?: number; pie?: number }, quien: 'ella' | 'el' = 'ella'): { cadera: number; rodilla: number; pie: number } {
   const flex = p.flex ?? 0;
-  const arrodillada = flex >= 58;
+  let cadera: number, rodilla: number, pie: number;
+  if (flex >= 58) {
+    const t = clamp((flex - 58) / 52, 0, 1);
+    cadera = 9 + t * 71;
+    // la espinilla queda en el piso: al final, horizontal hacia atrás (rodilla = cadera + 90)
+    rodilla = cadera + 66 + t * 24;
+    pie = -6 + t * 96;
+  } else {
+    cadera = flex * 1.2;
+    rodilla = flex * (quien === 'ella' ? 1.9 : 1.3);
+    pie = quien === 'ella' ? -flex * 0.6 : 0;
+  }
+  return { cadera: p.cadera ?? cadera, rodilla: clamp(p.rodilla ?? rodilla, 0, 175), pie: p.pie ?? pie };
+}
+
+/** Lo que tienen en común las dos poses planas y no viene de `flex`. */
+interface Extras3D { pi?: number; pfi?: number; pd?: number; pfd?: number; dobla?: number; cabF?: number; cadera?: number; rodilla?: number; pie?: number; flex?: number }
+
+/** Mezcla los valores nuevos (brazos adelante, torso, cabeza, pierna directa) de dos poses. Va al final de cada `mezcla`. */
+export function mezclarExtras(a: Extras3D, b: Extras3D, t: number, quien: 'ella' | 'el' = 'ella'): Partial<Extras3D> {
+  const L = (x: number, y: number) => x + (y - x) * t;
+  const out: Partial<Extras3D> = {};
+  for (const k of ['pi', 'pfi', 'pd', 'pfd', 'dobla', 'cabF'] as const) if (a[k] !== undefined || b[k] !== undefined) out[k] = L(a[k] ?? 0, b[k] ?? 0);
+  if ([a.cadera, a.rodilla, a.pie, b.cadera, b.rodilla, b.pie].some((x) => x !== undefined)) {
+    const pa = piernasDe(a, quien), pb = piernasDe(b, quien);
+    out.cadera = L(pa.cadera, pb.cadera);
+    out.rodilla = L(pa.rodilla, pb.rodilla);
+    out.pie = L(pa.pie, pb.pie);
+  }
+  return out;
+}
+
+/** Pose plana de ella (la de siempre) → pose 3D. */
+export function poseDeElla(p: Pose): Pose3D {
+  const pr = piernasDe(p, 'ella');
+  const dobla = p.dobla ?? 0;
   return pose3D({
     inclinar: p.inclinar ?? 0, ladear: p.ladear ?? 0,
     inc: p.inc, cab: p.cab, di: p.di, fi: p.fi, dd: p.dd, fd: p.fd,
+    pi: p.pi ?? 0, pfi: p.pfi ?? 0, pd: p.pd ?? 0, pfd: p.pfd ?? 0,
+    cinturaF: dobla * 0.5, pechoF: dobla * 0.5, cabezaF: p.cabF ?? 0,
     abre: 3 + (p.sep ?? 0) * 0.45, giro: p.rod ?? 0,
-    // `flex` es «cuánto baja», no la flexión de la rodilla: se pasa a grados de cadera y rodilla.
-    cadera: arrodillada ? 10 + (flex - 60) * 0.45 : flex * 1.2,
-    rodilla: clamp(arrodillada ? 76 + (flex - 60) * 0.5 : flex * 1.9, 0, 145),
-    pie: arrodillada ? -6 : -flex * 0.6,
+    cadera: pr.cadera, rodilla: pr.rodilla, pie: pr.pie,
   });
 }
 
 /** Pose plana de él (la de siempre) → pose 3D. */
 export function poseDeEl(p: PoseChico): Pose3D {
-  const paso = p.paso ?? 0, flex = p.flex ?? 0;
+  const paso = p.paso ?? 0;
+  const pr = piernasDe(p, 'el');
+  const dobla = p.dobla ?? 0;
   return pose3D({
     inclinar: p.inclinar ?? 0, ladear: p.ladear ?? 0, pene: p.pene ?? 9, peneLado: p.peneLado ?? 0, peneLargo: p.peneLargo ?? 1,
     inc: p.inc ?? 0, cab: p.cab ?? 0,
     di: p.izq[0], fi: p.izq[1], dd: p.der[0], fd: p.der[1],
+    pi: p.pi ?? 0, pfi: p.pfi ?? 0, pd: p.pd ?? 0, pfd: p.pfd ?? 0,
+    cinturaF: dobla * 0.5, pechoF: dobla * 0.5, cabezaF: p.cabF ?? 0,
     abre: 3 + (p.sep ?? 0) * 0.45,
-    cadera: flex >= 58 ? 0 : flex * 1.2, rodilla: flex * 1.3 + Math.abs(paso) * 12, pie: flex >= 58 ? 90 : 0,
+    cadera: pr.cadera, rodilla: pr.rodilla + Math.abs(paso) * 12, pie: pr.pie,
     caderaDif: paso * 22, rodillaDif: paso * 20,
   });
 }
@@ -401,7 +444,10 @@ function cara(pj: Personaje3D, ge: Gesto, th: number, uid: string): string {
     const cc = C(0), o = ver(cc), x = X(0), k = Math.max(0.25, cc), s = Math.sign(Math.sin(th)) || 1;
     if (o > 0) {
       const w = 7 * ge.w * k, y0 = 119, cL = y0 - ge.k * 2.2, cR = y0 - ge.k * 2.2 - ge.lado * 3, mid = y0 + ge.k * 6, bb = mid + ge.open * 22 + 3;
-      const boca = ge.open > 0.08
+      const bocaO = ex('bocaO');
+      const boca = bocaO
+        ? `<ellipse cx="${f(x)}" cy="${f(mid + 2 + ge.open * 5)}" rx="${f(Math.max(2.6 * k, w * 0.55))}" ry="${f(3 + ge.open * 8)}" fill="#5a1f2a" stroke="${c.boca}" stroke-width="2.2"/>`
+        : ge.open > 0.08
         ? `<path d="M${f(x - w)} ${f(cL)} Q${f(x)} ${f(mid)} ${f(x + w)} ${f(cR)} Q${f(x)} ${f(bb)} ${f(x - w)} ${f(cL)}Z" fill="#6a2530" stroke="${c.boca}" stroke-width="1.2"/>` +
           (ex('dientes') ? `<path d="M${f(x - w * 0.7)} ${f(cL + 0.6)} Q${f(x)} ${f(mid)} ${f(x + w * 0.7)} ${f(cR + 0.6)} L${f(x + w * 0.6)} ${f(cR + 3.4)} Q${f(x)} ${f(mid + 3)} ${f(x - w * 0.6)} ${f(cL + 3.4)}Z" fill="#fff"/>` : '')
         : `<path d="M${f(x - w)} ${f(cL)} Q${f(x)} ${f(mid + 1.4)} ${f(x + w)} ${f(cR)}" fill="none" stroke="${c.boca}" stroke-width="1.9" stroke-linecap="round"/>`;

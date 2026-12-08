@@ -37,6 +37,8 @@ const CAIDA = V('CAIDA', 30);
 const CAIDA_PASO = V('CAIDA_PASO', 2.6);
 const PISO = V('PISO', 0.3);
 const CORRIDA_MIN = V('CORRIDA_MIN', 0.9);
+/** A qué % de la carga se viene él (actos.mamada.TERMINA_EN, de 5 a 100). */
+const TERMINA = Math.max(0.05, Math.min(1, variable('mamada', 'TERMINA_EN', 100) / 100));
 
 const clamp = (v: number, a: number, b: number) => Math.min(b, Math.max(a, v));
 
@@ -85,7 +87,7 @@ export function tickMamada(s: Estado, aprieta: boolean, dt: number): Estado {
   const caida = (CAIDA + s.orgasmos * CAIDA_PASO) * vel;
   const carga = clamp(s.carga + (aprieta ? subida : -caida) * dt, 0, s.meta);
 
-  if (carga >= s.meta) {
+  if (carga >= s.meta * TERMINA) {
     return {
       ...s,
       carga: s.meta,

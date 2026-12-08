@@ -558,7 +558,8 @@
         "T_LIMPIAR": 1.8,
         "T_TRAGAR": 0.9,
         "NIVEL_HONDA": 45,
-        "NIVEL_GARGANTA": 78
+        "NIVEL_GARGANTA": 78,
+        "TERMINA_EN": 100
       },
       "ritmo": {
         "lento": 1.6,
@@ -572,8 +573,8 @@
       },
       "caras": {
         "suave": "labio",
-        "honda": "ojoscerrados",
-        "garganta": "aguanta"
+        "honda": "bocao",
+        "garganta": "bocao"
       },
       "ella": {
         "ELLA_BAJA": {
@@ -589,8 +590,9 @@
           "sep": 36,
           "rod": 18,
           "baja": 37,
-          "flex": 78,
-          "ladear": -72
+          "flex": 70,
+          "ladear": -72,
+          "dobla": 5
         },
         "ELLA_AGACHA": {
           "id": "agachada",
@@ -605,12 +607,13 @@
           "sep": 12,
           "rod": 16,
           "baja": 56,
-          "flex": 62
+          "flex": 96,
+          "dobla": 10
         },
         "ELLA_MAMA": {
           "id": "mamando",
           "nombre": "Mamando",
-          "cara": "sedienta",
+          "cara": "bocao",
           "di": 26,
           "fi": 30,
           "dd": 28,
@@ -620,12 +623,14 @@
           "sep": 11,
           "rod": 40,
           "baja": 81,
-          "flex": 88
+          "flex": 104,
+          "dobla": 20,
+          "cabF": 0
         },
         "ELLA_HONDO": {
           "id": "hondo",
           "nombre": "Hasta el fondo",
-          "cara": "aguanta",
+          "cara": "bocao",
           "di": 24,
           "fi": 34,
           "dd": 26,
@@ -635,7 +640,9 @@
           "sep": 10,
           "rod": 22,
           "baja": 74,
-          "flex": 76
+          "flex": 104,
+          "dobla": 26,
+          "cabF": 6
         },
         "ELLA_SALE": {
           "id": "sale",
@@ -650,7 +657,9 @@
           "sep": 12,
           "rod": 18,
           "baja": 66,
-          "flex": 70
+          "flex": 100,
+          "dobla": 8,
+          "cabF": -8
         },
         "ELLA_TRAGA": {
           "id": "traga",
@@ -665,7 +674,8 @@
           "sep": 12,
           "rod": 17,
           "baja": 64,
-          "flex": 68
+          "flex": 100,
+          "dobla": 6
         }
       },
       "el": {
@@ -741,7 +751,9 @@
       "variables": {
         "TOPE": 96,
         "GIRO": 62,
-        "ELEV": 7
+        "ELEV": 7,
+        "TERMINA_EN": 100,
+        "ACABA_TRAS": 0
       },
       "mecer": {
         "lento": 3.6,
@@ -1121,7 +1133,9 @@
       "sedienta|Con ganas|-.1|.3|0|.7|0|.3|3|.5|.2|1|.2|Rsb",
       "tiemblo|Temblando|-.6|.5|0|.5|0|0|2|-.1|.4|.95|0|Rs",
       "alivio|Alivio feliz|-.2|.3|0|.15|0|0|2|.9|.35|1.1|0|rsb",
-      "victoria|Feliz|0|.4|0|1|0|0|1|.9|.3|1|0|r"
+      "victoria|Feliz|0|.4|0|1|0|0|1|.9|.3|1|0|r",
+      "bocao|Boca en O|-.2|.4|0|.8|0|.2|3|0|.8|.6|0|RO",
+      "bocaosuave|Boca en O (suave)|-.1|.3|0|.6|0|.2|2|0|.4|.55|0|rO"
     ],
     "otro": [
       "timido|Tímido|-.2|.1|0|1|-.2|.4|0|.3|0|.8|0|R",
@@ -1135,7 +1149,8 @@
       "ansiosootro|Ansioso|-.3|.5|0|1.1|.2|-.2|0|-.1|.1|.8|0|s",
       "embobado|Embobado|-.1|.4|0|1.1|0|0|0|.5|.2|1|0|rb",
       "dudoso|Dudoso|.1|.2|.7|1|.3|0|0|-.1|0|.8|-.3|",
-      "rendido|Rendido|-.2|-.1|0|.7|0|.3|3|.3|.1|1|0|R"
+      "rendido|Rendido|-.2|-.1|0|.7|0|.3|3|.3|.1|1|0|R",
+      "bocaoel|Boca en O|-.2|.5|0|.9|0|-.2|0|0|.6|.6|0|rO"
     ]
   },
   "acciones": {

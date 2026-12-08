@@ -4,7 +4,7 @@ import { useRef, useState } from 'react';
 import type { PointerEvent as ReactPointerEvent } from 'react';
 import type { Pose } from '../chica/chica-cuerpo-ropa-y-poses';
 import type { PoseChico } from '../chico/chico-cuerpo-y-poses';
-import { ELLA_3D, articulaciones3D, hombre3D, poseDeEl, poseDeElla } from '../cuerpo3d/cuerpo-3d';
+import { ELLA_3D, articulaciones3D, hombre3D, piernasDe, poseDeEl, poseDeElla } from '../cuerpo3d/cuerpo-3d';
 import type { Articulacion } from '../cuerpo3d/cuerpo-3d';
 import { LOOK_EL } from '../datos/datos-lugares-personas-y-tiempos';
 import styles from './editor-panel.module.css';
@@ -26,6 +26,8 @@ interface Parametro {
   nombre: string;
   min: number;
   max: number;
+  /** valor cuando la pose todavía no lo trae (por ejemplo, la cadera sale de `flex`) */
+  def?: (p: Pose | PoseChico, quien: Quien) => number;
 }
 interface Manija {
   id: Articulacion;
@@ -34,30 +36,34 @@ interface Manija {
   params: Parametro[];
 }
 
-const P = (ruta: Ruta, nombre: string, min: number, max: number): Parametro => ({ ruta, nombre, min, max });
+const P = (ruta: Ruta, nombre: string, min: number, max: number, def?: Parametro['def']): Parametro => ({ ruta, nombre, min, max, def });
+const CADERA = P(['cadera'], 'cadera', -60, 130, (p, q) => piernasDe(p, q).cadera);
+const RODILLA = P(['rodilla'], 'rodilla', 0, 175, (p, q) => piernasDe(p, q).rodilla);
 
 const MANIJAS: Record<Quien, Manija[]> = {
   ella: [
-    { id: 'codoI', nombre: 'Codo izq', params: [P(['di'], 'di', -180, 180)] },
-    { id: 'manoI', nombre: 'Mano izq', params: [P(['fi'], 'fi', -180, 180)] },
-    { id: 'codoD', nombre: 'Codo der', params: [P(['dd'], 'dd', -180, 180)] },
-    { id: 'manoD', nombre: 'Mano der', params: [P(['fd'], 'fd', -180, 180)] },
-    { id: 'cabeza', nombre: 'Cabeza', params: [P(['cab'], 'cab', -30, 30)] },
-    { id: 'pecho', nombre: 'Torso', params: [P(['inc'], 'inc', -40, 40)] },
-    { id: 'rodillaI', nombre: 'Rodilla', params: [P(['flex'], 'flex', 0, 110), P(['sep'], 'sep', 0, 45)] },
-    { id: 'rodillaD', nombre: 'Rodilla', params: [P(['flex'], 'flex', 0, 110), P(['sep'], 'sep', 0, 45)] },
-    { id: 'tobilloI', nombre: 'Pie', params: [P(['flex'], 'flex', 0, 110), P(['rod'], 'rod', -20, 40)] },
-    { id: 'tobilloD', nombre: 'Pie', params: [P(['flex'], 'flex', 0, 110), P(['rod'], 'rod', -20, 40)] },
+    { id: 'codoI', nombre: 'Codo izq', params: [P(['di'], 'di', -180, 180), P(['pi'], 'adelante', -90, 150)] },
+    { id: 'manoI', nombre: 'Mano izq', params: [P(['fi'], 'fi', -180, 180), P(['pfi'], 'adelante', -120, 150)] },
+    { id: 'codoD', nombre: 'Codo der', params: [P(['dd'], 'dd', -180, 180), P(['pd'], 'adelante', -90, 150)] },
+    { id: 'manoD', nombre: 'Mano der', params: [P(['fd'], 'fd', -180, 180), P(['pfd'], 'adelante', -120, 150)] },
+    { id: 'cabeza', nombre: 'Cabeza', params: [P(['cab'], 'cab', -30, 30), P(['cabF'], 'asiente', -40, 50)] },
+    { id: 'pecho', nombre: 'Torso', params: [P(['inc'], 'inc', -40, 40), P(['dobla'], 'dobla', -40, 90)] },
+    { id: 'rodillaI', nombre: 'Rodilla', params: [CADERA, P(['sep'], 'sep', 0, 45)] },
+    { id: 'rodillaD', nombre: 'Rodilla', params: [CADERA, P(['sep'], 'sep', 0, 45)] },
+    { id: 'tobilloI', nombre: 'Pie', params: [RODILLA, P(['rod'], 'rod', -20, 40)] },
+    { id: 'tobilloD', nombre: 'Pie', params: [RODILLA, P(['rod'], 'rod', -20, 40)] },
   ],
   el: [
-    { id: 'codoI', nombre: 'Codo izq', params: [P(['izq', 0], 'izq[0]', -180, 180)] },
-    { id: 'manoI', nombre: 'Mano izq', params: [P(['izq', 1], 'izq[1]', -180, 180)] },
-    { id: 'codoD', nombre: 'Codo der', params: [P(['der', 0], 'der[0]', -180, 180)] },
-    { id: 'manoD', nombre: 'Mano der', params: [P(['der', 1], 'der[1]', -180, 180)] },
-    { id: 'cabeza', nombre: 'Cabeza', params: [P(['cab'], 'cab', -22, 22)] },
-    { id: 'pecho', nombre: 'Torso', params: [P(['inc'], 'inc', -15, 34)] },
-    { id: 'rodillaI', nombre: 'Rodilla', params: [P(['flex'], 'flex', 0, 110), P(['sep'], 'sep', 0, 45)] },
-    { id: 'rodillaD', nombre: 'Rodilla', params: [P(['flex'], 'flex', 0, 110), P(['sep'], 'sep', 0, 45)] },
+    { id: 'codoI', nombre: 'Codo izq', params: [P(['izq', 0], 'izq[0]', -180, 180), P(['pi'], 'adelante', -90, 150)] },
+    { id: 'manoI', nombre: 'Mano izq', params: [P(['izq', 1], 'izq[1]', -180, 180), P(['pfi'], 'adelante', -120, 150)] },
+    { id: 'codoD', nombre: 'Codo der', params: [P(['der', 0], 'der[0]', -180, 180), P(['pd'], 'adelante', -90, 150)] },
+    { id: 'manoD', nombre: 'Mano der', params: [P(['der', 1], 'der[1]', -180, 180), P(['pfd'], 'adelante', -120, 150)] },
+    { id: 'cabeza', nombre: 'Cabeza', params: [P(['cab'], 'cab', -22, 22), P(['cabF'], 'asiente', -40, 50)] },
+    { id: 'pecho', nombre: 'Torso', params: [P(['inc'], 'inc', -15, 34), P(['dobla'], 'dobla', -40, 90)] },
+    { id: 'rodillaI', nombre: 'Rodilla', params: [CADERA, P(['sep'], 'sep', 0, 45)] },
+    { id: 'rodillaD', nombre: 'Rodilla', params: [CADERA, P(['sep'], 'sep', 0, 45)] },
+    { id: 'tobilloI', nombre: 'Pie', params: [RODILLA] },
+    { id: 'tobilloD', nombre: 'Pie', params: [RODILLA] },
     { id: 'penePunta', nombre: 'Pene', params: [P(['pene'], 'pene', -30, 140), P(['peneLado'], 'lado', -70, 70)] },
   ],
 };
@@ -73,7 +79,12 @@ const HUESOS: [Articulacion, Articulacion][] = [
   ['pecho', 'cabeza'], ['pecho', 'pelvis'], ['hombroI', 'hombroD'], ['caderaI', 'caderaD'],
 ];
 
-const leer = (o: unknown, r: Ruta): number => Number(r.reduce<unknown>((x, k) => (x as Record<string | number, unknown>)?.[k], o) ?? 0);
+const crudo = (o: unknown, r: Ruta): unknown => r.reduce<unknown>((x, k) => (x as Record<string | number, unknown>)?.[k], o);
+/** El valor de un parámetro en la pose (o el que sale solo, si la pose no lo trae). */
+const valorDe = (o: Pose | PoseChico, pa: Parametro, quien: Quien): number => {
+  const v = crudo(o, pa.ruta);
+  return typeof v === 'number' ? v : pa.def ? Math.round(pa.def(o, quien)) : 0;
+};
 function poner<T>(o: T, r: Ruta, v: number): T {
   const copia = JSON.parse(JSON.stringify(o)) as T;
   let x = copia as unknown as Record<string | number, unknown>;
@@ -105,7 +116,7 @@ function resolver<T extends Pose | PoseChico>(quien: Quien, pose: T, m: Manija, 
     });
     return p;
   };
-  let vals = m.params.map((pa) => leer(pose, pa.ruta));
+  let vals = m.params.map((pa) => valorDe(pose, pa, quien));
   let actual = conValores(vals);
   let e = err(actual);
   let lambda = 0.01;
@@ -291,9 +302,9 @@ export function Manijas<T extends Pose | PoseChico>({
       })}
       {info && posInfo && (
         <g pointerEvents="none">
-          <rect x={posInfo[0] + 9} y={posInfo[1] - 22} width={Math.max(58, 8 + 5.6 * (info.nombre.length + info.params.map((p) => `${p.nombre} ${leer(pose, p.ruta)}°`).join(' · ').length))} height="17" rx="5" fill="#1a1020" fillOpacity="0.88" stroke={color} />
+          <rect x={posInfo[0] + 9} y={posInfo[1] - 22} width={Math.max(58, 8 + 5.6 * (info.nombre.length + info.params.map((p) => `${p.nombre} ${valorDe(pose, p, quien)}°`).join(' · ').length))} height="17" rx="5" fill="#1a1020" fillOpacity="0.88" stroke={color} />
           <text x={posInfo[0] + 15} y={posInfo[1] - 10} fontSize="10" fill="#fff" fontFamily="system-ui, sans-serif">
-            {info.nombre}: {info.params.map((p) => `${p.nombre} ${leer(pose, p.ruta)}°`).join(' · ')}
+            {info.nombre}: {info.params.map((p) => `${p.nombre} ${valorDe(pose, p, quien)}°`).join(' · ')}
           </text>
         </g>
       )}
