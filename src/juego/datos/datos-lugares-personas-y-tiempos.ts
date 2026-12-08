@@ -40,7 +40,8 @@ export type Actividad =
   | 'ronda'
   | 'encerrado'
   | 'hospital'
-  | 'sillon';
+  | 'sillon'
+  | 'madre';
 
 /** Un tramo del día: de qué minuto a qué minuto está en qué lugar. */
 export interface Tramo {
@@ -111,6 +112,7 @@ export const LUGARES_DE_EL: readonly Lugar[] = [
   { id: 'fuera-tienda', zona: 'fuera', nombre: 'La tienda', privado: false, escena: 'bar' },
   { id: 'fuera-calle', zona: 'fuera', nombre: 'La calle', privado: false, escena: 'bar' },
   { id: 'fuera-viaje', zona: 'viaje', nombre: 'Otra ciudad', privado: false, escena: 'hotel' },
+  { id: 'fuera-madre', zona: 'fuera', nombre: 'La casa de su mamá', privado: false, escena: 'cama' },
 ];
 
 /**

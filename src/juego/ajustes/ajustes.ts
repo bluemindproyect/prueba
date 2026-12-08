@@ -86,6 +86,14 @@ export interface Economia {
   /** el interés acumulado nunca pasa de esta fracción del monto */
   interesTope: number;
   cobradorDia: number;
+  /** multa de la policía al llevárselo */
+  multaPolicia: number;
+  /** cada día de psiquiátrico */
+  psiquiatricoDia: number;
+  /** reponer un conjunto de lencería */
+  lenceria: number;
+  /** el antojo que lo mandas a comprar */
+  antojo: number;
 }
 
 export interface Ajustes {
@@ -130,6 +138,10 @@ const ECONOMIA_BASE: Economia = {
   interesDiario: 0.01,
   interesTope: 0.3,
   cobradorDia: 15,
+  multaPolicia: 500,
+  psiquiatricoDia: 300,
+  lenceria: 350,
+  antojo: 120,
 };
 
 /** La economía del juego; si alguien borró una clave del JSON, se usa la base. */

@@ -7,6 +7,7 @@ import { avanzar, elCerca, personas } from './reacciones-del-mundo';
 import { encolar } from './cola-de-eventos';
 import { matarNodo, sembrarRumor, soltarRumores } from './rumores';
 import { guardarFoto } from './telefono';
+import { morirContacto, morirEl } from './finales';
 import { ahora, ajustar, anotar, azar, clamp, contar, nuevoId } from './sistemas-estado';
 import type { Contacto, Fuente, Rng, TipoDemanda } from './sistemas-estado';
 
@@ -84,7 +85,8 @@ export function verActo(e: Estado, v: { quien: string | null; nombre?: string; a
     s = meterContacto(s, base(id, p?.nombre ?? v.nombre ?? 'Alguien', 'testigo', p?.id ?? null, bio, p?.look.piel ?? '#d9b08c', p?.look.pelo ?? '#2a1a12'));
   }
   const cid = id;
-  const demanda = azar(DEMANDAS.slice(0, 3), rng);
+  // La escalera empieza siempre por la foto.
+  const demanda = DEMANDAS[0];
   s = cambiar(s, cid, (c) =>
     c.tipo === 'roommate'
       ? { ...c, vio: { acto: v.acto, actoId, con: v.con, en: t, lugar: v.lugar } }
@@ -97,7 +99,8 @@ export function verActo(e: Estado, v: { quien: string | null; nombre?: string; a
 
 /** Paso 7 (contactos): la paciencia de cada testigo y el plazo del sicario. */
 export function pasoContactos(e: Estado): Estado {
-  let s = e.reloj % 10 === 0 ? asegurarConocidos(e) : e;
+  // Desde el primer minuto: tu amiga ya está en la lista; los demás, en cuanto los conoces.
+  let s = e.reloj % 10 === 0 || !contacto(e, AMIGA.id) ? asegurarConocidos(e) : e;
   const t = ahora(s);
   for (const c of s.contactos) {
     if (!c.vio || c.vence === null || c.candado || c.muerto) continue;
@@ -163,7 +166,8 @@ export function cumplirDemanda(e: Estado, id: string, rng: Rng = Math.random): E
   }
   const t = ahora(s);
   const total = Math.round(c.total * 1.25);
-  const sig = DEMANDAS[Math.min(DEMANDAS.length - 1, c.liston + Math.floor(rng() * 2))];
+  // La escalera fija: foto → favor → dinero → beso → noche (y se queda en la noche).
+  const sig = DEMANDAS[Math.min(DEMANDAS.length - 1, c.liston)];
   s = cambiar(s, id, (x) => ({ ...x, lealtad: 100, vence: t + total, total, liston: x.liston + 1, demanda: sig, historial: [...x.historial, 'Cumpliste'].slice(-12) }));
   return anotar(s, nota.replaceAll('{c}', c.nombre));
 }
@@ -228,6 +232,10 @@ export const PRECIO_SICARIO = (): number => ECONOMIA.sicario;
 /** Le das un nombre a R. (ya pagado por `dinero.ts`). */
 export function contratar(e: Estado, objetivo: string, pago: Fuente, pagado: number): Estado {
   const c = contacto(e, objetivo);
+  if (objetivo === OBJETIVO_EL) {
+    if (!puedeIrPorEl(e)) return e;
+    return anotar({ ...e, sicario: { objetivo, plazo: ahora(e) + 720, precio: ECONOMIA.sicario, pago, pagado } }, pago === 'favor' ? SICARIO.favor : SICARIO.asignado);
+  }
   if (!c || c.muerto) return e;
   let s: Estado = { ...e, sicario: { objetivo, plazo: ahora(e) + 720, precio: ECONOMIA.sicario, pago, pagado } };
   // Sus demandas ya no sirven: lo congelas.
@@ -252,7 +260,9 @@ export function ejecutar(e: Estado): Estado {
   const id = e.sicario.objetivo;
   const c = id ? contacto(e, id) : undefined;
   let s: Estado = { ...e, sicario: { objetivo: null, plazo: null, precio: 0, pago: null, pagado: 0 } };
+  if (id === OBJETIVO_EL) return puedeIrPorEl(s) ? morirEl(s) : s;
   if (!c) return s;
+  s = morirContacto(s, c);
   s = cambiar(s, c.id, (x) => ({ ...x, muerto: true, vence: null, demanda: null, congelado: false }));
   if (c.persona) s = { ...s, muertos: [...s.muertos, c.persona], pendiente: s.pendiente === c.persona ? null : s.pendiente };
   s = matarNodo(s, c.id);
@@ -269,8 +279,13 @@ export function ejecutar(e: Estado): Estado {
   return anotar(s, SICARIO.ejecutado.replaceAll('{c}', c.nombre));
 }
 
-/** Contactos a los que se les puede mandar al sicario. */
-export const objetivosSicario = (e: Estado): Contacto[] => e.contactos.filter((c) => !c.muerto && c.tipo !== 'sicario' && c.id !== AMIGA.id && c.tipo !== 'cobrador');
+/** Contactos a los que se les puede mandar al sicario (ni los números fijos ni su mamá). */
+const FUERA_DE_LISTA: readonly Contacto['tipo'][] = ['sicario', 'cobrador', 'policia', 'psiquiatrico', 'madre'];
+export const objetivosSicario = (e: Estado): Contacto[] => e.contactos.filter((c) => !c.muerto && !FUERA_DE_LISTA.includes(c.tipo) && c.id !== AMIGA.id);
+
+/** Él también puede ser el nombre que le das a R. (si sigue vivo y no está encerrado). */
+export const OBJETIVO_EL = 'el';
+export const puedeIrPorEl = (e: Estado): boolean => e.final !== 'asesinado' && !e.encierro?.dentro;
 
 /** Cuánto te presta (lealtad × 200). */
 export const maximoPrestamo = (c: Contacto): number => (c.persona || c.tipo === 'roommate' ? Math.round(c.lealtad * ECONOMIA.prestamoMaxPorLealtad) : 0);

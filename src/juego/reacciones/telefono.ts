@@ -92,7 +92,9 @@ export function pasoTelefono(e: Estado, rng: Rng = Math.random): Estado {
   const lejos = !elAqui(s);
   const et = etapaDe(s);
   const hueco = enSuHueco(s);
-  const p = s.noche && s.noche.fase === 'sola' ? 0 : hueco ? 0.02 : lejos ? 0.003 * (1 + et) : 0;
+  // Pegado al teléfono contigo (lo llamaste o le escribiste), deja de ver la hora.
+  const ocupado = tramoActual(s)?.act === 'telefono';
+  const p = (s.noche && s.noche.fase === 'sola') || ocupado ? 0 : hueco ? 0.02 : lejos ? 0.003 * (1 + et) : 0;
   if (p && rng() < p) {
     const texto = hueco ? azar(MENSAJES_HUECO, rng) : azar(MENSAJES_EL[animoDe(s)], rng);
     s = encolar(s, 'mensaje', t, null, { texto, de: 'el', aprieta: hueco });

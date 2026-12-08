@@ -57,6 +57,19 @@ function boleto(e: Estado, c: Cobro, monto: number): Estado {
   return { ...s, boletos: [...s.boletos, b].slice(-40) };
 }
 
+/**
+ * Un cargo que entra solo a la tarjeta compartida (la multa, el día de psiquiátrico, el antojo):
+ * deja su boleto. Si la tarjeta no alcanza, lo que falta sale de tu efectivo; lo que ni así
+ * alcanza se queda sin cobrar.
+ */
+export function cargoTarjeta(e: Estado, concepto: string, monto: number, lugar: string, nombre?: string): Estado {
+  const deTarjeta = Math.min(e.tarjeta.saldo, monto);
+  const deEfectivo = Math.min(e.efectivo, monto - deTarjeta);
+  let s: Estado = { ...e, tarjeta: { ...e.tarjeta, saldo: e.tarjeta.saldo - deTarjeta }, efectivo: e.efectivo - deEfectivo };
+  if (deTarjeta > 0) s = boleto(s, { concepto, monto: deTarjeta, lugar, nombre }, deTarjeta);
+  return revisarUmbral(contar(s, 'gastado', deTarjeta + deEfectivo));
+}
+
 /** Si la tarjeta baja del umbral: aviso a él (prioridad 40) y su burbuja en ámbar. */
 function revisarUmbral(e: Estado): Estado {
   if (e.tarjeta.avisado || e.tarjeta.saldo >= e.tarjeta.umbral) return e;

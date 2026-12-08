@@ -1,0 +1,194 @@
+/* El círculo de él (medallón) y su burbuja de chat. Flotan encima del cuarto. */
+
+.medallon {
+  position: fixed;
+  z-index: 6;
+  width: 60px;
+  height: 60px;
+  border-radius: 50%;
+  border: 0;
+  padding: 0;
+  background: radial-gradient(circle at 35% 30%, #2a2236, #120e18);
+  display: grid;
+  place-items: center;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.5);
+  touch-action: none;
+  user-select: none;
+  cursor: grab;
+  transition: box-shadow 0.4s;
+}
+.medallon svg.aro {
+  position: absolute;
+  inset: 0;
+}
+.arrastrando {
+  cursor: grabbing;
+  transition: none;
+  transform: scale(1.08);
+}
+.ai { top: calc(env(safe-area-inset-top, 0px) + 8.6rem); left: 0.75rem; }
+.ad { top: calc(env(safe-area-inset-top, 0px) + 8.6rem); right: 0.75rem; }
+.bi { bottom: 6.6rem; left: 0.75rem; }
+.bd { bottom: 6.6rem; right: 0.75rem; }
+
+.late {
+  animation: late 0.9s ease-in-out infinite;
+}
+@keyframes late {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.1); }
+}
+.tiembla {
+  animation: tiembla 0.18s linear infinite;
+}
+@keyframes tiembla {
+  0%, 100% { transform: translate(0, 0); }
+  25% { transform: translate(-2px, 1px); }
+  50% { transform: translate(2px, -1px); }
+  75% { transform: translate(-1px, -1px); }
+}
+.golpe {
+  animation: golpe 0.5s ease;
+}
+@keyframes golpe {
+  0% { transform: scale(1); }
+  35% { transform: scale(1.2); }
+  100% { transform: scale(1); }
+}
+
+.etiqueta {
+  position: absolute;
+  top: 66px;
+  white-space: nowrap;
+  background: rgba(18, 14, 24, 0.94);
+  color: #fff;
+  border-radius: 10px;
+  padding: 5px 10px;
+  font-size: 0.78rem;
+  font-family: var(--util, system-ui);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.4);
+  pointer-events: none;
+}
+.etiqueta small {
+  display: block;
+  opacity: 0.75;
+  font-size: 0.7rem;
+  white-space: normal;
+  max-width: 200px;
+}
+.ad .etiqueta,
+.bd .etiqueta {
+  right: 0;
+}
+.bi .etiqueta,
+.bd .etiqueta {
+  top: auto;
+  bottom: 66px;
+}
+
+/* El punto (el medallón reducido) */
+.punto {
+  position: fixed;
+  z-index: 6;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  border: 2px solid rgba(255, 255, 255, 0.6);
+  padding: 0;
+  cursor: pointer;
+  box-shadow: 0 0 10px currentColor;
+}
+
+/* El borde de la pantalla, del color del círculo */
+.borde {
+  position: fixed;
+  inset: 0;
+  z-index: 5;
+  pointer-events: none;
+  transition: box-shadow 0.8s;
+}
+
+/* La burbuja de él (estilo chat) */
+.burbuja {
+  position: fixed;
+  z-index: 7;
+  left: 0.6rem;
+  top: 42%;
+  width: 62px;
+  height: 62px;
+  border: 0;
+  padding: 0;
+  background: none;
+  cursor: pointer;
+}
+.cara {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  padding: 3px;
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.5);
+  display: grid;
+  place-items: center;
+}
+.sacude {
+  animation: sacude 1.6s ease-in-out infinite;
+}
+.sacudeMas {
+  animation: sacude 0.8s ease-in-out infinite;
+}
+@keyframes sacude {
+  0%, 70%, 100% { transform: rotate(0); }
+  75% { transform: rotate(-9deg); }
+  80% { transform: rotate(8deg); }
+  85% { transform: rotate(-6deg); }
+  90% { transform: rotate(4deg); }
+}
+.insignia {
+  position: absolute;
+  right: -6px;
+  bottom: -6px;
+  width: 30px;
+  height: 30px;
+}
+.insignia svg.aura {
+  position: absolute;
+  inset: 0;
+}
+.insigniaFondo {
+  position: absolute;
+  inset: 4px;
+  border-radius: 50%;
+  background: #1b1526;
+  display: grid;
+  place-items: center;
+}
+.cuenta {
+  position: absolute;
+  left: 50%;
+  top: 66px;
+  transform: translateX(-50%);
+  font-family: var(--util, system-ui);
+  font-size: 0.68rem;
+  font-weight: 700;
+  color: #fff;
+  background: rgba(18, 14, 24, 0.85);
+  border-radius: 8px;
+  padding: 1px 6px;
+  font-variant-numeric: tabular-nums;
+}
+.globito {
+  position: absolute;
+  top: -4px;
+  right: -4px;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 5px;
+  border-radius: 10px;
+  background: #ff3b30;
+  color: #fff;
+  font-size: 0.7rem;
+  font-weight: 700;
+  display: grid;
+  place-items: center;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.4);
+}

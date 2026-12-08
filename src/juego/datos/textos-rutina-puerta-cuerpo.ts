@@ -35,6 +35,7 @@ export const ICONO_ACTIVIDAD: Record<Actividad, string> = {
   encerrado: '⛓️',
   hospital: '🏥',
   sillon: '🛋️',
+  madre: '👵',
 };
 
 /** El nombre corto de la actividad (solo al tocar el medallón). */
@@ -61,6 +62,7 @@ export const NOMBRE_ACTIVIDAD: Record<Actividad, string> = {
   encerrado: 'Encerrado',
   hospital: 'En el hospital',
   sillon: 'En el sillón',
+  madre: 'Con su mamá',
 };
 
 export interface TextoDistraccion {
@@ -136,6 +138,8 @@ export const HUECO = {
   justo: 'Te acomodas el pelo justo cuando {n} termina. Ni se enteró del rato que le robaste.',
   pasaste: 'Se te fue el tiempo. {n} terminó lo suyo y tú todavía no regresas.',
   volvio: '{n} volvió antes de lo previsto. Entra sin avisar y te encuentra con la excusa a medio armar.',
+  /** lo que te escribe un rato después de que lo dejaste en visto a propósito */
+  sinContestar: '¿Y ahora por qué ya no me contestas?',
 } as const;
 
 /** Las excusas a medio armar cuando vuelve antes. */

@@ -152,13 +152,16 @@ export const SICARIO = {
   favor: 'R. acepta un favor en lugar de dinero. Ahora te tiene en su lista.',
   ausencia: '¿Has sabido algo de {p}? No contesta desde ayer.',
   sinPrueba: '{n} se queda con lo que le contaron, pero ya nadie lo puede confirmar.',
+  /** el renglón de él en la lista de objetivos */
+  aEl: 'A {n}',
+  aElDetalle: 'Su chat se queda donde está. Apagado.',
 } as const;
 
 /* ---------- el caso (tablero de él) ---------- */
 
-export const ICONO_EVIDENCIA = { boleto: '🧾', rastro: '🧺', foto: '🖼️', testimonio: '🗣️', hora: '⏰', cruce: '👁️', falsa: '📅' } as const;
-export const NOMBRE_EVIDENCIA = { boleto: 'Boleto', rastro: 'Rastro', foto: 'Foto', testimonio: 'Testimonio', hora: 'Hora contradicha', cruce: 'Cruce', falsa: 'Coartada' } as const;
-export const PESO_EVIDENCIA = { boleto: 12, rastro: 10, foto: 20, testimonio: 25, hora: 15, cruce: 30, falsa: -12 } as const;
+export const ICONO_EVIDENCIA = { boleto: '🧾', rastro: '🧺', foto: '🖼️', testimonio: '🗣️', hora: '⏰', cruce: '👁️', falsa: '📅', prenda: '👙' } as const;
+export const NOMBRE_EVIDENCIA = { boleto: 'Boleto', rastro: 'Rastro', foto: 'Foto', testimonio: 'Testimonio', hora: 'Hora contradicha', cruce: 'Cruce', falsa: 'Coartada', prenda: 'Prenda' } as const;
+export const PESO_EVIDENCIA = { boleto: 12, rastro: 10, foto: 20, testimonio: 25, hora: 15, cruce: 30, falsa: -12, prenda: 15 } as const;
 
 export const UMBRALES_CASO: readonly { desde: number; nombre: string; texto: string }[] = [
   { desde: 25, nombre: 'Sospecha', texto: '{n} empieza a juntar cosas.' },

@@ -135,7 +135,7 @@ function hallazgo(e: Estado, p: Prenda): Estado {
   const sitio = p.sitio;
   let s = cambiar(e, p.id, (x) => ({ ...x, sitio: 'guardadaPorEl', lugar: null }));
   s = acumular(s, { sospecha: 10 });
-  s = registrar(s, { tipo: 'rastro', lugar: p.lugar ?? e.lugar, hora: t, texto: f(e, LENCERIA.ficha, p, sitio), peso: PESO_HALLAZGO });
+  s = registrar(s, { tipo: 'prenda', lugar: p.lugar ?? e.lugar, hora: t, texto: f(e, LENCERIA.ficha, p, sitio), peso: PESO_HALLAZGO });
   s = contar({ ...s, senal: { ...s.senal, golpe: s.senal.golpe + 1 }, sabe: [...s.sabe, f(e, LENCERIA.ficha, p, sitio)].slice(-12) }, 'vistos');
   return anotar(s, f(e, sitio === 'buro' ? LENCERIA.hallazgoBuro : LENCERIA.hallazgo, p, sitio));
 }

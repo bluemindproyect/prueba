@@ -57,7 +57,10 @@ import type { Final, MamadaResultado, Plan, Reaccion, Resultado } from './reacci
 import { useGuardado } from './guardado/guardado-partida';
 // El motor de los sistemas se engancha al importar este archivo.
 import { elegirOpcion } from './reacciones/motor-tick';
-import { BotonTelefono, Medallon, PanelPuerta, PanelSituacion, Telefono } from './ui/sistemas-hud';
+import { PanelPuerta, PanelSituacion } from './ui/sistemas-hud';
+import { BurbujaEl, Medallon } from './ui/medallon';
+import { BotonLlamarYa, BotonTelefono, Telefono } from './ui/telefono/telefono';
+import type { AppId } from './datos/textos-telefono-iphone';
 import { echarSeguro, puedeSeguro, quitarSeguro } from './reacciones/puerta';
 import { corregir, marcarEncuentro, situacionBano, situacionVestir, tieneEspejo } from './reacciones/cuerpo';
 import { conjuntoDe, enArmario, lavar, marcarResiduo, puesta, quitarLenceria, recogerTodo, sinBano, situacionLenceria, tiradasAqui } from './reacciones/lenceria';
@@ -209,8 +212,15 @@ export default function Paseo() {
   /** mientras dura el abrazo no se puede hacer otra cosa */
   const [abrazando, setAbrazando] = useState(false);
   const [puedeFs, setPuedeFs] = useState(false);
-  /** el teléfono abierto */
+  /** el teléfono abierto (y con qué app, si se abre directo en una) */
   const [tel, setTel] = useState(false);
+  const [telApp, setTelApp] = useState<AppId | undefined>(undefined);
+  const [telSub, setTelSub] = useState<string | undefined>(undefined);
+  const abrirTel = (app?: AppId, sub?: string) => {
+    setTelApp(app);
+    setTelSub(sub);
+    setTel(true);
+  };
   const [fs, setFs] = useState(false);
 
   /** Aplica una jugada sobre el estado más reciente y devuelve cómo quedó. */
@@ -758,7 +768,7 @@ export default function Paseo() {
         <span className={styles.topChip} aria-label="Tu satisfacción">
           💗 <b>{Math.round(e.sat)}</b>
         </span>
-        <BotonTelefono e={e} onAbrir={() => setTel(true)} />
+        <BotonTelefono e={e} onAbrir={() => abrirTel()} />
         {puedeFs && (
           <button type="button" className={styles.menuBtn} onClick={pantallaCompleta} aria-label={fs ? 'Salir de pantalla completa' : 'Pantalla completa'}>
             {fs ? '🡼' : '⛶'}
@@ -798,7 +808,9 @@ export default function Paseo() {
       />
 
       {/* Dónde está él (el medallón) */}
-      {!enCurso && <Medallon e={e} />}
+      {!enCurso && <Medallon e={e} hacer={hacer} />}
+      {/* Su burbuja de chat: su cara del color de su ánimo; tocarla abre su chat */}
+      {!enCurso && !tel && <BurbujaEl e={e} onAbrir={() => abrirTel('mensajes', 'el')} />}
 
       {/* Mientras alguien habla, este texto se esconde: el globo es lo que importa. */}
       {!burbuja && (
@@ -895,8 +907,10 @@ export default function Paseo() {
       <PanelPuerta e={e} hacer={hacer} enActo={!!enCurso} />
 
       {/* El teléfono (en el momento, el botón flota encima) */}
-      {enCurso && !tel && <BotonTelefono e={e} onAbrir={() => setTel(true)} flotante />}
-      {tel && <Telefono e={e} hacer={hacer} onCerrar={() => setTel(false)} alto={!!enCurso} />}
+      {enCurso && !tel && <BotonTelefono e={e} onAbrir={() => abrirTel()} flotante />}
+      {/* Cuando él ya no está bien: el botón rojo para llamar, siempre a la vista */}
+      {!enCurso && !tel && <BotonLlamarYa e={e} onAbrir={() => abrirTel('llamar')} />}
+      {tel && <Telefono e={e} hacer={hacer} onCerrar={() => setTel(false)} alto={!!enCurso} appInicial={telApp} subInicial={telSub} />}
 
       {/* Menú */}
       {menu && (

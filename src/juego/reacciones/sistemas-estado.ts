@@ -30,6 +30,8 @@ export interface Mensaje {
   leido: boolean;
   /** escrito a alguien que ya no está: una palomita y nunca «visto» */
   alVacio?: boolean;
+  /** una queja de él cuando está loco: puede ser cierta o invento (se ven igual) */
+  queja?: { cierta: boolean; contestada: boolean };
 }
 
 export type TipoFoto = 'frontal' | 'conOtro' | 'sabana' | 'techo' | 'pared' | 'pulsera' | 'casa' | 'demanda';
@@ -196,7 +198,7 @@ export interface FlechaViva {
   hasta: number;
 }
 
-export type TipoEvidencia = 'boleto' | 'rastro' | 'foto' | 'testimonio' | 'hora' | 'cruce' | 'falsa';
+export type TipoEvidencia = 'boleto' | 'rastro' | 'foto' | 'testimonio' | 'hora' | 'cruce' | 'falsa' | 'prenda';
 export interface Evidencia {
   id: string;
   tipo: TipoEvidencia;
@@ -384,6 +386,8 @@ export interface Senal {
   sudor: number;
   /** cambio de color del medallón/burbuja para el sonido */
   golpe: number;
+  /** él suelta una queja en voz alta (globo encima de él; el texto va en `quejaTexto`) */
+  queja: number;
 }
 
 export interface Prefs {
@@ -417,15 +421,27 @@ export interface CobroPendiente {
 /** Cómo terminó el ciclo con él (los finales de Daniel). */
 export type FinalEl = 'cortado' | 'asesinado' | 'loco' | 'coma' | 'depresion';
 
+export type Dosis = 'ninguna' | 'alterar' | 'sedar';
 export interface Encierro {
   tipo: 'carcel' | 'psiquiatrico';
   /** cuándo llegan por él (policía 20 min, ambulancia 40 min) */
   llega: number;
   desde: number;
   hasta: number;
-  dosis: number;
+  /** cuánto dura en minutos (se cuenta desde que se lo llevan) */
+  dura: number;
+  dosis: Dosis;
+  /** veces que le subiste la dosis */
+  subidas: number;
   visitas: number;
+  /** id del delito o del motivo */
   motivo: string;
+  /** el cargo no cuadra con lo que él hace: lo sueltan antes (−30 %) */
+  incoherente: boolean;
+  /** su familia firmó (más de 30 días) */
+  firma: boolean;
+  /** cuándo se vuelve a quejar (con dosis alta) */
+  proximaQueja: number;
   /** ya se lo llevaron */
   dentro: boolean;
   /** le prometiste sacarlo pronto */
@@ -469,6 +485,28 @@ export interface HiloMuerto {
   /** la última vez que se habló (minuto absoluto) */
   fechaUltima: number;
   resumen: ResumenDanio | null;
+  /** lo mandaste matar tú: se queda como trofeo */
+  trofeo?: boolean;
+  /** ya le había contado a él lo que vio */
+  habiaHablado?: boolean;
+  /** ya lo releíste y sacaste una hora (una vez por hilo) */
+  releido?: boolean;
+  piel?: string;
+  pelo?: string;
+}
+
+/** El velorio de alguien que mandaste matar: dura cuatro horas. */
+export interface Luto {
+  id: string;
+  nombre: string;
+  /** cuándo abre el velorio */
+  cuando: number;
+  /** cuándo cierra */
+  hasta: number;
+  fue: boolean;
+  /** mandaste un mensaje en lugar de ir */
+  mensaje: boolean;
+  cerrado: boolean;
 }
 
 /** Dónde está una prenda de lencería. */
@@ -498,7 +536,7 @@ export interface Sistemas {
   /** clave del tramo de él que corría en el minuto anterior */
   tramoClave: string;
   /** estás usando su hueco (con alguien o en el acto mientras él está ocupado) */
-  hueco: { desde: number; clave: string } | null;
+  hueco: { desde: number; clave: string; pasado?: boolean } | null;
   enActo: boolean;
   confianza: number;
   intriga: number;
@@ -576,7 +614,7 @@ export interface Sistemas {
   /** cuánto se mete su familia */
   familia: number;
   madreLlave: boolean;
-  luto: { hasta: number; fue: boolean; cuando: number } | null;
+  luto: Luto | null;
   /** en coma o en depresión: con quién tienes una relación nueva sin cerrar el ciclo */
   relacionNueva: string | null;
   /** cuándo toca la siguiente acusación (si está loco) */
@@ -590,6 +628,22 @@ export interface Sistemas {
   prendas: Prenda[];
   /** tuviste un encuentro hoy y no te has bañado: lo que dejó el otro sigue ahí */
   residuoOtro: { con: string; dia: number } | null;
+  /** el chat con cada contacto (por id de contacto); el de él es `chat` */
+  chats: Record<string, Mensaje[]>;
+  /** cada vez que lo calmas en la visita mientras te ríes por dentro */
+  crueldad: number;
+  /** ya salió la línea de lástima (a las cinco de crueldad) */
+  pobrecito: boolean;
+  /** su angustia en el encierro (0 a 100) */
+  angustia: number;
+  /** la última queja en voz alta (para el globo) */
+  quejaTexto: string;
+  /** hasta cuándo se le bajó la rabia por darle la razón */
+  calmaHasta: number;
+  /** cuánto te quiere su mamá (0 a 100) */
+  carinoMadre: number;
+  /** el último color de su burbuja (para sacudirla y acortar su aura cuando se pone celoso) */
+  animoPrevio: Animo;
 }
 
 export const PRIORIDAD: Record<TipoEvento, number> = {
@@ -660,7 +714,7 @@ export function sistemasFrescos(): Sistemas {
     bonoExcitacion: 0,
     n: 0,
     persistir: 0,
-    senal: { entra: 0, entraCon: 'el', impulso: 0, sudor: 0, golpe: 0 },
+    senal: { entra: 0, entraCon: 'el', impulso: 0, sudor: 0, golpe: 0, queja: 0 },
     prefs: { esquina: 'ad', punto: false, sonido: true },
     errores: [],
     coartadas: {},
@@ -686,6 +740,14 @@ export function sistemasFrescos(): Sistemas {
     inicioCiclo: 1,
     prendas: CONJUNTOS.map((c) => ({ id: `l-${c.id}`, conjunto: c.id, lenceria: true, mancha: 0, sitio: 'armario', lugar: null, humeda: false, seca: false, dejadaEn: 0, atraveso: false })),
     residuoOtro: null,
+    chats: {},
+    crueldad: 0,
+    pobrecito: false,
+    angustia: 0,
+    quejaTexto: '',
+    calmaHasta: 0,
+    carinoMadre: 60,
+    animoPrevio: 'azul',
   };
 }
 

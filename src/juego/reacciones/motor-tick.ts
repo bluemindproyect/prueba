@@ -15,6 +15,9 @@ import { accionBano, entraAlBano, pasoRastros, vestir } from './cuerpo';
 import type { AccionBano, ModoVestir } from './cuerpo';
 import { pasoPlanes, resolverCruce, responderAmante, situacionCruce } from './planes';
 import { dejarPrenda, pasoLenceria, ponerLenceria, reponerLenceria } from './lenceria';
+import { pasoHueco } from './distracciones';
+import { elegirVisita, pasoEncierro, situacionVisita } from './encierro';
+import { pasoFinales } from './finales';
 import { acumular, ahora, ajustar, anotar, aplicarAcumulados, cerrarSituacion, ponerSituacion } from './sistemas-estado';
 import type { Evento, Fuente, Rng } from './sistemas-estado';
 import type { DOS_OPCIONES, AMANTE_OPCIONES } from '../datos/textos-salidas';
@@ -31,7 +34,7 @@ import type { SACARLO } from '../datos/textos-rutina-puerta-cuerpo';
  *   4. el teléfono: batería, carga, lo que te escribe, si lo revisa
  *   5. el cuerpo y la lencería: olor, sudor, manchas; lo que él encuentra
  *   6. contactos y rumores: lealtad que se acaba, chismes que viajan
- *   7. dinero, deudas, coartadas y planes
+ *   7. dinero, deudas, coartadas y planes; sus huecos, el encierro y los finales
  *   8. la cola: lo que venció, uno por cuarto, el de más prioridad
  *   9. el tablero y lo acumulado del minuto
  *  10. las invariantes: si algo quedó imposible, se deshace el minuto (el reloj sí avanza)
@@ -96,6 +99,14 @@ export function resolverEvento(s: Estado, ev: Evento, rng: Rng = Math.random): E
   }
 }
 
+/** Acabas de llegar a un lugar: en el psiquiátrico se abre la visita. */
+function llegasteA(s: Estado): Estado {
+  if (s.ultimoLugar === s.lugar) return s;
+  const x: Estado = { ...s, ultimoLugar: s.lugar };
+  if (s.lugar === 'psiquiatrico' || s.lugar === 'carcel') return situacionVisita(x);
+  return x;
+}
+
 /** Paso 10: lo que nunca puede pasar. Devuelve la lista de lo roto. */
 function invariantes(s: Estado): string[] {
   const rotas: string[] = [];
@@ -123,6 +134,10 @@ export function minutoDeSistemas(antes: Estado, despues: Estado, rng: Rng = Math
     s = pasoDeudas(s);
     s = pasoCoartadas(s);
     s = pasoPlanes(s, rng);
+    s = pasoHueco(s);
+    s = pasoEncierro(s, rng);
+    s = pasoFinales(s, rng);
+    s = llegasteA(s);
     s = resolverCola(s, ahora(s), (x, ev) => resolverEvento(x, ev, rng));
     s = pasoTablero(s, rng);
     s = aplicarAcumulados(s);
@@ -200,6 +215,10 @@ export function elegirOpcion(e: Estado, opcion: string, rng: Rng = Math.random):
       return vestir(s, opcion as ModoVestir, rng);
     case 'bano':
       return opcion === 'nada' ? s : accionBano(s, opcion as AccionBano);
+    case 'visita':
+      return elegirVisita(s, opcion, rng);
+    case 'aviso':
+      return s;
     default:
       return acumular(s, {});
   }
