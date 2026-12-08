@@ -33,8 +33,6 @@ export const HORAS_MAX = 8760;
 /** Se puede acusar: él está loco o deprimido, sigue vivo y no está encerrado ya. */
 export const puedeAcusar = (e: Estado): boolean => (e.final === 'loco' || e.final === 'depresion') && !elFuera(e) && !e.encierro;
 
-/** Los dos números salen en contactos desde que se puede usarlos (y se quedan). */
-export const fijosVisibles = (e: Estado): boolean => e.final === 'loco' || e.final === 'depresion' || e.cuenta.encierros > 0 || !!e.encierro;
 /** Con él loco van clavados arriba y laten. */
 export const fijosArriba = (e: Estado): boolean => e.final === 'loco';
 

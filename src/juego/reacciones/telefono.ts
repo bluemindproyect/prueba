@@ -1,5 +1,7 @@
 import { DESPRECIOS_OTRO, GALERIA, MENSAJES_EL, PREDEFINIDOS, RESPUESTAS } from '../datos/textos-telefono-contactos-caso';
 import { MENSAJES_HUECO } from '../datos/textos-rutina-puerta-cuerpo';
+import { EL_CALIENTE, EL_FRIO } from '../datos/textos-mensajes-hud';
+import type { TonoEl } from '../datos/textos-mensajes-hud';
 import type { Estado } from './reacciones-del-mundo';
 import { elAqui, etapaDe, fmt, tramoActual, tramoEl } from './reacciones-del-mundo';
 import { encolar } from './cola-de-eventos';
@@ -133,6 +135,39 @@ export function mandarMensaje(e: Estado, id: string): Estado {
   if (m.tono === 'carino') s = ajustar(s, { confianza: 2, tierno: 3, sospecha: -1 });
   if (m.tono === 'mentira') s = contar(ajustar(s, { sospecha: 1, intriga: 1 }), 'mentiras');
   if (m.tono === 'carino' && Math.random() < 0.5) s = encolar(s, 'mensaje', ahora(s) + 1, null, { texto: azar(RESPUESTAS.amor), de: 'el' });
+  return s;
+}
+
+/**
+ * Le mandas un texto con un tono (desde las categorías del chat).
+ * Cariño lo calma; una excusa es una mentira más; calentarlo lo hace volver antes; cortarlo lo inquieta.
+ */
+export function mandarTexto(e: Estado, texto: string, tono: TonoEl, rng: Rng = Math.random): Estado {
+  if (!chatAbierto(e)) return anotar(e, RESPUESTAS.bateria);
+  let s = meter(e, { de: 'yo', texto, en: ahora(e), leido: true });
+  s = { ...s, bateria: clamp(s.bateria - 1), chat: s.chat.map((x) => ({ ...x, leido: true })) };
+  const t = ahora(s);
+  switch (tono) {
+    case 'carino':
+      s = ajustar(s, { confianza: 2, tierno: 3, sospecha: -1 });
+      if (rng() < 0.5) s = encolar(s, 'mensaje', t + 1, null, { texto: azar(RESPUESTAS.amor, rng), de: 'el' });
+      break;
+    case 'mentira':
+      s = contar(ajustar(s, { sospecha: 1, intriga: 1 }), 'mentiras');
+      break;
+    case 'caliente': {
+      s = ajustar(s, { confianza: 1, tierno: 2 });
+      // Se le antoja y regresa antes.
+      const tr = tramoActual(s);
+      if (tr && !tr.desvio && !elAqui(s)) s = { ...s, rutinaMods: { ...s.rutinaMods, alargues: { ...s.rutinaMods.alargues, [tr.clave]: (s.rutinaMods.alargues[tr.clave] ?? 0) - 10 } } };
+      s = encolar(s, 'mensaje', t + 1, null, { texto: azar(EL_CALIENTE, rng), de: 'el' });
+      break;
+    }
+    case 'frio':
+      s = ajustar(s, { sospecha: 2, intriga: 2 });
+      if (rng() < 0.6) s = encolar(s, 'mensaje', t + 2, null, { texto: azar(EL_FRIO, rng), de: 'el' });
+      break;
+  }
   return s;
 }
 

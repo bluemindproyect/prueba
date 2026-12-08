@@ -74,7 +74,6 @@ export const MENSAJES_UI = {
 export const LLAMAR_UI = {
   teclado: 'Teclado',
   fijos: 'Favoritos',
-  sinFijos: 'Aquí aparecen los números que guardes.',
   llamar: 'Llamar',
   borrar: 'Borrar',
   enLlamada: 'En llamada',

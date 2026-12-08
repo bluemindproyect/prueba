@@ -6,7 +6,7 @@ import type { Numero } from '../../datos/textos-encierro-locura-y-luto';
 import { LLAMAR_UI, TECLAS } from '../../datos/textos-telefono-iphone';
 import type { Estado } from '../../reacciones/reacciones-del-mundo';
 import { animoDe } from '../../reacciones/telefono';
-import { acusar, catalogo, cargoPorId, enPalabras, fijosArriba, fijosVisibles, firmar, maxHoras, minHoras, PASO_HORAS, puedeAcusar } from '../../reacciones/encierro';
+import { acusar, catalogo, cargoPorId, enPalabras, fijosArriba, firmar, maxHoras, minHoras, PASO_HORAS, puedeAcusar } from '../../reacciones/encierro';
 import { cn } from '@/lib/cn';
 import { Cara, CaraEl, gestoContacto } from './comun';
 import type { Hacer, PropsApp } from './comun';
@@ -23,7 +23,7 @@ export const LOOK_FIJO: Record<Numero, { glifo: TipoGlifo; de: string; a: string
 const NUMERO_DE: Record<string, Numero> = Object.fromEntries((Object.keys(NUMEROS) as Numero[]).map((n) => [NUMEROS[n], n]));
 
 export function AppLlamar({ e, hacer, sub, setSub }: PropsApp) {
-  const [pestana, setPestana] = useState<'fijos' | 'teclado'>(fijosVisibles(e) ? 'fijos' : 'teclado');
+  const [pestana, setPestana] = useState<'fijos' | 'teclado'>('fijos');
   const [marcado, setMarcado] = useState('');
   const [aviso, setAviso] = useState<string | null>(null);
   if (sub === 'policia' || sub === 'psiquiatrico') return <Llamada n={sub} e={e} hacer={hacer} onColgar={() => setSub(null)} />;
@@ -52,22 +52,19 @@ export function AppLlamar({ e, hacer, sub, setSub }: PropsApp) {
       </div>
       {pestana === 'fijos' ? (
         <div className={styles.cuerpo}>
-          {!fijosVisibles(e) && <p className={styles.vacio}>{LLAMAR_UI.sinFijos}</p>}
-          {fijosVisibles(e) && (
-            <div className={styles.grupo}>
-              {(Object.keys(NUMEROS) as Numero[]).map((n) => (
-                <button key={n} type="button" className={styles.fila} onClick={() => setSub(n)}>
-                  <Insignia glifo={LOOK_FIJO[n].glifo} de={LOOK_FIJO[n].de} a={LOOK_FIJO[n].a} size={40} redondo />
-                  <span className={styles.filaTexto}>
-                    <b>{FIJOS[n].nombre}</b>
-                    <span>{NUMEROS[n]}</span>
-                  </span>
-                  {fijosArriba(e) && puedeAcusar(e) && <span className={styles.puntoRojo} />}
-                  <Glifo id="auricular" size={20} color="#34c759" />
-                </button>
-              ))}
-            </div>
-          )}
+          <div className={styles.grupo}>
+            {(Object.keys(NUMEROS) as Numero[]).map((n) => (
+              <button key={n} type="button" className={styles.fila} onClick={() => setSub(n)}>
+                <Insignia glifo={LOOK_FIJO[n].glifo} de={LOOK_FIJO[n].de} a={LOOK_FIJO[n].a} size={40} redondo />
+                <span className={styles.filaTexto}>
+                  <b>{FIJOS[n].nombre}</b>
+                  <span>{NUMEROS[n]}</span>
+                </span>
+                {fijosArriba(e) && puedeAcusar(e) && <span className={styles.puntoRojo} />}
+                <Glifo id="auricular" size={20} color="#34c759" />
+              </button>
+            ))}
+          </div>
         </div>
       ) : (
         <div className={styles.cuerpo}>

@@ -10,7 +10,7 @@ import type { Estado } from '../../reacciones/reacciones-del-mundo';
 import type { Contacto } from '../../reacciones/sistemas-estado';
 import { ahora } from '../../reacciones/sistemas-estado';
 import { animoDe } from '../../reacciones/telefono';
-import { archivar, asegurarSicario, cancelarSicario, cobrarleFavor, cumplirDemanda, fraseDemanda, maximoPrestamo, mentirContacto, OBJETIVO_EL, objetivosSicario, PRECIO_SICARIO, puedeIrPorEl } from '../../reacciones/contactos';
+import { archivar, cancelarSicario, cobrarleFavor, cumplirDemanda, fraseDemanda, maximoPrestamo, mentirContacto, OBJETIVO_EL, objetivosSicario, PRECIO_SICARIO, puedeIrPorEl } from '../../reacciones/contactos';
 import { bloqueado, cuenta, disponibles, enRecarga, usar } from '../../reacciones/coartadas';
 import { pedirPrestado } from '../../reacciones/deudas';
 import { pedirPago } from '../../reacciones/dinero';
@@ -110,14 +110,6 @@ export function AppContactos(props: PropsApp) {
             <p className={styles.seccion}>{CONTACTOS_TEL.idos}</p>
             <div className={styles.grupo}>{idos.map(fila)}</div>
           </>
-        )}
-        {!e.contactos.some((c) => c.tipo === 'sicario') && e.quiebre >= 40 && (
-          <div className={styles.botones}>
-            <button type="button" className={styles.boton} onClick={() => props.hacer(asegurarSicario)}>
-              {SICARIO.nombre}
-              <small>{SICARIO.bio}</small>
-            </button>
-          </div>
         )}
       </div>
     </>

@@ -6,7 +6,6 @@ import type { Estado } from './reacciones-del-mundo';
 import { elAqui, elFuera, hora, lugarPorId, personas, presentes, tramoActual } from './reacciones-del-mundo';
 import { encolar } from './cola-de-eventos';
 import { chatDe, escribirA, escribirDe, recortado } from './chats';
-import { fijosVisibles } from './encierro';
 import { sembrarRumor } from './rumores';
 import { certeza, registrar } from './tablero';
 import { acumular, ahora, ajustar, anotar, azar, clamp, nuevoId, ponerSituacion, puertaFresca } from './sistemas-estado';
@@ -54,11 +53,10 @@ const contactoBase = (id: string, nombre: string, tipo: Contacto['tipo'], bio: s
 function asegurarFijos(e: Estado): Estado {
   let s = e;
   if (!elFuera(s) && !s.contactos.some((c) => c.id === MADRE.id)) s = { ...s, contactos: [...s.contactos, contactoBase(MADRE.id, MADRE.nombre, 'madre', MADRE.bio.replaceAll('{n}', s.nombre), MADRE.piel, MADRE.pelo)] };
-  if (fijosVisibles(s)) {
-    for (const n of ['policia', 'psiquiatrico'] as Numero[]) {
-      if (s.contactos.some((c) => c.id === n)) continue;
-      s = { ...s, contactos: [...s.contactos, contactoBase(n, FIJOS[n].nombre, n, FIJOS[n].bio, '#c9d1dc', '#1d2433')] };
-    }
+  // La policía y el psiquiátrico están desde el inicio; solo contestan en serio cuando él ya no está bien.
+  for (const n of ['policia', 'psiquiatrico'] as Numero[]) {
+    if (s.contactos.some((c) => c.id === n)) continue;
+    s = { ...s, contactos: [...s.contactos, contactoBase(n, FIJOS[n].nombre, n, FIJOS[n].bio, '#c9d1dc', '#1d2433')] };
   }
   return s;
 }
@@ -257,8 +255,8 @@ function pasoMadre(e: Estado, rng: Rng): Estado {
 
 /** Paso de los finales: llegar a loco o deprimido, sus quejas, el velorio, su mamá. */
 export function pasoFinales(e: Estado, rng: Rng = Math.random): Estado {
-  // Su mamá entra a tu lista desde el primer minuto (y los números fijos cuando hacen falta).
-  let s = e.reloj % 30 === 0 || !e.contactos.some((c) => c.id === MADRE.id) ? asegurarFijos(e) : e;
+  // Su mamá, la policía y el psiquiátrico entran a tu lista desde el primer minuto.
+  let s = e.reloj % 30 === 0 || !e.contactos.some((c) => c.id === 'policia') ? asegurarFijos(e) : e;
   s = llegarAFinal(s);
   const t = ahora(s);
   if (s.final === 'loco' && !s.encierro?.dentro && t >= s.proximaAcusacion) {

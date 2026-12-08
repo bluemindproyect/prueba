@@ -99,8 +99,10 @@ export function verActo(e: Estado, v: { quien: string | null; nombre?: string; a
 
 /** Paso 7 (contactos): la paciencia de cada testigo y el plazo del sicario. */
 export function pasoContactos(e: Estado): Estado {
-  // Desde el primer minuto: tu amiga ya está en la lista; los demás, en cuanto los conoces.
+  // Desde el primer minuto: tu amiga y R. ya están en la lista; los demás, en cuanto los conoces.
   let s = e.reloj % 10 === 0 || !contacto(e, AMIGA.id) ? asegurarConocidos(e) : e;
+  // R. está desde el inicio: un número que te pasó alguien.
+  if (!contacto(s, SICARIO.id)) s = asegurarSicario(s);
   const t = ahora(s);
   for (const c of s.contactos) {
     if (!c.vio || c.vence === null || c.candado || c.muerto) continue;
