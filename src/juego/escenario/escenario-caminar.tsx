@@ -104,11 +104,11 @@ function CamisaDeFuerza({ x }: { x: number }) {
   const y = PISO;
   return (
     <g>
-      <path d={`M${x - 25} ${y - 139} Q${x} ${y - 145} ${x + 25} ${y - 139} L${x + 27} ${y - 90} Q${x} ${y - 86} ${x - 27} ${y - 90} Z`} fill="#efeee6" stroke="#c9c5b2" strokeWidth="1.5" />
-      <path d={`M${x - 26} ${y - 126} Q${x} ${y - 114} ${x + 26} ${y - 126} L${x + 26} ${y - 117} Q${x} ${y - 105} ${x - 26} ${y - 117} Z`} fill="#e2e0d3" stroke="#c9c5b2" strokeWidth="1" />
-      <rect x={x - 27} y={y - 101} width="54" height="4" rx="1.5" fill="#8a8574" />
+      <path d={`M${x - 17} ${y - 139} Q${x} ${y - 144} ${x + 17} ${y - 139} L${x + 19} ${y - 90} Q${x} ${y - 87} ${x - 19} ${y - 90} Z`} fill="#efeee6" stroke="#c9c5b2" strokeWidth="1.5" />
+      <path d={`M${x - 18} ${y - 126} Q${x} ${y - 117} ${x + 18} ${y - 126} L${x + 18} ${y - 118} Q${x} ${y - 109} ${x - 18} ${y - 118} Z`} fill="#e2e0d3" stroke="#c9c5b2" strokeWidth="1" />
+      <rect x={x - 19} y={y - 101} width="38" height="4" rx="1.5" fill="#8a8574" />
       <rect x={x - 2} y={y - 142} width="4" height="52" fill="#c9c5b2" />
-      <circle cx={x + 22} cy={y - 99} r="2" fill="#bdb8a4" />
+      <circle cx={x + 15} cy={y - 99} r="2" fill="#bdb8a4" />
     </g>
   );
 }
