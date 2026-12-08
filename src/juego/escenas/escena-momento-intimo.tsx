@@ -22,7 +22,9 @@ import type { Final, Plan } from '../reacciones/reacciones-momento-a-solas';
 import { climaxDe, lineaDe, ropaDe } from '../datos/frases-del-momento';
 import type { Tramo } from '../datos/frases-del-momento';
 // Los cuerpos son 3D: se proyectan con una cámara y caen solos en el mismo marco (x = 120, piso = 438).
-import { ELLA_3D, hombre3D, poseDeElla, poseDeEl, ropaDeElla, dibujarCuerpo3D } from '../cuerpo3d/cuerpo-3d';
+import { ELLA_3D, articulaciones3D, hombre3D, poseDeElla, poseDeEl, ropaDeElla, dibujarCuerpo3D } from '../cuerpo3d/cuerpo-3d';
+import { manchasSvg } from '../cuerpo3d/manchas';
+import type { DondeManchas } from '../cuerpo3d/manchas';
 import { ACTOS, variable } from '../ajustes/ajustes';
 import { cn } from '@/lib/cn';
 import styles from '../juego-principal.module.css';
@@ -93,6 +95,8 @@ const ACABA_TRAS = variable('momento', 'ACABA_TRAS', 0);
 const GIRO = variable('momento', 'GIRO', 62);
 /** Picado leve: se ve el piso y el cuerpo no queda plano. */
 const ELEV = variable('momento', 'ELEV', 7);
+/** Distancia entre los dos de perrito (ella en cuatro, él arrodillado detrás). */
+const SEP_PERRITO = variable('momento', 'SEPARACION_PERRITO', 22);
 
 interface Props {
   escena: Escena;
@@ -118,6 +122,8 @@ export function Momento({ escena, ancho, luz, lugar, otro, nombreEl, etapa, plan
   const [reaccion, setReaccion] = useState<Reaccion | null>(null);
   const [mm, setMm] = useState<EstadoMamada | null>(null);
   const mamadaHecha = useRef<ResultadoM | undefined>(undefined);
+  // Dónde le dejó las manchas al terminar (se quedan hasta el final de la escena).
+  const manchas = useRef<DondeManchas | null>(null);
   const segundos = useRef(0);
   const tRef = useRef(0);
   tRef.current = t;
@@ -229,7 +235,7 @@ export function Momento({ escena, ancho, luz, lugar, otro, nombreEl, etapa, plan
   const perrito = !separados && fase !== 'decide' && !mamando && t >= 62;
   // El empuje: va y viene con el ritmo. Mueve al otro hacia ella y a ella un poco.
   const vaiven = perrito ? Math.sin(desde * EMPUJE[ritmo]) : 0;
-  const d = separados ? 0 : perrito ? 30 + vaiven * 2.4 : t < 20 ? lerp(76, 40, t / 20) : t < 45 ? lerp(40, 34, (t - 20) / 25) : lerp(34, 28, (t - 45) / 20);
+  const d = separados ? 0 : perrito ? SEP_PERRITO + vaiven * 2.4 : t < 20 ? lerp(76, 40, t / 20) : t < 45 ? lerp(40, 34, (t - 20) / 25) : lerp(34, 28, (t - 45) / 20);
   // Arrodillada la separación la manda SEPARACION, no el termómetro.
   const ellaX = mamando ? centro - SEPARACION / 2 : separados ? centro - 34 : centro - d / 2 - vaiven * 1.6;
   const otroX = mamando ? centro + SEPARACION / 2 : separados ? lerp(centro + 34, escX, desde / 0.9) : centro + d / 2 - vaiven * 3.2;
@@ -330,6 +336,7 @@ export function Momento({ escena, ancho, luz, lugar, otro, nombreEl, etapa, plan
   // Él recoge el top del suelo cuando entra.
   const topX = fase === 'frente' ? puertaX + 62 : centro + 92;
   const corrida = t >= TERMINA_EN || (mamando && (mm?.fase === 'corrida' || pasoElFinal));
+  if (corrida && !manchas.current) manchas.current = mamando ? 'cara' : perrito ? 'espalda' : 'pecho';
   const sudor = Math.min(7, Math.max(0, Math.floor((t - 45) / 8)));
   // Lo que chorrea: desde que se pone de perrito hasta que él entra o ella se aparta.
   const chorrea = perrito && t >= 66;
@@ -339,7 +346,8 @@ export function Momento({ escena, ancho, luz, lugar, otro, nombreEl, etapa, plan
   const pjElla = ELLA_3D;
   const pjEl = hombre3D(otro.look);
   // De pie se miran; cuando él entra o ella se aparta, ella gira hacia la puerta.
-  const ellaGira = fase === 'decide' || fase === 'frente' || fase === 'parando' ? -GIRO : GIRO;
+  // De perrito le da la espalda (en cuatro, mirando al otro lado).
+  const ellaGira = perrito ? GIRO + 180 : fase === 'decide' || fase === 'frente' || fase === 'parando' ? -GIRO : GIRO;
   const otroGira = -ellaGira;
   // Solo de perrito se apoya en el piso (el apoyo la inclina sola hasta que las manos tocan el suelo).
   // Arrodillada (mamada) va derecha: con apoyo se tumbaba en el piso.
@@ -354,6 +362,18 @@ export function Momento({ escena, ancho, luz, lugar, otro, nombreEl, etapa, plan
   // Mojada y despeinada: la cara 3D lo cuenta con el sudor y el brillo.
   const gestoElla = g(caraElla);
   const gestoEllaFinal: Gesto = t >= 78 ? { ...gestoElla, extras: [...gestoElla.extras, 'sudor', 'brillo'] as Gesto['extras'] } : gestoElla;
+
+  // Ella, con sus manchas si ya terminó él.
+  const ellaSvg = (
+    <g transform={poner(ellaX, 1, SE, mamando ? subeM : 0)}>
+      <g
+        dangerouslySetInnerHTML={{
+          __html: dibujarCuerpo3D(pjElla, poseElla3D, { gesto: gestoEllaFinal, uid: `e${uid.current}`, giro: ellaGira, elev: ELEV, ropaElla: ropaElla3D }),
+        }}
+      />
+      {manchas.current && <g dangerouslySetInnerHTML={{ __html: manchasSvg(articulaciones3D(pjElla, poseElla3D, ellaGira, ELEV), manchas.current) }} />}
+    </g>
+  );
 
   // La frase cambia sola cada ~5 s mientras la escena sigue; al final se queda una.
   useEffect(() => {
@@ -451,20 +471,9 @@ export function Momento({ escena, ancho, luz, lugar, otro, nombreEl, etapa, plan
         ))}
         <g className={t >= 96 ? styles.espasmo : undefined}>
           <g className={mecer ? styles.mecer : undefined} style={{ transformOrigin: `${centro}px ${PISO}px`, animationDuration: `${mecer || 3}s` }}>
-            {/* Ella primero: su cabeza tiene que taparle a él, no al revés. */}
-            <g transform={poner(ellaX, 1, SE, mamando ? subeM : 0)}>
-              <g
-                dangerouslySetInnerHTML={{
-                  __html: dibujarCuerpo3D(pjElla, poseElla3D, {
-                    gesto: gestoEllaFinal,
-                    uid: `e${uid.current}`,
-                    giro: ellaGira,
-                    elev: ELEV,
-                    ropaElla: ropaElla3D,
-                  }),
-                }}
-              />
-            </g>
+            {/* De pie y de perrito: ella y luego él. En la mamada al revés: él detrás, ella encima (que la
+                pierna de él no le tape la cara) y al final solo los brazos de él, con las manos en su cabeza. */}
+            {!mamando && ellaSvg}
             <g style={{ opacity: otroOculto ? 0 : 1, transition: 'opacity 0.35s' }}>
               <g transform={poner(otroX, 1, SC)}>
                 <g
@@ -480,6 +489,16 @@ export function Momento({ escena, ancho, luz, lugar, otro, nombreEl, etapa, plan
                 />
               </g>
             </g>
+            {mamando && ellaSvg}
+            {mamando && (
+              <g transform={poner(otroX, 1, SC)}>
+                <g
+                  dangerouslySetInnerHTML={{
+                    __html: dibujarCuerpo3D(pjEl, poseOtro3D, { gesto: g(caraOtro), uid: `mb${uid.current}`, giro: otroGira, elev: ELEV, ropaEl: ropaEl3D, soloBrazos: true }),
+                  }}
+                />
+              </g>
+            )}
           </g>
         </g>
         {/* el calor en la piel */}

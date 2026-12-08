@@ -618,14 +618,14 @@
           "fi": 30,
           "dd": 28,
           "fd": 32,
-          "inc": 23,
-          "cab": 17,
+          "inc": 34,
+          "cab": 1,
           "sep": 11,
           "rod": 40,
           "baja": 81,
           "flex": 104,
-          "dobla": 20,
-          "cabF": 0
+          "dobla": 6,
+          "cabF": 6
         },
         "ELLA_HONDO": {
           "id": "hondo",
@@ -683,7 +683,7 @@
           "nombre": "Manos en su cabeza",
           "izq": [
             38,
-            26
+            -133
           ],
           "der": [
             44,
@@ -693,7 +693,10 @@
           "inc": -3,
           "flex": 0,
           "sep": 0,
-          "baja": 0
+          "baja": 0,
+          "pene": 140,
+          "peneLado": -17,
+          "pfi": 150
         },
         "EL_AGARRA": {
           "nombre": "La agarra",
@@ -753,7 +756,8 @@
         "GIRO": 62,
         "ELEV": 7,
         "TERMINA_EN": 100,
-        "ACABA_TRAS": 0
+        "ACABA_TRAS": 0,
+        "SEPARACION_PERRITO": 22
       },
       "mecer": {
         "lento": 3.6,
@@ -817,18 +821,29 @@
         },
         "PERRO_ELLA": {
           "id": "perro",
-          "nombre": "De perrito",
+          "nombre": "En cuatro, arqueada",
           "cara": "ojoscerrados",
-          "di": 44,
-          "fi": 20,
-          "dd": 44,
-          "fd": 20,
-          "inc": -32,
-          "cab": -14,
-          "sep": 26,
-          "rod": 30,
-          "baja": 92,
-          "flex": 62
+          "di": 8,
+          "fi": 8,
+          "dd": 8,
+          "fd": 8,
+          "pi": 88,
+          "pfi": 88,
+          "pd": 88,
+          "pfd": 88,
+          "cadera": 90,
+          "rodilla": 92,
+          "pie": 90,
+          "dobla": -16,
+          "cabF": -30,
+          "inc": 0,
+          "cab": 0,
+          "sep": 14,
+          "rod": 0,
+          "baja": 0,
+          "flex": 0,
+          "inclinar": 86,
+          "ladear": 0
         }
       },
       "el": {
@@ -897,20 +912,30 @@
           "baja": 0
         },
         "PERRO_EL": {
-          "nombre": "De perrito",
+          "nombre": "Arrodillado detrás",
           "izq": [
-            56,
-            78
+            10,
+            10
           ],
           "der": [
-            56,
-            78
+            10,
+            10
           ],
-          "cab": 14,
-          "inc": 22,
+          "pi": 55,
+          "pfi": 35,
+          "pd": 55,
+          "pfd": 35,
+          "cab": 0,
+          "cabF": 12,
+          "inc": 0,
+          "dobla": 8,
           "flex": 0,
-          "sep": 0,
-          "baja": 0
+          "cadera": 8,
+          "rodilla": 92,
+          "pie": 90,
+          "sep": 16,
+          "baja": 0,
+          "pene": 92
         }
       },
       "reaccionesEl": {
@@ -1016,36 +1041,57 @@
       "ella": {
         "PERRO_ELLA": {
           "id": "perro",
-          "nombre": "De perrito",
+          "nombre": "En cuatro, arqueada",
           "cara": "ojoscerrados",
-          "di": 44,
-          "fi": 20,
-          "dd": 44,
-          "fd": 20,
-          "inc": -32,
-          "cab": -14,
-          "sep": 26,
-          "rod": 30,
+          "di": 8,
+          "fi": 8,
+          "dd": 8,
+          "fd": 8,
+          "pi": 88,
+          "pfi": 88,
+          "pd": 88,
+          "pfd": 88,
+          "cadera": 90,
+          "rodilla": 92,
+          "pie": 90,
+          "dobla": -16,
+          "cabF": -30,
+          "inc": 0,
+          "cab": 0,
+          "sep": 14,
+          "rod": 0,
           "baja": 0,
-          "flex": 62
+          "flex": 0,
+          "inclinar": 86,
+          "ladear": 0
         }
       },
       "el": {
         "PERRO_EL": {
-          "nombre": "De perrito",
+          "nombre": "Arrodillado detrás",
           "izq": [
-            56,
-            78
+            10,
+            10
           ],
           "der": [
-            56,
-            78
+            10,
+            10
           ],
-          "cab": 14,
-          "inc": 22,
+          "pi": 55,
+          "pfi": 35,
+          "pd": 55,
+          "pfd": 35,
+          "cab": 0,
+          "cabF": 12,
+          "inc": 0,
+          "dobla": 8,
           "flex": 0,
-          "sep": 0,
-          "baja": 0
+          "cadera": 8,
+          "rodilla": 92,
+          "pie": 90,
+          "sep": 16,
+          "baja": 0,
+          "pene": 92
         }
       }
     }

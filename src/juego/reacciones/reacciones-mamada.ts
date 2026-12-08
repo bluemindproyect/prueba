@@ -152,8 +152,8 @@ export function poses3DDe(s: Estado, apretando: boolean): Poses3D {
 
   if (s.modo === 'perrito') {
     return {
-      ella: { ...poseDeElla(PERRO_ELLA), apoyo: 1, cab: -14 + env * 4 },
-      el: poseDeEl({ ...PERRO_EL, inc: 22 + env * 5 }),
+      ella: { ...poseDeElla(PERRO_ELLA), apoyo: 1, cab: PERRO_ELLA.cab + env * 4 },
+      el: poseDeEl({ ...PERRO_EL, dobla: (PERRO_EL.dobla ?? 0) + env * 6 }),
       caraElla: corrida ? 'rendido' : 'ojoscerrados',
       caraEl: corrida ? 'rendido' : 'ojoscerrados',
       empuje: env * 5,

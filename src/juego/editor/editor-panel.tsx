@@ -68,6 +68,7 @@ const AYUDA: Record<string, string> = {
   rodilla: '3D directo: cuánto dobla la rodilla (175 = sentada en los talones)',
   pie: '3D directo: ángulo del pie',
   TERMINA_EN: 'Excitación (0–100) a la que él termina. 100 = al tope',
+  SEPARACION_PERRITO: 'Distancia entre los dos de perrito (ella en cuatro, él detrás)',
   ACABA_TRAS: 'Segundos después de que él termina en que la escena se cierra sola (0 = tú decides)',
   ladear: 'Todo el cuerpo de lado: ±90 acostada de lado',
   SEPARACION: 'Distancia entre los dos (px)',

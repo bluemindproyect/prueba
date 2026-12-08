@@ -485,6 +485,8 @@ export interface OpcionesCuerpo {
   ropaElla?: RopaElla;
   /** null = sin ropa */
   ropaEl?: RopaEl | null;
+  /** dibuja solo los brazos (para pintarlos encima de otra figura, como las manos de él en su cabeza) */
+  soloBrazos?: boolean;
 }
 
 export function dibujarCuerpo3D(pj: Personaje3D, n: Pose3D, op: OpcionesCuerpo): string {
@@ -700,6 +702,7 @@ export function dibujarCuerpo3D(pj: Personaje3D, n: Pose3D, op: OpcionesCuerpo):
     <clipPath id="c${uid}">${partes(pielCuerpo)}</clipPath><clipPath id="piso${uid}"><rect x="-600" y="-600" width="1500" height="${PISO + 600}"/></clipPath>
     ${['I', 'D'].map((l) => `<radialGradient id="gb${uid}${l}" cx="${l === 'I' ? '35%' : '65%'}" cy="20%" r="85%"><stop offset="0" stop-color="${sombraTop}" stop-opacity="0"/><stop offset="0.55" stop-color="${sombraTop}" stop-opacity="0"/><stop offset="1" stop-color="${sombraTop}" stop-opacity="0.85"/></radialGradient>`).join('')}</defs>`;
   const cabezaAtrasSvg = cabezaLejos ? peloDetras + cuelloAtras + cabeza + peloDelante : '';
+  if (op.soloBrazos) return `${defs}${brazosSvg}`;
   return `${defs}${cabezaAtrasSvg}${cabezaLejos ? '' : peloDetras}${peneAtras ? pene : ''}${unir(atras.piel.join(''), c.piel, c.contorno)}${unir(atras.pie.join(''), colorPie, oscurecer(colorPie, 0.3), 2)}${ropaAtras}` +
     `${unir(pielCuerpo, c.piel, c.contorno)}<g clip-path="url(#c${uid})">${piezasFrente}${piezasEspalda}${gluteos}${piezaAbajo}${sombrasPiernas}</g>` +
     `${unir(frente.pie.join(''), colorPie, oscurecer(colorPie, 0.3), 2)}${ropaTorso}${busto}${peneAtras ? '' : pene}${cabezaLejos ? '' : peloDelante}${brazosSvg}${cabezaLejos ? '' : cabeza}`;

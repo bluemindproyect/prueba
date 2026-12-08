@@ -9,7 +9,9 @@ import { PIEL, PIEL_SOMBRA, ROPA_BIKINI, ROPA_DESNUDA } from '../chica/chica-cue
 import type { Pose, Ropa } from '../chica/chica-cuerpo-ropa-y-poses';
 import type { PoseChico } from '../chico/chico-cuerpo-y-poses';
 import type { Gesto } from '../caras/caras-lista-de-gestos';
-import { ELLA_3D, dibujarCuerpo3D, hombre3D, poseDeEl, poseDeElla, ropaDeElla } from '../cuerpo3d/cuerpo-3d';
+import { ELLA_3D, articulaciones3D, dibujarCuerpo3D, hombre3D, poseDeEl, poseDeElla, ropaDeElla } from '../cuerpo3d/cuerpo-3d';
+import { manchasSvg } from '../cuerpo3d/manchas';
+import type { DondeManchas } from '../cuerpo3d/manchas';
 import { LOOK_EL } from '../datos/datos-lugares-personas-y-tiempos';
 import { PISO } from '../escenario/escenario-cuartos-medidas';
 import { SC, SE, poner } from '../escenario/escenario-caminar';
@@ -77,6 +79,10 @@ interface Cuadro {
   marcas?: Marca[];
   /** él se está viniendo */
   corrida?: boolean;
+  /** lo que le dejó encima (se queda en los pasos siguientes) */
+  manchas?: DondeManchas;
+  /** ella de espaldas a él (en cuatro) */
+  vuelta?: boolean;
 }
 
 /** Un tramo: llega al `cuadro` en `ir` segundos y se queda `quedarse`. */
@@ -367,7 +373,7 @@ function coreografia(aj: Ajustes, acto: ActoId, r: Ritmo): Acto {
           nombre: `Él termina (al ${TERMINA}% de excitación)`,
           ir: 0.3,
           quedarse: Math.max(1.2, v(aj, 'minijuego', 'CORRIDA_MIN', 0.9) + 1),
-          cuadro: { ...base, ella: M.ella.ELLA_HONDO, el: M.el.EL_AGUANTA, caraElla: M.caras.garganta, caraEl: 'rendido', corrida: true },
+          cuadro: { ...base, ella: M.ella.ELLA_HONDO, el: M.el.EL_AGUANTA, caraElla: M.caras.garganta, caraEl: 'rendido', corrida: true, manchas: 'cara' },
           marcas: [
             { tipo: 'nivel', texto: `Termina al ${TERMINA}%`, buscar: [{ archivo: VARS, texto: '"TERMINA_EN"' }, { archivo: F.minijuego, texto: 'TERMINA' }, { archivo: F.minijuego, texto: "fase: 'corrida'" }] },
             mPose('ella', 'ELLA_HONDO', M.ella.ELLA_HONDO.nombre, [F.mamada]),
@@ -378,7 +384,7 @@ function coreografia(aj: Ajustes, acto: ActoId, r: Ritmo): Acto {
           nombre: 'Sale a respirar',
           ir: V('T_SALIR', 0.6),
           quedarse: 0.8,
-          cuadro: { ...base, ella: M.ella.ELLA_SALE, el: M.el.EL_AGARRA, caraEl: 'rendido' },
+          cuadro: { ...base, ella: M.ella.ELLA_SALE, el: M.el.EL_AGARRA, caraEl: 'rendido', manchas: 'cara' },
           marcas: [mPose('ella', 'ELLA_SALE', M.ella.ELLA_SALE.nombre, [F.mamada])],
           tiempo: mVar('tiempo', 'T_SALIR', V('T_SALIR', 0.6), [F.mamada]),
         },
@@ -386,11 +392,11 @@ function coreografia(aj: Ajustes, acto: ActoId, r: Ritmo): Acto {
           nombre: 'Traga',
           ir: V('T_TRAGAR', 0.9),
           quedarse: V('T_LIMPIAR', 1.8),
-          cuadro: { ...base, ella: M.ella.ELLA_TRAGA, el: M.el.EL_MANOS, caraEl: 'rendido' },
+          cuadro: { ...base, ella: M.ella.ELLA_TRAGA, el: M.el.EL_MANOS, caraEl: 'rendido', manchas: 'cara' },
           marcas: [mPose('ella', 'ELLA_TRAGA', M.ella.ELLA_TRAGA.nombre, archivos), mVar('tiempo', 'T_LIMPIAR', V('T_LIMPIAR', 1.8), [F.mamada])],
           tiempo: mVar('tiempo', 'T_TRAGAR', V('T_TRAGAR', 0.9), [F.mamada]),
         },
-        { nombre: 'Se levanta', ir: 0.9, quedarse: 0.8, cuadro: { ...base, ella: parada, el: parado, d: SEP * 2.4, apoyo: 0, sube: 0, caraElla: 'alivio', caraEl: 'embobado' }, marcas: [] },
+        { nombre: 'Se levanta', ir: 0.9, quedarse: 0.8, cuadro: { ...base, ella: parada, el: parado, d: SEP * 2.4, apoyo: 0, sube: 0, caraElla: 'alivio', caraEl: 'embobado', manchas: 'cara' }, marcas: [] },
       ],
     };
   }
@@ -400,6 +406,7 @@ function coreografia(aj: Ajustes, acto: ActoId, r: Ritmo): Acto {
     const mecer = MO.mecer[r] || 2.6;
     const empuje = MO.empuje[r] || 6;
     const mece = (c: Cuadro, t: number): Cuadro => ({ ...c, mece: Math.sin((t / mecer) * Math.PI * 2) * 1.6 });
+    const SEPP = v(aj, 'momento', 'SEPARACION_PERRITO', 22);
     const mMecer: Marca = { tipo: 'mov', texto: `Se mecen cada ${mecer}s (${r})`, buscar: [{ archivo: VARS, texto: '"mecer"' }, { archivo: F.momento, texto: 'MECER' }] };
     const fuertes = MO.posesFuertes.map(pose);
     return {
@@ -457,10 +464,10 @@ function coreografia(aj: Ajustes, acto: ActoId, r: Ritmo): Acto {
           nombre: 'De perrito',
           ir: 1.2,
           quedarse: 6,
-          cuadro: { ella: MO.ella.PERRO_ELLA, el: MO.el.PERRO_EL, d: 30, apoyo: 1, caraElla: 'ojoscerrados', caraEl: 'rendido', ropa: 'desnuda', desnudo: true },
+          cuadro: { ella: MO.ella.PERRO_ELLA, el: MO.el.PERRO_EL, d: SEPP, apoyo: 1, caraElla: 'ojoscerrados', caraEl: 'rendido', ropa: 'desnuda', desnudo: true, vuelta: true },
           mover: (c, t) => {
             const vv = Math.sin(t * empuje);
-            return { ...c, d: 30 + vv * 2.4, ex: vv * 1.6, ox: vv * 3.2 };
+            return { ...c, d: SEPP + vv * 2.4, ex: vv * 1.6, ox: vv * 3.2 };
           },
           marcas: [
             mPose('ella', 'PERRO_ELLA', MO.ella.PERRO_ELLA.nombre, [F.momento]),
@@ -473,7 +480,7 @@ function coreografia(aj: Ajustes, acto: ActoId, r: Ritmo): Acto {
           nombre: `Él termina (excitación ${v(aj, 'momento', 'TERMINA_EN', 100)})`,
           ir: 0.4,
           quedarse: v(aj, 'momento', 'ACABA_TRAS', 0) > 0 ? v(aj, 'momento', 'ACABA_TRAS', 0) : 2.2,
-          cuadro: { ella: MO.ella.PERRO_ELLA, el: MO.el.PERRO_EL, d: 30, apoyo: 1, caraElla: 'orgasmo', caraEl: 'rendido', ropa: 'desnuda', desnudo: true, corrida: true },
+          cuadro: { ella: MO.ella.PERRO_ELLA, el: MO.el.PERRO_EL, d: SEPP, apoyo: 1, caraElla: 'orgasmo', caraEl: 'rendido', ropa: 'desnuda', desnudo: true, corrida: true, manchas: 'espalda', vuelta: true },
           marcas: [
             { tipo: 'nivel', texto: `Termina en ${v(aj, 'momento', 'TERMINA_EN', 100)}`, buscar: [{ archivo: VARS, texto: '"TERMINA_EN"' }, { archivo: F.momento, texto: 'TERMINA_EN' }, { archivo: F.momento, texto: 'const corrida =' }] },
             { tipo: 'tiempo', texto: `Se cierra sola tras ${v(aj, 'momento', 'ACABA_TRAS', 0)}s (0 = tú)`, buscar: [{ archivo: VARS, texto: '"ACABA_TRAS"' }, { archivo: F.momento, texto: 'ACABA_TRAS' }] },
@@ -483,7 +490,7 @@ function coreografia(aj: Ajustes, acto: ActoId, r: Ritmo): Acto {
           nombre: 'Como si nada',
           ir: 0.9,
           quedarse: 1.5,
-          cuadro: { ella: pose(MO.poseComoSiNada), el: parado, d: 68, caraElla: 'dulce', caraEl: 'avergonzado', ropa: 'desnuda', desnudo: true },
+          cuadro: { ella: pose(MO.poseComoSiNada), el: parado, d: 68, caraElla: 'dulce', caraEl: 'avergonzado', ropa: 'desnuda', desnudo: true, manchas: 'espalda' },
           marcas: [{ tipo: 'pose', texto: `♀ ${pose(MO.poseComoSiNada).nombre} (poseComoSiNada)`, buscar: [{ archivo: VARS, texto: '"poseComoSiNada"' }, { archivo: F.momento, texto: 'COMO_SI_NADA' }] }],
         },
       ],
@@ -503,11 +510,11 @@ function coreografia(aj: Ajustes, acto: ActoId, r: Ritmo): Acto {
         nombre: 'Perrito (minijuego)',
         ir: 0,
         quedarse: 8,
-        cuadro: { ella: MJ.ella.PERRO_ELLA, el: MJ.el.PERRO_EL, d: SEPM * 2, apoyo: 1, caraElla: 'ojoscerrados', caraEl: 'ojoscerrados', ropa: 'desnuda', desnudo: true },
+        cuadro: { ella: MJ.ella.PERRO_ELLA, el: MJ.el.PERRO_EL, d: SEPM, apoyo: 1, caraElla: 'ojoscerrados', caraEl: 'ojoscerrados', ropa: 'desnuda', desnudo: true, vuelta: true },
         mover: (c, t) => {
           const env = fondo + (1 - fondo) * vaiven(aj, t, r);
           const emp = env * 5;
-          return { ...c, ella: { ...c.ella, cab: MJ.ella.PERRO_ELLA.cab + env * 4 }, el: { ...c.el, inc: (MJ.el.PERRO_EL.inc ?? 0) + env * 5 }, ex: emp, ox: emp };
+          return { ...c, ella: { ...c.ella, cab: MJ.ella.PERRO_ELLA.cab + env * 4 }, el: { ...c.el, dobla: (MJ.el.PERRO_EL.dobla ?? 0) + env * 6 }, ex: emp, ox: emp };
         },
         marcas: [
           mPose('ella', 'PERRO_ELLA', MJ.ella.PERRO_ELLA.nombre, [F.minijuego]),
@@ -515,6 +522,13 @@ function coreografia(aj: Ajustes, acto: ActoId, r: Ritmo): Acto {
           mVar('pose', 'SEPARACION_M', SEPM, [F.minijuego], 'px'),
         ],
         mueve: { tipo: 'mov', texto: `Vaivén ${r} (empuje)`, buscar: [{ archivo: F.minijuego, texto: 'export function poses3DDe' }, { archivo: F.minijuego, texto: "s.modo === 'perrito'" }, { archivo: F.mamada, texto: 'export function vaiven' }] },
+      },
+      {
+        nombre: 'Él termina',
+        ir: 0.3,
+        quedarse: Math.max(1.4, v(aj, 'minijuego', 'CORRIDA_MIN', 0.9) + 1),
+        cuadro: { ella: MJ.ella.PERRO_ELLA, el: MJ.el.PERRO_EL, d: SEPM, apoyo: 1, caraElla: 'orgasmo', caraEl: 'rendido', ropa: 'desnuda', desnudo: true, vuelta: true, corrida: true, manchas: 'espalda' },
+        marcas: [{ tipo: 'nivel', texto: 'Llega a la carga', buscar: [{ archivo: VARS, texto: '"META_BASE"' }, { archivo: F.minijuego, texto: 'TERMINA' }, { archivo: F.minijuego, texto: "fase: 'corrida'" }] }],
       },
     ],
   };
@@ -888,7 +902,11 @@ export function VerActo({
   const centro = 200;
   const ellaX = centro - c.d / 2 - (c.ex ?? 0);
   const otroX = centro + c.d / 2 - (c.ox ?? 0);
-  const svgElla = dibujarCuerpo3D(ELLA_3D, { ...poseDeElla(c.ella), apoyo: c.apoyo ?? 0 }, { gesto: gesto(caraElla, 'ella'), uid: 'va-e', giro, elev, ropaElla: ropaDeElla(ROPA_DE[c.ropa], PIEL) });
+  const giroElla = c.vuelta ? giro + 180 : giro;
+  const pose3Ella = { ...poseDeElla(c.ella), apoyo: c.apoyo ?? 0 };
+  const svgElla = dibujarCuerpo3D(ELLA_3D, pose3Ella, { gesto: gesto(caraElla, 'ella'), uid: 'va-e', giro: giroElla, elev, ropaElla: ropaDeElla(ROPA_DE[c.ropa], PIEL) });
+  // las manchas van apareciendo mientras se viene y luego se quedan
+  const svgManchas = c.manchas ? manchasSvg(articulaciones3D(ELLA_3D, pose3Ella, giroElla, elev), c.manchas, c.corrida && !editarPose ? Math.min(1, desdeTramo / Math.max(0.3, tramo.ir + tramo.quedarse * 0.8)) : 1) : '';
   const svgEl = dibujarCuerpo3D(hombre3D(LOOK_EL), poseDeEl(c.el), {
     gesto: gesto(c.caraEl, 'otro'),
     uid: 'va-h',
@@ -896,6 +914,11 @@ export function VerActo({
     elev,
     ropaEl: c.desnudo ? null : { arriba: LOOK_EL.ropa, abajo: LOOK_EL.pantalon, zapatos: '#2a2320' },
   });
+  // En la mamada: él detrás, ella encima y luego solo sus brazos (las manos sobre la cabeza de ella).
+  const mamada = acto === 'mamada';
+  const svgBrazos = mamada
+    ? dibujarCuerpo3D(hombre3D(LOOK_EL), poseDeEl(c.el), { gesto: gesto(c.caraEl, 'otro'), uid: 'va-hb', giro: -giro, elev, ropaEl: c.desnudo ? null : { arriba: LOOK_EL.ropa, abajo: LOOK_EL.pantalon, zapatos: '#2a2320' }, soloBrazos: true })
+    : '';
 
   // etiquetas sobre la mona (en unidades del SVG)
   const x0 = centro - 120;
@@ -921,8 +944,10 @@ export function VerActo({
         <svg viewBox={`${x0} ${y0} 240 260`} className={styles.escena} role="img" aria-label={`Animación: ${aj.actos[acto].nombre}`}>
           <rect x={x0} y={PISO} width="240" height="20" fill="#000" fillOpacity="0.25" />
           <g transform={`rotate(${(c.mece ?? 0).toFixed(2)} ${centro} ${PISO})`}>
-            <g transform={poner(ellaX, 1, SE, c.sube ?? 0)} dangerouslySetInnerHTML={{ __html: svgElla }} />
+            {!mamada && <g transform={poner(ellaX, 1, SE, c.sube ?? 0)} dangerouslySetInnerHTML={{ __html: svgElla + svgManchas }} />}
             <g transform={poner(otroX, 1, SC)} dangerouslySetInnerHTML={{ __html: svgEl }} />
+            {mamada && <g transform={poner(ellaX, 1, SE, c.sube ?? 0)} dangerouslySetInnerHTML={{ __html: svgElla + svgManchas }} />}
+            {mamada && <g transform={poner(otroX, 1, SC)} dangerouslySetInnerHTML={{ __html: svgBrazos }} />}
             {/* las manijas van encima de los dos cuerpos */}
             {rutaEl && (
               <g transform={poner(otroX, 1, SC)}>
@@ -931,7 +956,7 @@ export function VerActo({
             )}
             {rutaElla && (
               <g transform={poner(ellaX, 1, SE, c.sube ?? 0)}>
-                <Manijas quien="ella" pose={c.ella} giro={giro} elev={elev} apoyo={c.apoyo ?? 0} onCambio={(p) => onPoner(rutaElla, p)} />
+                <Manijas quien="ella" pose={c.ella} giro={giroElla} elev={elev} apoyo={c.apoyo ?? 0} onCambio={(p) => onPoner(rutaElla, p)} />
               </g>
             )}
           </g>

@@ -14,6 +14,11 @@ import type { Gesto } from '../caras/caras-lista-de-gestos';
 // Los dos cuerpos son 3D: se dibujan con una cámara en el marco de siempre (x = 120, piso = 438).
 import { ELLA_3D, hombre3D, poseDeElla, poseDeEl, ropaDeElla, dibujarCuerpo3D } from '../cuerpo3d/cuerpo-3d';
 import { ROPA_DESNUDA } from '../chica/chica-cuerpo-ropa-y-poses';
+import { ACTOS, variable } from '../ajustes/ajustes';
+import { SEPARACION_M } from '../reacciones/reacciones-mamada';
+import { manchasSvg } from '../cuerpo3d/manchas';
+import type { DondeManchas } from '../cuerpo3d/manchas';
+import { articulaciones3D } from '../cuerpo3d/cuerpo-3d';
 import { cn } from '@/lib/cn';
 import styles from './escena-mamada.module.css';
 
@@ -22,8 +27,9 @@ const GIRO = 60;
 const ELEV = 8;
 
 /** De perrito: ella doblada, él encima de su cadera. */
-const PERRO_ELLA: Pose = { ...POSES[0], id: 'perro', nombre: 'De perrito', di: 44, fi: 20, dd: 44, fd: 20, inc: -32, cab: -14, sep: 26, rod: 30, flex: 62, cara: 'ojoscerrados' };
-const PERRO_EL: PoseChico = { izq: [56, 78], der: [56, 78], cab: 14, inc: 22 };
+// De perrito: ella en cuatro arqueada y él arrodillado detrás (ajustes.json → actos.minijuego).
+const PERRO_ELLA: Pose = ACTOS.minijuego.ella.PERRO_ELLA;
+const PERRO_EL: PoseChico = ACTOS.minijuego.el.PERRO_EL;
 
 const lerp = (a: number, b: number, k: number): number => a + (b - a) * Math.max(0, Math.min(1, k));
 
@@ -145,6 +151,9 @@ export function Mamada({
   const z = zoomDe(s);
   const corrida = s.fase === 'corrida';
   const esPerrito = s.modo === 'perrito';
+  // Dónde le dejó las manchas la primera vez que terminó (se quedan).
+  const manchas = useRef<DondeManchas | null>(null);
+  if (s.orgasmos > 0 && !manchas.current) manchas.current = esPerrito ? 'espalda' : 'cara';
   const color = corrida ? '#e0457b' : nivel > 70 ? '#e88fb0' : '#86c8ea';
 
   // --- 3D ---
@@ -156,18 +165,34 @@ export function Mamada({
   const prof = corrida ? 'garganta' : profundidadDe(nivel);
   const poses = posesDe(prof, env);
   const poseElla = esPerrito
-    ? { ...poseDeElla(PERRO_ELLA), apoyo: 1, cab: -14 + env * 4 }
-    : { ...poseDeElla(poses.ella), apoyo: 0.85 };
+    ? { ...poseDeElla(PERRO_ELLA), apoyo: 1, cab: PERRO_ELLA.cab + env * 4 }
+    : // arrodillada derecha: con apoyo se tumbaba en el piso
+      { ...poseDeElla(poses.ella), apoyo: 0 };
   const poseEl = esPerrito
-    ? { ...poseDeEl(PERRO_EL), inc: 22 + env * 5 }
+    ? poseDeEl({ ...PERRO_EL, dobla: (PERRO_EL.dobla ?? 0) + env * 6 })
     : poseDeEl(poses.el);
   const caraElla = esPerrito ? (corrida ? 'rendido' : 'ojoscerrados') : (poses.ella.cara ?? 'ojoscerrados');
   const caraEl = corrida ? 'rendido' : esPerrito ? 'ojoscerrados' : 'embobado';
   const ropaElla = ropaDeElla(ROPA_DESNUDA, ELLA_3D.c.piel);
   // Al empujar se acerca; ella se echa un poco hacia delante.
   const empuje = esPerrito ? env * 5 : env * 2;
-  const ellaX = 120 - 21 - (esPerrito ? empuje * 0.4 : 0);
-  const otroX = 120 + 21 - empuje;
+  // Medio hueco entre los dos (en unidades del cuerpo): perrito SEPARACION_M; mamada, la del acto.
+  const sep = esPerrito ? SEPARACION_M : variable('mamada', 'SEPARACION', 40);
+  const ellaX = 120 - sep - (esPerrito ? empuje * 0.4 : 0);
+  const otroX = 120 + sep - empuje;
+  const giroElla = esPerrito ? GIRO + 180 : GIRO;
+
+  const ellaG = (
+    <g transform={`translate(${ellaX - 120} 0)`}>
+      <g dangerouslySetInnerHTML={{ __html: dibujarCuerpo3D(pjElla, poseElla, { gesto: g(caraElla), uid: `me${uid.current}`, giro: giroElla, elev: ELEV, ropaElla }) }} />
+      {manchas.current && <g dangerouslySetInnerHTML={{ __html: manchasSvg(articulaciones3D(pjElla, poseElla, giroElla, ELEV), manchas.current) }} />}
+    </g>
+  );
+  const elG = (soloBrazos: boolean) => (
+    <g key={soloBrazos ? 'brazos' : 'cuerpo'} transform={`translate(${otroX - 120} 0)`}>
+      <g dangerouslySetInnerHTML={{ __html: dibujarCuerpo3D(pjEl, poseEl, { gesto: g(caraEl), uid: `mh${soloBrazos ? 'b' : ''}${uid.current}`, giro: -GIRO, elev: ELEV, ropaEl: null, soloBrazos }) }} />
+    </g>
+  );
 
   return (
     <div className={styles.panel} role="dialog" aria-label="La mamada">
@@ -206,33 +231,11 @@ export function Mamada({
           {/* el piso */}
           <path d="M-40 438 H320" stroke="#000" strokeOpacity="0.14" strokeWidth="2" />
           <ellipse cx={(ellaX + otroX) / 2} cy="438" rx="66" ry="7" fill="#000" opacity="0.12" />
-          {/* Ella primero: su cabeza tiene que taparle a él. */}
-          <g transform={`translate(${ellaX - 120} 0)`}>
-            <g
-              dangerouslySetInnerHTML={{
-                __html: dibujarCuerpo3D(pjElla, poseElla, {
-                  gesto: g(caraElla),
-                  uid: `me${uid.current}`,
-                  giro: GIRO,
-                  elev: ELEV,
-                  ropaElla,
-                }),
-              }}
-            />
-          </g>
-          <g transform={`translate(${otroX - 120} 0)`}>
-            <g
-              dangerouslySetInnerHTML={{
-                __html: dibujarCuerpo3D(pjEl, poseEl, {
-                  gesto: g(caraEl),
-                  uid: `mh${uid.current}`,
-                  giro: -GIRO,
-                  elev: ELEV,
-                  ropaEl: null,
-                }),
-              }}
-            />
-          </g>
+          {/* De perrito ella y luego él; en la mamada él detrás, ella encima y al final los brazos de él. */}
+          {esPerrito && ellaG}
+          {elG(false)}
+          {!esPerrito && ellaG}
+          {!esPerrito && elG(true)}
         </svg>
       </div>
 
