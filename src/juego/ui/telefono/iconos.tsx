@@ -54,7 +54,8 @@ export type Glifo =
   | 'maletin'
   | 'copa'
   | 'pasos'
-  | 'sillon';
+  | 'sillon'
+  | 'llama';
 
 /** Un dibujo de 24×24, de un solo color (los recortes quedan transparentes). */
 export function Glifo({ id, size = 22, color = '#fff' }: { id: Glifo; size?: number; color?: string }) {
@@ -283,6 +284,9 @@ export function Glifo({ id, size = 22, color = '#fff' }: { id: Glifo; size?: num
           <ellipse {...p} cx="16.6" cy="18" rx="1.8" ry="1.6" />
         </>
       );
+      break;
+    case 'llama':
+      d = <path {...p} d="M12 2c.6 3-1.4 4.6-2.8 6.2C7.6 10 6.4 12 6.4 14.6A5.6 5.6 0 0 0 12 20.4a5.6 5.6 0 0 0 5.6-5.8c0-2.4-1.2-4-2.2-5.2-.2 1.4-.8 2.4-1.8 3 .4-3.6-.6-7.6-1.6-10.4z" />;
       break;
     case 'sillon':
       d = <path {...p} d="M6 5h12c1.1 0 2 .9 2 2v3.2c-1.3.2-2.2 1.3-2.2 2.6v1H6.2v-1c0-1.3-.9-2.4-2.2-2.6V7c0-1.1.9-2 2-2zM2 12.8c0-.9.8-1.6 1.7-1.6.9 0 1.7.7 1.7 1.6v2.8h13.2v-2.8c0-.9.8-1.6 1.7-1.6s1.7.7 1.7 1.6V18c0 .6-.4 1-1 1h-1v2h-2.2v-2H6.2v2H4v-2H3c-.6 0-1-.4-1-1z" />;

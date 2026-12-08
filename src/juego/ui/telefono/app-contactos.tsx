@@ -147,7 +147,7 @@ function Ficha({ c, e, hacer, abrir, setSub }: PropsApp & { c: Contacto }) {
 
         {!c.muerto && (
           <div className={styles.botones} style={{ justifyContent: 'center' }}>
-            {!FIJO(c) && c.tipo !== 'sicario' && (
+            {!FIJO(c) && (
               <button type="button" className={cn(styles.boton, styles.botonLleno)} onClick={() => abrir('mensajes', c.id)}>
                 {CONTACTOS_TEL.mensaje}
               </button>

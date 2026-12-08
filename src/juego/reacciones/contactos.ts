@@ -7,6 +7,8 @@ import { avanzar, elCerca, personas } from './reacciones-del-mundo';
 import { encolar } from './cola-de-eventos';
 import { matarNodo, sembrarRumor, soltarRumores } from './rumores';
 import { guardarFoto } from './telefono';
+import { escribirDe } from './chats';
+import { CONTESTA } from '../datos/textos-mensajes-hud';
 import { morirContacto, morirEl } from './finales';
 import { ahora, ajustar, anotar, azar, clamp, contar, nuevoId } from './sistemas-estado';
 import type { Contacto, Fuente, Rng, TipoDemanda } from './sistemas-estado';
@@ -234,12 +236,14 @@ export const PRECIO_SICARIO = (): number => ECONOMIA.sicario;
 /** Le das un nombre a R. (ya pagado por `dinero.ts`). */
 export function contratar(e: Estado, objetivo: string, pago: Fuente, pagado: number): Estado {
   const c = contacto(e, objetivo);
+  // R. contesta en su chat con un solo «ok».
+  const ok = (x: Estado): Estado => escribirDe(x, SICARIO.id, CONTESTA.encargo[0]);
   if (objetivo === OBJETIVO_EL) {
     if (!puedeIrPorEl(e)) return e;
-    return anotar({ ...e, sicario: { objetivo, plazo: ahora(e) + 720, precio: ECONOMIA.sicario, pago, pagado } }, pago === 'favor' ? SICARIO.favor : SICARIO.asignado);
+    return anotar(ok({ ...e, sicario: { objetivo, plazo: ahora(e) + 720, precio: ECONOMIA.sicario, pago, pagado } }), pago === 'favor' ? SICARIO.favor : SICARIO.asignado);
   }
   if (!c || c.muerto) return e;
-  let s: Estado = { ...e, sicario: { objetivo, plazo: ahora(e) + 720, precio: ECONOMIA.sicario, pago, pagado } };
+  let s: Estado = ok({ ...e, sicario: { objetivo, plazo: ahora(e) + 720, precio: ECONOMIA.sicario, pago, pagado } });
   // Sus demandas ya no sirven: lo congelas.
   s = cambiar(s, objetivo, (x) => ({ ...x, congelado: true }));
   return anotar(s, pago === 'favor' ? SICARIO.favor : SICARIO.asignado);

@@ -452,3 +452,8 @@
   background: rgba(20, 16, 24, 0.82);
   box-shadow: 0 4px 14px rgba(0, 0, 0, 0.45);
 }
+
+/* Sobre el teléfono abierto */
+.veloEncima {
+  z-index: 60;
+}

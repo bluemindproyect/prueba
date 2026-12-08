@@ -2,19 +2,22 @@
 
 import { Fragment, useEffect } from 'react';
 import { NOMBRE_ACTIVIDAD } from '../../datos/textos-rutina-puerta-cuerpo';
-import { COLOR_ANIMO, NOMBRE_ANIMO, PREDEFINIDOS } from '../../datos/textos-telefono-contactos-caso';
+import { COLOR_ANIMO, NOMBRE_ANIMO } from '../../datos/textos-telefono-contactos-caso';
+import { A_EL, HUD } from '../../datos/textos-mensajes-hud';
 import { MADRE, MUERTE, RESPUESTA_QUEJA } from '../../datos/textos-encierro-locura-y-luto';
 import { MENSAJES_UI, TEL } from '../../datos/textos-telefono-iphone';
 import { elFuera, hora, tramoActual } from '../../reacciones/reacciones-del-mundo';
 import type { Estado } from '../../reacciones/reacciones-del-mundo';
 import type { Mensaje } from '../../reacciones/sistemas-estado';
-import { animoDe, chatAbierto, mandarMensaje, noMandar } from '../../reacciones/telefono';
+import { animoDe, chatAbierto } from '../../reacciones/telefono';
+import { destinatarios, elegirContacto, elegirEl, gruposContacto, gruposEl } from '../../reacciones/mensajes-hud';
 import { chatDe, leerChat } from '../../reacciones/chats';
-import { contestarMadre, contestarQueja, escribirAlVacio, mandarConMadre, puedeConMadre, releer } from '../../reacciones/finales';
+import { contestarQueja, escribirAlVacio, releer } from '../../reacciones/finales';
 import { cn } from '@/lib/cn';
 import { Cara, CaraEl, diaDe, esMujer, gestoContacto } from './comun';
 import type { PropsApp } from './comun';
 import { Glifo } from './iconos';
+import { HudMensajes, LapizNuevo } from './hud-mensajes';
 import styles from './telefono.module.css';
 
 /** Una conversación de la lista. */
@@ -47,14 +50,54 @@ function conversaciones(e: Estado): Conversacion[] {
 
 const sinLeer = (c: Conversacion): number => (c.tipo === 'hilo' ? 0 : c.mensajes.filter((m) => m.de === 'el' && !m.leido).length);
 
+const NUEVO = 'nuevo';
+
+/** Un contacto vivo al que todavía no le has escrito: su chat abre vacío. */
+function vacia(e: Estado, id: string): Conversacion | undefined {
+  const c = e.contactos.find((x) => x.id === id);
+  if (!c || c.muerto) return undefined;
+  return { id, tipo: 'contacto', nombre: c.nombre, mensajes: [], piel: c.piel, pelo: c.pelo, gesto: gestoContacto(c) };
+}
+
+/** Mensaje nuevo: eliges a quién. */
+function Nuevo({ e, setSub }: PropsApp) {
+  return (
+    <>
+      <div className={styles.cabeza}>
+        <button type="button" className={styles.volver} onClick={() => setSub(null)}>
+          {TEL.atras}
+        </button>
+      </div>
+      <h2 className={styles.tituloApp}>{HUD.nuevo}</h2>
+      <div className={styles.cuerpo}>
+        <p className={styles.seccion}>{HUD.para}</p>
+        <div className={styles.grupo}>
+          {destinatarios(e).map((c) => (
+            <button key={c.id} type="button" className={styles.fila} onClick={() => setSub(c.id)}>
+              <Cara piel={c.piel} pelo={c.pelo} g={gestoContacto(c)} size={40} mujer={esMujer(c.id)} />
+              <span className={styles.filaTexto}>
+                <b>{c.nombre}</b>
+                <span>{c.bio.replaceAll('{n}', e.nombre)}</span>
+              </span>
+            </button>
+          ))}
+        </div>
+      </div>
+    </>
+  );
+}
+
 export function AppMensajes(props: PropsApp) {
   const { e, sub, setSub } = props;
   const lista = conversaciones(e);
-  const abierta = sub ? lista.find((c) => c.id === sub) : undefined;
+  if (sub === NUEVO) return <Nuevo {...props} />;
+  const abierta = sub ? (lista.find((c) => c.id === sub) ?? vacia(e, sub)) : undefined;
   if (abierta) return <VistaChat c={abierta} {...props} />;
   return (
     <>
-      <div className={styles.cabeza} />
+      <div className={styles.cabeza}>
+        <LapizNuevo onClick={() => setSub(NUEVO)} />
+      </div>
       <h2 className={styles.tituloApp}>{MENSAJES_UI.titulo}</h2>
       <div className={styles.cuerpo}>
         {lista.length === 0 && <p className={styles.vacio}>{MENSAJES_UI.vacio}</p>}
@@ -168,9 +211,9 @@ function VistaChat({ c, e, hacer, abrir, setSub }: PropsApp & { c: Conversacion 
             <button type="button" className={cn(styles.pastilla, styles.pastillaAzul)} disabled={!!h?.releido} onClick={() => hacer((s) => releer(s, id))}>
               {MENSAJES_UI.releer}
             </button>
-            {PREDEFINIDOS.map((p) => (
-              <button key={p.id} type="button" className={styles.pastilla} onClick={() => hacer((s) => escribirAlVacio(s, id, p.texto))}>
-                {p.texto}
+            {A_EL.carino.map((t) => (
+              <button key={t} type="button" className={styles.pastilla} onClick={() => hacer((s) => escribirAlVacio(s, id, t))}>
+                {t}
               </button>
             ))}
           </div>
@@ -180,32 +223,20 @@ function VistaChat({ c, e, hacer, abrir, setSub }: PropsApp & { c: Conversacion 
   }
 
   if (c.tipo === 'contacto') {
-    const esMadre = c.id === MADRE.id;
+    const ct = e.contactos.find((x) => x.id === c.id);
     return (
       <>
         <div className={styles.chatCabeza}>
           {volver}
           <Cara piel={c.piel} pelo={c.pelo} g={c.gesto} size={46} mujer={esMujer(c.id)} />
           <span className={styles.chatNombre}>{c.nombre}</span>
+          <button type="button" className={styles.chatSub} style={{ border: 0, background: 'none', color: '#0a84ff', cursor: 'pointer', font: 'inherit' }} onClick={() => abrir('contactos', c.id)}>
+            {MENSAJES_UI.verFicha}
+          </button>
         </div>
         <Burbujas e={e} mensajes={chatDe(e, c.id)} />
         <div className={styles.componer}>
-          <div className={styles.pastillas}>
-            {esMadre &&
-              MADRE.respuestas.map((r) => (
-                <button key={r} type="button" className={styles.pastilla} onClick={() => hacer((s) => contestarMadre(s, r))}>
-                  {r}
-                </button>
-              ))}
-            {esMadre && puedeConMadre(e) && (
-              <button type="button" className={cn(styles.pastilla, styles.pastillaAzul)} onClick={() => hacer(mandarConMadre)}>
-                {MADRE.boton.replaceAll('{n}', e.nombre)}
-              </button>
-            )}
-            <button type="button" className={styles.pastilla} onClick={() => abrir('contactos', c.id)}>
-              {MENSAJES_UI.verFicha}
-            </button>
-          </div>
+          <HudMensajes grupos={ct ? gruposContacto(e, ct) : []} onElegir={(cat, op) => hacer((s) => elegirContacto(s, c.id, cat, op))} />
         </div>
       </>
     );
@@ -225,19 +256,7 @@ function VistaChat({ c, e, hacer, abrir, setSub }: PropsApp & { c: Conversacion 
       </div>
       <Burbujas e={e} mensajes={e.chat} onQueja={(id, op) => hacer((s) => contestarQueja(s, id, op))} />
       <div className={styles.componer}>
-        <div className={styles.pastillas}>
-          <button type="button" className={styles.pastilla} aria-label={MENSAJES_UI.foto} onClick={() => abrir('camara')} style={{ display: 'grid', placeItems: 'center' }}>
-            <Glifo id="camara" size={18} color="#0a84ff" />
-          </button>
-          {PREDEFINIDOS.map((p) => (
-            <button key={p.id} type="button" className={styles.pastilla} disabled={!puede} onClick={() => hacer((s) => mandarMensaje(s, p.id))}>
-              {p.texto}
-            </button>
-          ))}
-          <button type="button" className={styles.pastilla} onClick={() => hacer(noMandar)}>
-            {MENSAJES_UI.noContestar}
-          </button>
-        </div>
+        <HudMensajes grupos={gruposEl(e)} apagado={!puede} onElegir={(cat, op) => hacer((s) => elegirEl(s, cat, op))} />
       </div>
     </>
   );

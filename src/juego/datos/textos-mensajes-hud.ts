@@ -81,6 +81,7 @@ export const DICHO = {
   encargoEl: 'Tengo un nombre: {n}.',
   cancelar: 'Cancélalo.',
   preguntar: '¿Cómo va?',
+  hijo: 'Señora, {n} la extraña mucho. ¿Por qué no le marca y se lo lleva a comer?',
 } as const;
 
 /** Lo que te contestan. */
@@ -96,6 +97,8 @@ export const CONTESTA = {
   amenazaBien: ['…Ok. No digo nada.', 'Tranquila. No voy a decir nada.'],
   amenazaMal: ['¿Me estás amenazando? Ahorita mismo le digo.', 'Ja. A ver quién le cree a quién.'],
   mentir: ['Mmm… ok.', 'No te creo nada, pero va.'],
+  mentirMal: ['Ajá. Y yo nací ayer.', 'No me hagas reír. Yo te vi.'],
+  madreHijo: ['Ay, mi niño. Ahorita le marco.', 'Sí, mija, que venga. Le hago su caldito.'],
   encargo: ['ok'],
   cancelar: ['ok'],
   preguntar: ['Todavía.', 'Paciencia.', 'Ya mero.'],
@@ -105,3 +108,12 @@ export const CONTESTA = {
 
 /** Cuando alguien no contesta (está muerto o encerrado). */
 export const SIN_RESPUESTA = 'No contesta.';
+
+/** Los letreros del HUD de mensajes. */
+export const HUD = {
+  nuevo: 'Nuevo mensaje',
+  para: 'Para:',
+  nadaQueDecir: 'Ahorita no hay nada que decirle.',
+  llamar: 'Llamar',
+  apagado: 'Sin batería para escribir.',
+} as const;

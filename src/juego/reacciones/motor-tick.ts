@@ -18,6 +18,7 @@ import { dejarPrenda, pasoLenceria, ponerLenceria, reponerLenceria } from './len
 import { pasoHueco } from './distracciones';
 import { elegirVisita, pasoEncierro, situacionVisita } from './encierro';
 import { pasoFinales } from './finales';
+import { escribirDe } from './chats';
 import { acumular, ahora, ajustar, anotar, aplicarAcumulados, cerrarSituacion, ponerSituacion } from './sistemas-estado';
 import type { Evento, Fuente, Rng } from './sistemas-estado';
 import type { DOS_OPCIONES, AMANTE_OPCIONES } from '../datos/textos-salidas';
@@ -85,6 +86,11 @@ export function resolverEvento(s: Estado, ev: Evento, rng: Rng = Math.random): E
     case 'testigo':
       return resolverTestigo(s, String(d.contacto));
     case 'mensaje': {
+      // La respuesta de un contacto va a su chat (si sigue vivo).
+      if (d.contacto) {
+        const c = s.contactos.find((x) => x.id === String(d.contacto));
+        return c && !c.muerto ? escribirDe(s, c.id, String(d.texto)) : s;
+      }
       if (d.de && d.de !== 'el') return anotar(s, `«${String(d.texto)}»`);
       let x = resolverMensaje(s, String(d.texto), !!d.aprieta);
       if (d.amor) x = x.enActo ? amorEnElActo(x, rng) : { ...x, senal: { ...x.senal, impulso: x.senal.impulso + 1 } };

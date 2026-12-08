@@ -900,7 +900,7 @@ export default function Paseo() {
 
       {/* Las situaciones del mundo: pagar, cobros, el cruce, vestirte, la lencería… En el momento solo las urgentes. */}
       {e.situacion && !resultado && !e.aviso && (!enCurso || e.situacion.urgente) && (
-        <PanelSituacion e={e} alto={!!enCurso} onElegir={(id) => hacer((s) => elegirOpcion(s, id))} />
+        <PanelSituacion e={e} alto={!!enCurso} encima={tel} onElegir={(id) => hacer((s) => elegirOpcion(s, id))} />
       )}
 
       {/* La puerta: él toca y tú decides (también encima del momento) */}

@@ -16,11 +16,12 @@ const con = (t: string, e: Estado): string => t.replaceAll('{n}', e.nombre);
    LAS SITUACIONES: un panel con opciones (pagar, cobro, cruce, prenda…)
    ===================================================================== */
 
-export function PanelSituacion({ e, alto, onElegir }: { e: Estado; alto?: boolean; onElegir: (id: string) => void }) {
+export function PanelSituacion({ e, alto, encima, onElegir }: { e: Estado; alto?: boolean; encima?: boolean; onElegir: (id: string) => void }) {
   const s = e.situacion;
   if (!s) return null;
+  // Con el teléfono abierto, el panel va por encima (pagar desde un chat, por ejemplo).
   return (
-    <div className={cn(styles.velo, alto && styles.veloAlto)}>
+    <div className={cn(styles.velo, alto && styles.veloAlto, encima && styles.veloEncima)}>
       <div className={styles.hoja} role="dialog" aria-label={s.titulo}>
         <h2 className={styles.hojaH}>{s.titulo}</h2>
         <p className={styles.texto}>{s.texto}</p>
