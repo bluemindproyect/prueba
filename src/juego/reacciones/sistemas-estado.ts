@@ -1,5 +1,6 @@
 import type { Estado } from './reacciones-del-mundo';
 import { modsVacios } from './rutina-efectiva';
+import { CONJUNTOS } from '../datos/textos-lenceria';
 import type { ModsRutina } from './rutina-efectiva';
 
 /**
@@ -335,7 +336,8 @@ export type TipoSituacion =
   | 'final'
   | 'velorio'
   | 'acusacion'
-  | 'aviso';
+  | 'aviso'
+  | 'prenda';
 export interface Situacion {
   id: string;
   tipo: TipoSituacion;
@@ -468,6 +470,27 @@ export interface HiloMuerto {
   resumen: ResumenDanio | null;
 }
 
+/** Dónde está una prenda de lencería. */
+export type SitioPrenda = 'armario' | 'puesta' | 'piso' | 'cama' | 'buro' | 'bano' | 'guardadaPorEl';
+export interface Prenda {
+  id: string;
+  /** id del conjunto (`CONJUNTOS`) */
+  conjunto: string;
+  lenceria: true;
+  /** 0 a 100: sube 4 por minuto puesta sin bañarte, baja 20 con la lavadora */
+  mancha: number;
+  sitio: SitioPrenda;
+  /** el cuarto donde la dejaste (null si está puesta, en el cajón o con él) */
+  lugar: string | null;
+  humeda: boolean;
+  /** se secó tiesa y cambió de color */
+  seca: boolean;
+  /** minuto en que la dejaste */
+  dejadaEn: number;
+  /** ya atravesó a la ropa de encima */
+  atraveso: boolean;
+}
+
 export interface Sistemas {
   rutinaMods: ModsRutina;
   distracciones: Record<TipoDistraccion, number>;
@@ -562,6 +585,10 @@ export interface Sistemas {
   cuenta: CuentaDanio;
   /** el día en que empezó este ciclo */
   inicioCiclo: number;
+  /** la lencería: los conjuntos y dónde quedó cada uno */
+  prendas: Prenda[];
+  /** tuviste un encuentro hoy y no te has bañado: lo que dejó el otro sigue ahí */
+  residuoOtro: { con: string; dia: number } | null;
 }
 
 export const PRIORIDAD: Record<TipoEvento, number> = {
@@ -656,6 +683,8 @@ export function sistemasFrescos(): Sistemas {
     hilos: [],
     cuenta: { vistos: 0, llantos: 0, gritos: 0, gastado: 0, mentiras: 0, seguros: 0, encierros: 0 },
     inicioCiclo: 1,
+    prendas: CONJUNTOS.map((c) => ({ id: `l-${c.id}`, conjunto: c.id, lenceria: true, mancha: 0, sitio: 'armario', lugar: null, humeda: false, seca: false, dejadaEn: 0, atraveso: false })),
+    residuoOtro: null,
   };
 }
 

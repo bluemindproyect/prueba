@@ -518,7 +518,7 @@ export function limpiar(e: Estado, que: Limpieza): Estado {
     r.olor = 0;
     r.despeinada = false;
     t = 'Te bañas hasta no oler a nadie. Te peinas frente al espejo: ya no se nota nada.';
-    e = { ...e, cuerpo: { ...e.cuerpo, manchas: 0, errores: [], marcados: false, sudorReal: 0, sudorFalso: 0, olorDe: null, vistos: [] } };
+    e = { ...e, residuoOtro: null, cuerpo: { ...e.cuerpo, manchas: 0, errores: [], marcados: false, sudorReal: 0, sudorFalso: 0, olorDe: null, vistos: [] } };
   } else {
     r.escondido = true;
     r.sabanas = false;

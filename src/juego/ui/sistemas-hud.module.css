@@ -1,0 +1,444 @@
+/* El medallón de él, el teléfono, la puerta y las situaciones. Flota encima del cuarto. */
+
+.medallon {
+  position: absolute;
+  z-index: 6;
+  width: 58px;
+  height: 58px;
+  border-radius: 50%;
+  border: 0;
+  padding: 0;
+  background: #1b1526;
+  display: grid;
+  place-items: center;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.45);
+  transition: box-shadow 0.4s;
+}
+.medallon svg {
+  position: absolute;
+  inset: 0;
+}
+.medallonIco {
+  font-size: 1.45rem;
+  line-height: 1;
+}
+.ai { top: calc(env(safe-area-inset-top, 0px) + 3.4rem); left: 0.75rem; }
+.ad { top: calc(env(safe-area-inset-top, 0px) + 3.4rem); right: 0.75rem; }
+.bi { bottom: 6.6rem; left: 0.75rem; }
+.bd { bottom: 6.6rem; right: 0.75rem; }
+.golpe {
+  animation: golpe 0.5s ease;
+}
+@keyframes golpe {
+  0% { transform: scale(1); }
+  35% { transform: scale(1.18); }
+  100% { transform: scale(1); }
+}
+.medallonEtiqueta {
+  position: absolute;
+  top: 64px;
+  white-space: nowrap;
+  background: rgba(10, 7, 16, 0.92);
+  border-radius: 10px;
+  padding: 0.3rem 0.55rem;
+  font-family: var(--util);
+  font-size: 0.72rem;
+  color: var(--text);
+  pointer-events: none;
+}
+.ad .medallonEtiqueta, .bd .medallonEtiqueta { right: 0; }
+.ai .medallonEtiqueta, .bi .medallonEtiqueta { left: 0; }
+.bi .medallonEtiqueta, .bd .medallonEtiqueta { top: auto; bottom: 64px; }
+
+/* El botón del teléfono en la barra de arriba */
+.telBtn {
+  position: relative;
+  background: rgba(255, 255, 255, 0.08);
+  border: 0;
+  color: var(--text);
+  height: 36px;
+  min-width: 44px;
+  border-radius: 10px;
+  font-size: 1.1rem;
+  padding: 0 0.4rem;
+  display: flex;
+  align-items: center;
+  gap: 0.2rem;
+}
+.telBat {
+  font-family: var(--util);
+  font-size: 0.62rem;
+  color: var(--muted);
+}
+.badge {
+  position: absolute;
+  top: -5px;
+  right: -5px;
+  min-width: 18px;
+  height: 18px;
+  border-radius: 9px;
+  background: #e8507f;
+  color: #fff;
+  font-family: var(--util);
+  font-size: 0.66rem;
+  display: grid;
+  place-items: center;
+  padding: 0 4px;
+}
+
+/* Hojas */
+.velo {
+  position: fixed;
+  inset: 0;
+  background: rgba(10, 7, 16, 0.72);
+  z-index: 47;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+}
+.veloAlto {
+  z-index: 57;
+}
+.hoja {
+  background: #1b1526;
+  border-radius: 18px 18px 0 0;
+  max-height: 86dvh;
+  display: flex;
+  flex-direction: column;
+  padding: 0.9rem 1rem calc(env(safe-area-inset-bottom, 0px) + 0.9rem);
+  animation: sube 0.22s ease;
+}
+@keyframes sube {
+  from { transform: translateY(100%); }
+  to { transform: none; }
+}
+.hojaH {
+  font-family: var(--display);
+  font-style: italic;
+  font-size: 1.35rem;
+  margin: 0 0 0.3rem;
+  color: #fff;
+}
+.texto {
+  font-family: var(--prose);
+  font-size: 1.05rem;
+  line-height: 1.4;
+  color: var(--text);
+  margin: 0.2rem 0 0.9rem;
+}
+.opciones {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+  overflow-y: auto;
+}
+.op {
+  background: var(--raised);
+  color: var(--text);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 0.6rem 0.7rem;
+  min-height: 46px;
+  text-align: left;
+  font-family: var(--prose);
+  font-size: 0.98rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.1rem;
+}
+.op:active { transform: scale(0.98); }
+.op:disabled { opacity: 0.4; }
+.op small {
+  font-family: var(--util);
+  font-size: 0.7rem;
+  color: var(--muted);
+}
+.opRosa {
+  border-color: #e8507f;
+}
+
+/* El teléfono */
+.tel {
+  height: 86dvh;
+}
+.telArriba {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-bottom: 0.5rem;
+}
+.telArriba h2 {
+  flex: 1;
+  margin: 0;
+  font-family: var(--display);
+  font-style: italic;
+  font-size: 1.3rem;
+  color: #fff;
+}
+.chico {
+  background: transparent;
+  border: 1px solid var(--line);
+  color: var(--muted);
+  border-radius: 10px;
+  padding: 0.3rem 0.6rem;
+  font-family: var(--util);
+  font-size: 0.75rem;
+}
+.apps {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 0.3rem;
+  margin-bottom: 0.6rem;
+}
+.app {
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid transparent;
+  border-radius: 12px;
+  color: var(--text);
+  padding: 0.35rem 0.1rem;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.1rem;
+  font-size: 1.2rem;
+  position: relative;
+}
+.app span {
+  font-family: var(--util);
+  font-size: 0.58rem;
+  color: var(--muted);
+}
+.appOn {
+  border-color: #e8507f;
+  background: rgba(232, 80, 127, 0.12);
+}
+.pantalla {
+  flex: 1;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+  padding-bottom: 0.5rem;
+}
+.vacio {
+  color: var(--muted);
+  font-family: var(--util);
+  font-size: 0.8rem;
+  text-align: center;
+  margin: 1rem 0;
+}
+
+/* Chat */
+.msgs {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+}
+.msg {
+  max-width: 80%;
+  padding: 0.45rem 0.65rem;
+  border-radius: 14px;
+  font-family: var(--prose);
+  font-size: 0.95rem;
+  line-height: 1.3;
+}
+.msgEl {
+  align-self: flex-start;
+  background: #2b2236;
+  border-bottom-left-radius: 4px;
+}
+.msgYo {
+  align-self: flex-end;
+  background: #8a2c50;
+  color: #fff;
+  border-bottom-right-radius: 4px;
+}
+.msg small {
+  display: block;
+  font-family: var(--util);
+  font-size: 0.6rem;
+  color: rgba(255, 255, 255, 0.5);
+  margin-top: 0.15rem;
+}
+.fila {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+}
+.pill {
+  background: var(--raised);
+  border: 1px solid var(--line);
+  color: var(--text);
+  border-radius: 999px;
+  padding: 0.4rem 0.7rem;
+  font-family: var(--prose);
+  font-size: 0.88rem;
+}
+.pill:disabled { opacity: 0.4; }
+.sub {
+  font-family: var(--util);
+  font-size: 0.68rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--muted);
+  margin: 0.5rem 0 0.1rem;
+}
+
+/* Tarjetas (contactos, fichas, boletos, planes) */
+.tarjeta {
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 0.55rem 0.65rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+}
+.tarjeta b {
+  color: #fff;
+  font-family: var(--prose);
+}
+.tarjeta p {
+  margin: 0;
+  font-family: var(--util);
+  font-size: 0.74rem;
+  color: var(--muted);
+}
+.barra {
+  height: 6px;
+  border-radius: 3px;
+  background: rgba(255, 255, 255, 0.1);
+  overflow: hidden;
+}
+.barra i {
+  display: block;
+  height: 100%;
+  border-radius: 3px;
+  transition: width 0.4s;
+}
+.fotos {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 0.35rem;
+}
+.foto {
+  aspect-ratio: 3 / 4;
+  border-radius: 10px;
+  background: linear-gradient(160deg, #3b2a46, #1d1626);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.2rem;
+  font-size: 1.5rem;
+  border: 1px solid var(--line);
+}
+.foto span {
+  font-family: var(--util);
+  font-size: 0.6rem;
+  color: var(--muted);
+  text-align: center;
+}
+.form {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 0.35rem 0.6rem;
+  align-items: center;
+  font-family: var(--util);
+  font-size: 0.78rem;
+  color: var(--muted);
+}
+.form select {
+  background: var(--raised);
+  color: var(--text);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 0.35rem;
+  font-family: var(--prose);
+  font-size: 0.9rem;
+}
+.grande {
+  font-family: var(--display);
+  font-size: 2rem;
+  color: #fff;
+}
+
+/* La puerta */
+.puerta {
+  position: fixed;
+  left: 0.6rem;
+  right: 0.6rem;
+  top: calc(env(safe-area-inset-top, 0px) + 0.6rem);
+  z-index: 56;
+  background: rgba(27, 21, 38, 0.97);
+  border: 1px solid #d8323c;
+  border-radius: 16px;
+  padding: 0.7rem 0.8rem;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
+  max-height: 60dvh;
+  overflow-y: auto;
+}
+.puerta h3 {
+  margin: 0 0 0.25rem;
+  font-family: var(--display);
+  font-style: italic;
+  color: #fff;
+  font-size: 1.15rem;
+}
+.puerta .opciones {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+}
+.tiembla {
+  animation: tiembla 0.35s ease;
+}
+@keyframes tiembla {
+  0%, 100% { transform: none; }
+  25% { transform: translateX(-4px); }
+  75% { transform: translateX(4px); }
+}
+
+/* El globo del recuerdo (el otro encima de ti), en la esquina del momento */
+.globo {
+  position: absolute;
+  z-index: 3;
+  top: 0.5rem;
+  right: 0.5rem;
+  width: 96px;
+  height: 96px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.1);
+  border: 2px solid rgba(255, 255, 255, 0.35);
+  backdrop-filter: blur(2px);
+  overflow: hidden;
+  pointer-events: none;
+  animation: late 1s ease-in-out infinite;
+  transition: opacity 0.4s;
+}
+@keyframes late {
+  0%, 100% { transform: scale(1); }
+  40% { transform: scale(1.08); }
+}
+.residuo {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.35rem;
+  margin: 0.3rem 0;
+}
+.residuo button {
+  background: #2b2236;
+  border: 1px solid #e8507f;
+  color: var(--text);
+  border-radius: 10px;
+  padding: 0.4rem 0.5rem;
+  text-align: left;
+  font-family: var(--prose);
+  font-size: 0.85rem;
+  display: flex;
+  flex-direction: column;
+}
+.residuo button small {
+  font-family: var(--util);
+  font-size: 0.62rem;
+  color: var(--muted);
+}

@@ -123,7 +123,11 @@ interface Props {
   luz: 0 | 1 | 2;
   puertas: { izq: Destino; der: Destino };
   gente: readonly Figura[];
-  ropa: 'normal' | 'bikini';
+  ropa: 'normal' | 'bikini' | 'lenceria';
+  /** la lencería puesta: su color, el encaje y la mancha */
+  lenceria?: { color: string; encaje: string; mancha: number; seca: boolean } | null;
+  /** lo que dejaste tirado en este cuarto (a la vista de quien entre) */
+  tiradas?: readonly { id: string; color: string; mancha: number; humeda: boolean; seca: boolean; sitio: string }[];
   /** sube cada vez que se cambia de ropa, para el destello */
   ropaN: number;
   /** trae el pelo revuelto (hasta que se bañe) */
@@ -481,6 +485,20 @@ export function Escenario(props: Props) {
     >
       <svg className={styles.svg} viewBox={`${f1(camX)} 0 ${f1(vw)} ${ALTO}`} preserveAspectRatio="xMidYMid slice" role="img" aria-label="Tu lugar">
         <Cuarto escena={escena} ancho={ancho} luz={luz} puertas={puertas} />
+        {/* La lencería que dejaste: en el piso con la mancha hacia arriba; con brillo si sigue húmeda. */}
+        {(props.tiradas ?? []).map((t, i) => {
+          const x = Math.round(ancho * (t.sitio === 'buro' ? 0.18 : t.sitio === 'cama' ? 0.62 : t.sitio === 'bano' ? 0.82 : 0.42) + i * 14);
+          const y = t.sitio === 'buro' ? PISO - 74 : t.sitio === 'cama' ? PISO - 58 : t.sitio === 'bano' ? PISO - 120 : PISO - 4;
+          const m = t.mancha / 100;
+          return (
+            <g key={t.id} transform={`translate(${x} ${y})`} pointerEvents="none">
+              <path d="M-11 0 Q-6 -7 0 -3 Q6 -7 11 0 Q0 4 -11 0Z" fill={t.color} stroke="#000" strokeOpacity="0.25" strokeWidth="0.6" />
+              <path d="M-6 3 L6 3 L3 8 L-3 8Z" fill={t.color} stroke="#000" strokeOpacity="0.25" strokeWidth="0.6" />
+              {m > 0.02 && <ellipse cx="0" cy="5.5" rx={1.5 + m * 3} ry={1 + m * 1.6} fill={t.seca ? '#8a7a5a' : '#3b2a33'} opacity={0.35 + m * 0.4} />}
+              {t.humeda && <circle cx="2.5" cy="4.5" r="1.4" fill="#fff" opacity="0.85" />}
+            </g>
+          );
+        })}
         {figuras.map((g) => (
           <PersonaFig key={g.id} fig={g} mira={p.x < g.x ? -1 : 1} cerca={cercaRef.current === g.id} />
         ))}
@@ -495,7 +513,14 @@ export function Escenario(props: Props) {
           </g>
         )}
         <g transform={poner(p.x, p.dir, SE, sube)}>
-          <Cuerpo g={gestoElla} ropa={ropa === 'bikini' ? ROPA_BIKINI : ROPA_CASUAL} pose={poseElla} despeinada={props.despeinada} giro={22} />
+          <Cuerpo
+            g={gestoElla}
+            ropa={ropa === 'lenceria' && props.lenceria ? { tipo: 'bikini', vestido: props.lenceria.color, sombra: props.lenceria.encaje, short: props.lenceria.color, zapatos: ROPA_BIKINI.zapatos } : ropa === 'bikini' ? ROPA_BIKINI : ROPA_CASUAL}
+            pose={poseElla}
+            despeinada={props.despeinada}
+            giro={22}
+            encaje={ropa === 'lenceria' && props.lenceria ? { color: props.lenceria.encaje, mancha: props.lenceria.mancha, seca: props.lenceria.seca } : undefined}
+          />
         </g>
         {ropaN > 0 && (
           <g key={ropaN} className={styles.destello} style={{ transformOrigin: `${p.x}px ${PISO - 100}px` }}>

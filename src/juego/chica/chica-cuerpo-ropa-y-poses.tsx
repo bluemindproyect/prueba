@@ -191,9 +191,13 @@ function Brazo({ s, a1, a2 }: { s: 1 | -1; a1: number; a2: number }) {
  * Ella con el cuerpo 3D (`cuerpo3d/cuerpo-3d.ts`). Acepta la pose y la ropa de siempre y las convierte.
  * `giro` gira la cámara (0 de frente). `mojada` y `despeinada` se aceptan por compatibilidad.
  */
-export function Cuerpo({ g, ropa, pose, giro = 0 }: { g: Gesto; ropa: Ropa; pose: Pose; mojada?: boolean; despeinada?: boolean; giro?: number }) {
+export function Cuerpo({ g, ropa, pose, giro = 0, encaje }: { g: Gesto; ropa: Ropa; pose: Pose; mojada?: boolean; despeinada?: boolean; giro?: number; encaje?: { color: string; mancha: number; seca?: boolean } }) {
   const uid = useId().replace(/[^a-zA-Z0-9]/g, '');
-  const svg = useMemo(() => dibujarCuerpo3D(ELLA_3D, poseDeElla(pose), { gesto: g, uid: `e${uid}`, giro, ropaElla: ropaDeElla(ropa, PIEL) }), [g, ropa, pose, giro, uid]);
+  const em = encaje ? Math.round(encaje.mancha / 4) : -1;
+  const svg = useMemo(
+    () => dibujarCuerpo3D(ELLA_3D, poseDeElla(pose), { gesto: g, uid: `e${uid}`, giro, ropaElla: ropaDeElla(ropa, PIEL), encaje }),
+    [g, ropa, pose, giro, uid, em, encaje?.color, encaje?.seca], // eslint-disable-line react-hooks/exhaustive-deps
+  );
   return <g dangerouslySetInnerHTML={{ __html: svg }} />;
 }
 

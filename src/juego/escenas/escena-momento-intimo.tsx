@@ -26,8 +26,20 @@ import { ELLA_3D, articulaciones3D, hombre3D, poseDeElla, poseDeEl, ropaDeElla, 
 import { manchasSvg } from '../cuerpo3d/manchas';
 import type { DondeManchas } from '../cuerpo3d/manchas';
 import { ACTOS, variable } from '../ajustes/ajustes';
+import { LINEAS_RESIDUO, RESPUESTAS_RESIDUO } from '../datos/textos-lenceria';
+import type { RespuestaResiduo } from '../datos/textos-lenceria';
 import { cn } from '@/lib/cn';
 import styles from '../juego-principal.module.css';
+import hud from '../ui/sistemas-hud.module.css';
+
+/** Lo que pasó con el rastro del otro cuando estabas con él. */
+export interface ResiduoFin {
+  /** él lo vio */
+  visto: boolean;
+  respuestas: RespuestaResiduo[];
+  /** la mentira se sostuvo (null si no mentiste) */
+  mentiraOk: boolean | null;
+}
 
 
 /**
@@ -119,10 +131,18 @@ interface Props {
   etapa: number;
   sospecha: number;
   plan: Plan;
-  onFin: (final: Final, alcanzado: number, reaccion?: Reaccion, mamada?: ResultadoM, segundos?: number) => void;
+  /** es con él (Daniel): nadie más entra */
+  conEl?: boolean;
+  /** traes el rastro del otro de hoy: se le ve en la verga a él y sale el globo */
+  residuo?: { nombre: string; look: Look } | null;
+  /** la lencería que traes puesta */
+  lenceria?: { color: string; encaje: string; mancha: number } | null;
+  /** cambia cuando él entra desde afuera (abriste la puerta o llegó el cerrajero) */
+  entra?: number;
+  onFin: (final: Final, alcanzado: number, reaccion?: Reaccion, mamada?: ResultadoM, segundos?: number, residuo?: ResiduoFin) => void;
 }
 
-export function Momento({ escena, ancho, luz, lugar, otro, nombreEl, etapa, plan, onFin }: Props) {
+export function Momento({ escena, ancho, luz, lugar, otro, nombreEl, etapa, plan, conEl = false, residuo = null, lenceria = null, entra = 0, onFin }: Props) {
   const [t, setT] = useState(0);
   const [ritmo, setRitmo] = useState<Ritmo>('firme');
   const ritmoRef = useRef<Ritmo>('firme');
@@ -130,6 +150,11 @@ export function Momento({ escena, ancho, luz, lugar, otro, nombreEl, etapa, plan
   const [fase, setFase] = useState<Fase>('sube');
   const [desde, setDesde] = useState(0); // segundos desde que cambió la fase
   const [linea, setLinea] = useState(plan.publico ? 'Le bajas el pantalón ahí mismo.' : 'Cierras la puerta.');
+  // El rastro del otro: cuándo lo vio él, qué le respondiste y si el globo sigue.
+  const [vio, setVio] = useState(false);
+  const [globo, setGlobo] = useState(false);
+  const [panelResiduo, setPanelResiduo] = useState(false);
+  const resp = useRef<ResiduoFin>({ visto: false, respuestas: [], mentiraOk: null });
   const [reaccion, setReaccion] = useState<Reaccion | null>(null);
   const [mm, setMm] = useState<EstadoMamada | null>(null);
   // Tú eliges el acto y la intensidad; él termina solo cuando su excitación llega a TERMINA_EN.
@@ -163,7 +188,7 @@ export function Momento({ escena, ancho, luz, lugar, otro, nombreEl, etapa, plan
   const terminar = (final: Final, espera: number) => {
     if (fin.current) return;
     fin.current = true;
-    window.setTimeout(() => alFin.current(final, tRef.current, reaccion ?? undefined, mamadaHecha.current, segundos.current), espera);
+    window.setTimeout(() => alFin.current(final, tRef.current, reaccion ?? undefined, mamadaHecha.current, segundos.current, residuo ? resp.current : undefined), espera);
   };
 
   // El reloj del momento: la excitación sube con el ritmo y nunca termina sola.
@@ -195,6 +220,19 @@ export function Momento({ escena, ancho, luz, lugar, otro, nombreEl, etapa, plan
     }
   }, [t, fase, plan.entra, plan.en]);
 
+  // Él entra desde afuera: le abriste la puerta o llegó con el cerrajero.
+  const entraAntes = useRef(entra);
+  useEffect(() => {
+    if (entra === entraAntes.current) return;
+    entraAntes.current = entra;
+    if (conEl || fin.current) return;
+    const f = faseRef.current;
+    if (f === 'sube' || f === 'pasos' || f === 'mamada') {
+      ir('decide');
+      navigator.vibrate?.([30, 60, 30]);
+    }
+  }, [entra, conEl]);
+
   /** Tú decides cuándo termina. */
   const acabar = () => terminar(reaccion ? 'visto' : 'completo', 0);
 
@@ -217,6 +255,41 @@ export function Momento({ escena, ancho, luz, lugar, otro, nombreEl, etapa, plan
   const seguir = () => {
     setReaccion(elegirReaccion(etapa));
     ir('frente');
+  };
+
+  /** Le respondes cuando ve el rastro del otro. */
+  const responder = (r: RespuestaResiduo) => {
+    resp.current = { ...resp.current, respuestas: [...resp.current.respuestas, r] };
+    const n = (x: string) => x.replace(/\{n\}/g, nombreEl);
+    if (r === 'mentir') {
+      // Funciona si no te toca ahí; de pie o de perrito te toca, y casi siempre se cae.
+      const ok = acto === 'cerca' || acto === 'abrazo' || acto === 'beso' || Math.random() < 0.3;
+      resp.current = { ...resp.current, mentiraOk: ok };
+      setLinea(n(ok ? LINEAS_RESIDUO.mentirBien : LINEAS_RESIDUO.mentirMal));
+      if (ok) setGlobo(false);
+      setPanelResiduo(!ok);
+    } else if (r === 'gaslight') {
+      setIntensidad((x) => Math.min(100, x + 25));
+      setRitmo('rapido');
+      setLinea(n(LINEAS_RESIDUO.gaslight));
+      setGlobo(false);
+      setPanelResiduo(false);
+    } else if (r === 'detener') {
+      setLinea(n(LINEAS_RESIDUO.detener));
+      setGlobo(false);
+      setPanelResiduo(false);
+      ir('parando');
+      terminar('parado', 2900);
+    } else if (r === 'confundir') {
+      setActo('perrito');
+      setEnActo(0);
+      setLinea(n(LINEAS_RESIDUO.confundir));
+      setPanelResiduo(false);
+    } else {
+      setLinea(n(LINEAS_RESIDUO.ignorar));
+      setPanelResiduo(false);
+    }
+    navigator.vibrate?.(20);
   };
 
   /** Eliges un acto; si tocas el que ya está, lo paras (vuelves a solo acercarte). */
@@ -365,10 +438,14 @@ export function Momento({ escena, ancho, luz, lugar, otro, nombreEl, etapa, plan
   const tramoActo = acto === 'depie' || acto === 'perrito' ? 3 : acto === 'beso' ? 1 : 0;
   const tramo = Math.max(fase4, tramoActo) as Tramo;
   const ropa = ropaDe(tramo);
-  const ropaElla = ropa === 'bikini' ? ROPA_BIKINI : ropa === 'topFuera' ? ROPA_TOP_FUERA : ROPA_DESNUDA;
+  const ropaLen: Ropa | null = lenceria ? { tipo: 'bikini', vestido: lenceria.color, sombra: lenceria.encaje, short: lenceria.color, zapatos: ROPA_BIKINI.zapatos } : null;
+  const ropaElla = ropa === 'bikini' ? (ropaLen ?? ROPA_BIKINI) : ropa === 'topFuera' ? (ropaLen ? { ...ropaLen, vestido: PIEL, sombra: PIEL_SOMBRA } : ROPA_TOP_FUERA) : ROPA_DESNUDA;
   // A él se le va levantando con el termómetro; sin ropa se le ve.
   const desnudoEl = ropa !== 'bikini' || mamando;
   const ereccion = mamando ? 1 : Math.min(1, 0.3 + t / 90);
+  // El rastro del otro se le ve desde que se desnuda; a los pocos segundos él mira hacia abajo.
+  const conRastro = conEl && !!residuo && desnudoEl;
+  const residuoBr = !conRastro ? 0 : acto === 'depie' || acto === 'perrito' ? 0.45 + 0.55 * Math.abs(Math.sin(enActo * EMPUJE[ritmo] * 0.5)) : 0.55;
   // Él recoge el top del suelo cuando entra.
   const topX = fase === 'frente' ? puertaX + 62 : centro + 92;
   const corrida = t >= TERMINA_EN || (mamando && (mm?.fase === 'corrida' || pasoElFinal));
@@ -395,6 +472,7 @@ export function Momento({ escena, ancho, luz, lugar, otro, nombreEl, etapa, plan
   // Se le levanta con la excitación; después de terminar baja un poco.
   const poseOtro3D = poseDeEl({ ...poseOtro, ereccion: corrida && !mamando ? 0.55 : ereccion });
   const ropaElla3D = ropaDeElla(ropaElla, ELLA_3D.c.piel);
+  const encaje3D = lenceria && ropa !== 'desnuda' ? { color: lenceria.encaje, mancha: lenceria.mancha } : undefined;
   // El otro con su propia ropa (la de su `look`); Daniel, el que entra, con la suya.
   const ropaEl3D = desnudoEl ? null : { arriba: otro.look.ropa, abajo: otro.look.pantalon, zapatos: ROPA_EL.zapatos };
   const pjDaniel = hombre3D(LOOK_EL);
@@ -412,12 +490,26 @@ export function Momento({ escena, ancho, luz, lugar, otro, nombreEl, etapa, plan
         className={jadea ? styles.jadea : undefined}
         style={jadea ? { animationDuration: `${(1.25 - intensidad / 125).toFixed(2)}s` } : undefined}
         dangerouslySetInnerHTML={{
-          __html: dibujarCuerpo3D(pjElla, poseElla3D, { gesto: gestoEllaFinal, uid: `e${uid.current}`, giro: ellaGira, elev: ELEV, ropaElla: ropaElla3D }),
+          __html: dibujarCuerpo3D(pjElla, poseElla3D, { gesto: gestoEllaFinal, uid: `e${uid.current}`, giro: ellaGira, elev: ELEV, ropaElla: ropaElla3D, encaje: encaje3D }),
         }}
       />
       {manchas.current && <g dangerouslySetInnerHTML={{ __html: manchasSvg(articulaciones3D(pjElla, poseElla3D, ellaGira, ELEV), manchas.current.donde, 1, manchas.current.fuerza) }} />}
     </g>
   );
+
+  // Él mira hacia abajo y lo ve: sale el globo con el otro y tus respuestas.
+  useEffect(() => {
+    if (!conRastro || vio) return;
+    const id = window.setTimeout(() => {
+      setVio(true);
+      setGlobo(true);
+      setPanelResiduo(true);
+      resp.current = { ...resp.current, visto: true };
+      setLinea(LINEAS_RESIDUO.ve.replace(/\{n\}/g, nombreEl));
+      navigator.vibrate?.([20, 40, 20]);
+    }, 2600);
+    return () => window.clearTimeout(id);
+  }, [conRastro, vio, nombreEl]);
 
   // La frase cambia sola cada ~5 s mientras la escena sigue; al final se queda una.
   useEffect(() => {
@@ -437,14 +529,28 @@ export function Momento({ escena, ancho, luz, lugar, otro, nombreEl, etapa, plan
         : fase === 'frente' && r
           ? r.frases[pasoReaccion].replace(/\{n\}/g, nombreEl)
           : fase === 'parando'
-            ? otroOculto
-              ? `Lo escondes en ${esc.nombre}.`
-              : 'Rápido…'
+            ? conEl
+              ? linea
+              : otroOculto
+                ? `Lo escondes en ${esc.nombre}.`
+                : 'Rápido…'
             : linea;
 
   return (
     <div className={styles.momento} role="dialog" aria-label="El momento">
       <div className={styles.momentoEscena}>
+      {globo && residuo && (
+        <div className={hud.globo} style={{ animationDuration: `${(60 / bpm).toFixed(2)}s`, opacity: linea.includes('«') ? 0.35 : 0.85 }} aria-label={`El recuerdo de ${residuo.nombre}`}>
+          <svg viewBox="0 0 96 96" width="96" height="96" aria-hidden>
+            {/* ella acostada y el otro encima, en silueta */}
+            <ellipse cx="48" cy="70" rx="34" ry="7" fill="#f3d6c6" opacity="0.7" />
+            <circle cx="18" cy="64" r="6" fill="#f3d6c6" opacity="0.75" />
+            <path d="M22 56 Q48 44 76 56 L78 62 Q48 52 22 62Z" fill={residuo.look.piel} opacity="0.9" />
+            <circle cx="20" cy="50" r="7" fill={residuo.look.pelo} opacity="0.9" />
+            <path d="M70 58 Q82 52 86 64" stroke={residuo.look.piel} strokeWidth="5" strokeLinecap="round" fill="none" opacity="0.85" />
+          </svg>
+        </div>
+      )}
       <svg className={styles.svg} viewBox={`${x0} ${y0M} ${ventana} ${altoM}`} preserveAspectRatio="xMidYMid meet" role="img" aria-label={texto}>
         <Cuarto escena={escena} ancho={ancho} luz={luz} />
         {/* la sombra de él, alargada en el suelo desde la puerta */}
@@ -528,6 +634,7 @@ export function Momento({ escena, ancho, luz, lugar, otro, nombreEl, etapa, plan
                       giro: otroGira,
                       elev: ELEV,
                       ropaEl: ropaEl3D,
+                      residuo: residuoBr,
                     }),
                   }}
                 />
@@ -658,6 +765,16 @@ export function Momento({ escena, ancho, luz, lugar, otro, nombreEl, etapa, plan
             </div>
           )}
           {corrida && !mamando && <p className={styles.avisoMomento}>💦 {otro.nombre} terminó</p>}
+          {panelResiduo && fase !== 'parando' && (
+            <div className={hud.residuo} role="group" aria-label="Lo vio">
+              {(Object.keys(RESPUESTAS_RESIDUO) as RespuestaResiduo[]).map((k) => (
+                <button key={k} type="button" onClick={() => responder(k)}>
+                  {RESPUESTAS_RESIDUO[k].texto}
+                  <small>{RESPUESTAS_RESIDUO[k].detalle}</small>
+                </button>
+              ))}
+            </div>
+          )}
 
           <p className={styles.controlesTitulo}>Acto · tú lo empiezas y lo cambias</p>
           <div className={styles.actosMomento}>

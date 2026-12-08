@@ -489,6 +489,10 @@ export interface OpcionesCuerpo {
   ropaEl?: RopaEl | null;
   /** dibuja solo los brazos (para pintarlos encima de otra figura, como las manos de él en su cabeza) */
   soloBrazos?: boolean;
+  /** ella trae lencería: el encaje de las orillas y la mancha de la entrepierna (0 a 100) */
+  encaje?: { color: string; mancha: number; seca?: boolean };
+  /** él trae el rastro del otro en la verga: 0 nada, 1 brillo pleno (cambia con la luz y el vaivén) */
+  residuo?: number;
 }
 
 export function dibujarCuerpo3D(pj: Personaje3D, n: Pose3D, op: OpcionesCuerpo): string {
@@ -635,6 +639,23 @@ export function dibujarCuerpo3D(pj: Personaje3D, n: Pose3D, op: OpcionesCuerpo):
       unir(tramo(rP, pP, 3.9 * k, 3.6 * k), piel2, borde2, 1.8) +
       `<circle cx="${f(pP[0])}" cy="${f(pP[1])}" r="${f(4 * k)}" fill="${oscurecer(c.piel, 0.18)}" stroke="${borde2}" stroke-width="1.2"/>`;
     peneAtras = camZ(punta) < zPelvis - 4;
+    // El rastro del otro: una película transparente, irregular y brillosa en el tercio medio y cerca
+    // del glande, con el borde húmedo, grumos y un hilo corto en la punta.
+    const br = clamp(op.residuo ?? 0, 0, 1);
+    if (br > 0) {
+      const lx = pP[0] - rP[0], ly = pP[1] - rP[1], L2 = Math.hypot(lx, ly) || 1;
+      const dx = lx / L2, dy = ly / L2, nx = -dy, ny = dx;
+      const en = (t: number, o: number): string => `${f(rP[0] + lx * t + nx * o)} ${f(rP[1] + ly * t + ny * o)}`;
+      const w = 3.6 * k;
+      const ida = [0.26, 0.38, 0.5, 0.62, 0.74, 0.86, 0.97].map((t, i) => en(t, w * (0.7 + ((i * 37) % 7) / 22)));
+      const vuelta = [0.97, 0.84, 0.7, 0.57, 0.44, 0.3].map((t, i) => en(t, -w * (0.5 + ((i * 23) % 5) / 16)));
+      pene += `<path d="M${ida.join(' L')} L${vuelta.join(' L')}Z" fill="#eef4f7" fill-opacity="${f(0.2 + 0.22 * br)}" stroke="#ffffff" stroke-opacity="${f(0.3 + 0.45 * br)}" stroke-width="0.9" stroke-linejoin="round"/>` +
+        ([[0.45, 0.55, 1.4], [0.6, -0.25, 1], [0.78, 0.4, 1.2], [0.9, -0.45, 0.9], [0.34, -0.1, 0.8]] as const)
+          .map(([t, o, r]) => { const c0 = en(t, w * o).split(' '); return `<ellipse cx="${c0[0]}" cy="${c0[1]}" rx="${f(r * k)}" ry="${f(r * 0.7 * k)}" fill="#f8fbfc" fill-opacity="${f(0.5 + 0.35 * br)}"/>`; }).join('') +
+        `<path d="M${en(0.3, w * 0.42)} L${en(0.92, w * 0.5)}" fill="none" stroke="#ffffff" stroke-opacity="${f(0.2 + 0.65 * br)}" stroke-width="${f(1.2 * k)}" stroke-linecap="round"/>` +
+        `<path d="M${en(0.22, w * 0.6)} Q${en(0.16, 0)} ${en(0.2, -w * 0.5)}" fill="none" stroke="#eef4f7" stroke-opacity="${f(0.35 + 0.3 * br)}" stroke-width="1"/>` +
+        `<path d="M${f(pP[0])} ${f(pP[1])} q${f(dx * 4 + nx * 1.5)} ${f(dy * 4 + ny * 1.5 + 2)} ${f(dx * (3 + 5 * br))} ${f(dy * (3 + 5 * br) + 5)}" fill="none" stroke="#eef4f7" stroke-opacity="0.75" stroke-width="0.9" stroke-linecap="round"/>`;
+    }
   }
 
   // Ropa del torso
@@ -672,6 +693,26 @@ export function dibujarCuerpo3D(pj: Personaje3D, n: Pose3D, op: OpcionesCuerpo):
       const bulto = unir(tramo(proy(b0), proy(b1), (2.5 + 4 * er) * k, (2 + 3.4 * er) * k), oscurecer(ropaEl.abajo, -0.08), bB, 1.4);
       if (camZ(b1) >= zPelvis - 2) ropaTorso += bulto;
       else ropaAtras = bulto + ropaAtras;
+    }
+  }
+
+  // La lencería: encaje en las orillas y la mancha de la entrepierna, encima de la tela.
+  let encajeSvg = '';
+  if (pj.femenino && op.encaje && (tipoElla === 'bikini' || tipoElla === 'topFuera')) {
+    const ec = op.encaje.color;
+    const ondas = (y: number, x0: number, x1: number): string => {
+      let d = `M${f(x0)} ${y}`;
+      for (let x = x0; x < x1; x += 3) d += ` q1.5 2.2 3 0`;
+      return `<path d="${d}" fill="none" stroke="${ec}" stroke-width="0.9" stroke-opacity="0.9"/>`;
+    };
+    encajeSvg += pieza('pelvis', 16, 'frente', ondas(251, 120 - ca + 2, 120 + ca - 2) + ondas(266, 106, 134));
+    if (tipoElla === 'bikini') encajeSvg += pieza('pecho', 15, 'frente', ondas(167, 120 - bu - 2, 120 + bu + 2));
+    const mm = clamp(op.encaje.mancha, 0, 100) / 100;
+    if (mm > 0.02) {
+      const col = op.encaje.seca ? '#8a7a5a' : '#3b2a33';
+      encajeSvg += pieza('pelvis', 17, 'frente',
+        `<ellipse cx="120" cy="${f(270 - mm * 3)}" rx="${f(2.5 + mm * 6)}" ry="${f(2 + mm * 5.5)}" fill="${col}" fill-opacity="${f(0.22 + 0.4 * mm)}" ${fs}/>` +
+        (op.encaje.seca ? '' : `<ellipse cx="${f(118.5 - mm)}" cy="${f(267 - mm * 3)}" rx="${f(1 + mm * 1.6)}" ry="${f(0.7 + mm)}" fill="#fff" fill-opacity="${f(0.25 + 0.3 * mm)}"/>`));
     }
   }
 
@@ -715,5 +756,5 @@ export function dibujarCuerpo3D(pj: Personaje3D, n: Pose3D, op: OpcionesCuerpo):
   if (op.soloBrazos) return `${defs}${brazosSvg}`;
   return `${defs}${cabezaAtrasSvg}${cabezaLejos ? '' : peloDetras}${peneAtras ? pene : ''}${unir(atras.piel.join(''), c.piel, c.contorno)}${unir(atras.pie.join(''), colorPie, oscurecer(colorPie, 0.3), 2)}${ropaAtras}` +
     `${unir(pielCuerpo, c.piel, c.contorno)}<g clip-path="url(#c${uid})">${piezasFrente}${piezasEspalda}${gluteos}${piezaAbajo}${sombrasPiernas}</g>` +
-    `${unir(frente.pie.join(''), colorPie, oscurecer(colorPie, 0.3), 2)}${ropaTorso}${busto}${peneAtras ? '' : pene}${cabezaLejos ? '' : peloDelante}${brazosSvg}${cabezaLejos ? '' : cabeza}`;
+    `${unir(frente.pie.join(''), colorPie, oscurecer(colorPie, 0.3), 2)}${ropaTorso}${encajeSvg}${busto}${peneAtras ? '' : pene}${cabezaLejos ? '' : peloDelante}${brazosSvg}${cabezaLejos ? '' : cabeza}`;
 }

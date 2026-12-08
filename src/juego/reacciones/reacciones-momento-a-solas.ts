@@ -1,4 +1,5 @@
 import { SEDUCE } from '../datos/datos-lugares-personas-y-tiempos';
+import { FIN_CON_EL, LINEAS_RESIDUO } from '../datos/textos-lenceria';
 import type { Persona } from '../datos/datos-lugares-personas-y-tiempos';
 import { avanzar, chanceDeSi, elAqui, elCerca, etapaDe, fmt, lugarPorId, personas, tramoEl } from './reacciones-del-mundo';
 import type { Estado } from './reacciones-del-mundo';
@@ -243,4 +244,79 @@ export function terminarMomento(e: Estado, p: Persona, plan: Plan, final: Final,
   const nota = `+${ganado} de satisfacción con ${p.nombre}. ${frase}`;
   s = { ...s, ultima: nota, log: log(s, nota) };
   return { estado: s, ganado, motivos, final, frase };
+}
+
+/* ---------- el acto con él ---------- */
+
+/** Lo que pasó con el rastro del otro (lo manda el momento). */
+export interface ResiduoConEl {
+  visto: boolean;
+  respuestas: readonly ('mentir' | 'detener' | 'gaslight' | 'confundir' | 'ignorar')[];
+  mentiraOk: boolean | null;
+}
+
+/**
+ * Termina el acto con él. Le sube la ternura y le baja la sospecha… salvo que traigas el rastro
+ * del otro y lo haya visto: entonces depende de lo que le respondiste.
+ * - mentir: si te tocó, se cae (+15 y ficha); si no, se lo cree.
+ * - detener: lo dejas sin venirse (quiebre +10) y se queda con la duda.
+ * - gaslight: se lo cree (sospecha −20, quiebre −5).
+ * - confundir: −5; la mancha sigue.
+ * - ignorar (o no responder): +15 y te pregunta al final.
+ */
+export function terminarConEl(e: Estado, final: Final, alcanzado: number, segundos: number, residuo: ResiduoConEl | undefined, nombreOtro: string, rng: Rng = Math.random): Resultado {
+  const n = e.nombre;
+  const motivos: { icono: string; texto: string }[] = [];
+  let s: Estado = { ...e, escena: null, enActo: false };
+  let frase: string = final === 'parado' ? FIN_CON_EL.parado : FIN_CON_EL.completo;
+  let sospecha = final === 'completo' ? -6 : 4;
+  let quiebre = 0;
+  let tierno = final === 'completo' ? 18 : 2;
+  const sat = Math.max(1, Math.round(3 + Math.min(6, segundos / 40)));
+  if (residuo?.visto) {
+    const r = residuo.respuestas;
+    const sabe = FIN_CON_EL.sabe.replaceAll('{p}', nombreOtro);
+    if (r.includes('detener')) {
+      quiebre += 10;
+      sospecha += 8;
+      s = { ...s, sabe: [...s.sabe, sabe].slice(-12) };
+    }
+    if (r.includes('mentir')) {
+      if (residuo.mentiraOk) motivos.push({ icono: '🤥', texto: 'Se creyó tu mentira' });
+      else {
+        sospecha += 15;
+        s = { ...s, sabe: [...s.sabe, sabe].slice(-12) };
+      }
+    }
+    if (r.includes('gaslight')) {
+      sospecha -= 20;
+      quiebre -= 5;
+      frase = FIN_CON_EL.creyo;
+      motivos.push({ icono: '🌀', texto: 'Le hiciste creer que lo imaginó' });
+    }
+    if (r.includes('confundir')) sospecha -= 5;
+    const cerro = r.includes('gaslight') || r.includes('detener') || (r.includes('mentir') && residuo.mentiraOk);
+    if (!cerro) {
+      sospecha += 15;
+      frase = LINEAS_RESIDUO.pregunta;
+      s = { ...s, chat: [...s.chat, { id: `m${s.n + 1}`, de: 'el', texto: LINEAS_RESIDUO.pregunta.replaceAll('{n}', n).replace(/^«([^»]+)».*$/, '$1'), en: s.dia * 1440 + s.reloj, leido: false }], n: s.n + 1 };
+    } else if (final !== 'parado' && !r.includes('gaslight')) frase = FIN_CON_EL.conRastro;
+    tierno = Math.min(tierno, 6);
+    s = { ...s, cuenta: { ...s.cuenta, vistos: s.cuenta.vistos + 1 } };
+  }
+  s = {
+    ...s,
+    sospecha: clamp(s.sospecha + sospecha),
+    quiebre: clamp(s.quiebre + quiebre),
+    tierno: clamp(s.tierno + tierno),
+    sat: s.sat + sat,
+    satCiclo: s.satCiclo + sat,
+    rastros: { ...s.rastros, despeinada: s.rastros.despeinada || alcanzado >= 70 },
+  };
+  if (final === 'completo') motivos.push({ icono: '🤍', texto: 'Con él' });
+  s = avanzar(s, final === 'parado' ? 8 : 30);
+  const nota = frase.replaceAll('{n}', n);
+  s = { ...s, ultima: nota, log: log(s, nota) };
+  void rng;
+  return { estado: s, ganado: sat, motivos, final, frase: nota };
 }
