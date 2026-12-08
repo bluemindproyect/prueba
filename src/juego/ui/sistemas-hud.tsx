@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { ICONO_ACTIVIDAD, NOMBRE_ACTIVIDAD, OPCIONES_PUERTA } from '../datos/textos-rutina-puerta-cuerpo';
 import { CAMARA, COLOR_ANIMO, ICONO_EVIDENCIA, MENTIRAS_CONTACTO, NOMBRE_ANIMO, NOMBRE_DEMANDA, NOMBRE_EVIDENCIA, NOMBRE_FOTO, PREDEFINIDOS, UMBRALES_CASO } from '../datos/textos-telefono-contactos-caso';
-import { APPS, BANCO_UI, CALENDARIO_UI, CASO_UI, CHAT, CONTACTOS_UI, GALERIA_UI, HUD, PUERTA_UI } from '../datos/textos-pantalla-sistemas';
+import { APPS, BANCO_UI, CALENDARIO_UI, CASO_UI, CHAT, CONTACTOS_UI, EXTRA_TEL, GALERIA_UI, HUD, PUERTA_UI } from '../datos/textos-pantalla-sistemas';
 import type { AppTelefono } from '../datos/textos-pantalla-sistemas';
 import { TITULOS_COMPARTIDO } from '../datos/textos-salidas';
 import { elFuera, hora, personas, tramoActual } from '../reacciones/reacciones-del-mundo';
@@ -11,14 +11,14 @@ import type { Estado } from '../reacciones/reacciones-del-mundo';
 import { ahora } from '../reacciones/sistemas-estado';
 import type { ModoAbrir } from '../reacciones/puerta';
 import { abrir, mentirPuerta } from '../reacciones/puerta';
-import { animoDe, borrarFoto, cargar, chatAbierto, camaraLista, conTelefono, desconectar, mandarFoto, mandarMensaje, margenEl, noMandar, ocultarFoto, ponerFondo, restaurarFoto, vaciarPapelera } from '../reacciones/telefono';
+import { animoDe, borrarFoto, cargar, chatAbierto, camaraLista, conTelefono, desconectar, mandarFoto, mandarMensaje, margenEl, noMandar, ocultarFoto, ponerFondo, rafaga, restaurarFoto, vaciarPapelera } from '../reacciones/telefono';
 import { archivar, asegurarSicario, cancelarSicario, cobrarleFavor, cumplirDemanda, fraseDemanda, maximoPrestamo, mentirContacto, objetivosSicario, PRECIO_SICARIO } from '../reacciones/contactos';
 import { bloqueado, cuenta, disponibles, enRecarga, usar } from '../reacciones/coartadas';
-import { deudasAbiertas, favoresPara, pagarConFavores, pagarIntereses, pagarTodo, pedirPrestado, totalDeuda } from '../reacciones/deudas';
+import { deudasAbiertas, favoresPara, pagarConFavores, pagarIntereses, pagarTodo, pedirPrestado, refinanciar, totalDeuda } from '../reacciones/deudas';
 import { justificar, pedirPago, transferir } from '../reacciones/dinero';
-import { cancelarPlan, crearPlan, genteDePlan, lugaresDePlan } from '../reacciones/planes';
-import { certeza, provocarCierre, romper } from '../reacciones/tablero';
-import { acelerar, comprarNodo, rumoresVivos } from '../reacciones/rumores';
+import { cancelarPlan, crearPlan, genteDePlan, lugaresDePlan, salidasDeEl } from '../reacciones/planes';
+import { certeza, provocarCierre, retirarTestimonio, romper } from '../reacciones/tablero';
+import { acelerar, comprarNodo, EL, rumoresVivos, sembrarVersion } from '../reacciones/rumores';
 import { comprarLenceria, conjuntoDe, perdidas } from '../reacciones/lenceria';
 import { cn } from '@/lib/cn';
 import styles from './sistemas-hud.module.css';
@@ -151,12 +151,12 @@ export function PanelPuerta({ e, hacer, enActo }: { e: Estado; hacer: Hacer; enA
 
 export const sinLeer = (e: Estado): number => e.chat.filter((m) => m.de === 'el' && !m.leido).length;
 
-export function BotonTelefono({ e, onAbrir }: { e: Estado; onAbrir: () => void }) {
+export function BotonTelefono({ e, onAbrir, flotante }: { e: Estado; onAbrir: () => void; flotante?: boolean }) {
   const n = sinLeer(e);
   const aqui = conTelefono(e);
   return (
-    <button type="button" className={styles.telBtn} onClick={onAbrir} aria-label={HUD.telefono}>
-      📱<span className={styles.telBat}>{aqui ? `${Math.round(e.bateria)}%` : '—'}</span>
+    <button type="button" className={cn(styles.telBtn, flotante && styles.telFlotante)} onClick={onAbrir} aria-label={HUD.telefono}>
+      📱{(!aqui || e.bateria <= 20) && <span className={styles.telBat}>{aqui ? `${Math.round(e.bateria)}%` : '—'}</span>}
       {n > 0 && <span className={styles.badge}>{n}</span>}
     </button>
   );
@@ -423,6 +423,9 @@ function AppGaleria({ e, hacer }: { e: Estado; hacer: Hacer }) {
         <button type="button" className={styles.pill} onClick={() => hacer(ponerFondo)}>
           {GALERIA_UI.fondo}
         </button>
+        <button type="button" className={styles.pill} onClick={() => hacer(rafaga)}>
+          {EXTRA_TEL.rafaga}
+        </button>
       </div>
     </>
   );
@@ -485,6 +488,14 @@ function AppBanco({ e, hacer }: { e: Estado; hacer: Hacer }) {
             <button type="button" className={styles.pill} onClick={() => hacer((s) => pagarConFavores(s, d.id))}>
               {BANCO_UI.conFavores.replace('{k}', String(favoresPara(d)))}
             </button>
+            {e.contactos
+              .filter((c) => c.id !== d.acreedor && !c.muerto && maximoPrestamo(c) >= totalDeuda(d))
+              .slice(0, 2)
+              .map((c) => (
+                <button key={c.id} type="button" className={styles.pill} onClick={() => hacer((s) => refinanciar(s, d.id, c.id))}>
+                  {EXTRA_TEL.refinanciar.replace('{c}', c.nombre)}
+                </button>
+              ))}
           </div>
         </div>
       ))}
@@ -521,6 +532,13 @@ function AppCalendario({ e, hacer }: { e: Estado; hacer: Hacer }) {
   const vivos = e.planes.filter((p) => p.estado === 'pendiente' || p.estado === 'abierto');
   return (
     <>
+      <p className={styles.sub}>{con(EXTRA_TEL.salidasEl, e)}</p>
+      {salidasDeEl(e).length === 0 && <p className={styles.vacio}>{EXTRA_TEL.sinSalidas}</p>}
+      {salidasDeEl(e).slice(0, 6).map((x) => (
+        <p key={`${x.de}-${x.lugar}`} className={styles.vacio}>
+          ▒ {hora(x.de % 1440)}–{hora(x.a % 1440)} · {x.hace}
+        </p>
+      ))}
       {vivos.length === 0 && <p className={styles.vacio}>{CALENDARIO_UI.sinPlanes}</p>}
       {vivos.map((p) => (
         <div key={p.id} className={styles.tarjeta}>
@@ -614,7 +632,14 @@ function AppCaso({ e, hacer }: { e: Estado; hacer: Hacer }) {
           {f.tipo === 'foto' && (
             <div className={styles.fila}>
               <button type="button" className={styles.pill} onClick={() => hacer((s) => romper(s, f.id))}>
-                Romperla
+                {EXTRA_TEL.romper}
+              </button>
+            </div>
+          )}
+          {f.tipo === 'testimonio' && (
+            <div className={styles.fila}>
+              <button type="button" className={styles.pill} onClick={() => hacer((s) => retirarTestimonio(s, f.id))}>
+                {EXTRA_TEL.retirar}
               </button>
             </div>
           )}
@@ -632,9 +657,13 @@ function AppCaso({ e, hacer }: { e: Estado; hacer: Hacer }) {
             <button type="button" className={styles.pill} onClick={() => hacer((s) => comprarNodo(s, r.id))}>
               {CASO_UI.comprar}
             </button>
-            {r.propio && (
+            {r.propio ? (
               <button type="button" className={styles.pill} onClick={() => hacer((s) => acelerar(s, r.id))}>
                 {CASO_UI.acelerar}
+              </button>
+            ) : (
+              <button type="button" className={styles.pill} onClick={() => hacer((s) => sembrarVersion(s, r.id, EL, s.lugar))}>
+                {con(EXTRA_TEL.version, e)}
               </button>
             )}
           </div>

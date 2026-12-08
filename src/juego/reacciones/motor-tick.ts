@@ -1,17 +1,18 @@
 import { CONFRONTACION } from '../datos/textos-pantalla-sistemas';
 import type { SitioLibre } from '../datos/textos-lenceria';
 import type { Estado } from './reacciones-del-mundo';
-import { engancharMotor, tramoEl } from './reacciones-del-mundo';
+import { engancharMotor, lugarPorId, tramoEl } from './reacciones-del-mundo';
 import { encolar, resolverCola } from './cola-de-eventos';
 import { pasoTablero, provocarCierre } from './tablero';
-import { pasoTelefono, resolverMensaje } from './telefono';
+import { amorEnElActo, pasoTelefono, resolverMensaje } from './telefono';
 import { pasoRumores } from './rumores';
 import { cobroDe, pagar, pasoDinero } from './dinero';
 import { contratar, pasoContactos, resolverTestigo } from './contactos';
 import { aplazarFavor, cobradorEspera, pagarFavorDeuda, pagarIntereses, pagarTodo, pasoDeudas, situacionPago } from './deudas';
 import { aceptarCobro, cobrar, negarCobro, pasoCoartadas } from './coartadas';
 import { pasoPuerta, resolverCerrajero, resolverToque, sacarlo } from './puerta';
-import { pasoRastros } from './cuerpo';
+import { accionBano, entraAlBano, pasoRastros, vestir } from './cuerpo';
+import type { AccionBano, ModoVestir } from './cuerpo';
 import { pasoPlanes, resolverCruce, responderAmante, situacionCruce } from './planes';
 import { dejarPrenda, pasoLenceria, ponerLenceria, reponerLenceria } from './lenceria';
 import { acumular, ahora, ajustar, anotar, aplicarAcumulados, cerrarSituacion, ponerSituacion } from './sistemas-estado';
@@ -69,9 +70,11 @@ export function resolverEvento(s: Estado, ev: Evento, rng: Rng = Math.random): E
       });
     case 'cruce':
       return situacionCruce(s, String(d.a), String(d.b));
-    case 'entrada':
+    case 'entrada': {
       if (s.enActo || tramoEl(s).lugar !== s.lugar) return s;
-      return anotar(s, CONFRONTACION.entra.replaceAll('{n}', s.nombre));
+      const x = lugarPorId(s.ciclo, s.lugar).escena === 'bano' ? entraAlBano(s) : s;
+      return anotar(x, CONFRONTACION.entra.replaceAll('{n}', s.nombre));
+    }
     case 'escenaPago':
       return situacionPago(s, String(d.deuda), String(d.acreedor));
     case 'cobro':
@@ -81,7 +84,7 @@ export function resolverEvento(s: Estado, ev: Evento, rng: Rng = Math.random): E
     case 'mensaje': {
       if (d.de && d.de !== 'el') return anotar(s, `«${String(d.texto)}»`);
       let x = resolverMensaje(s, String(d.texto), !!d.aprieta);
-      if (d.amor) x = { ...x, senal: { ...x.senal, impulso: x.senal.impulso + 1 } };
+      if (d.amor) x = x.enActo ? amorEnElActo(x, rng) : { ...x, senal: { ...x.senal, impulso: x.senal.impulso + 1 } };
       return x;
     }
     case 'acusacion':
@@ -190,8 +193,13 @@ export function elegirOpcion(e: Estado, opcion: string, rng: Rng = Math.random):
       s = ajustar(s, { sospecha: 12, rabia: 20, quiebre: 6 });
       return anotar({ ...s, tablero: { ...s.tablero, confrontado: true } }, CONFRONTACION.nego.replaceAll('{n}', s.nombre));
     case 'prenda':
+      if (opcion === 'nada') return s;
       if (d.accion === 'poner') return ponerLenceria(s, opcion);
       return dejarPrenda(s, String(d.prenda), opcion as SitioLibre);
+    case 'vestir':
+      return vestir(s, opcion as ModoVestir, rng);
+    case 'bano':
+      return opcion === 'nada' ? s : accionBano(s, opcion as AccionBano);
     default:
       return acumular(s, {});
   }

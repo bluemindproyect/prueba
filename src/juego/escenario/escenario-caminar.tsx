@@ -488,10 +488,11 @@ export function Escenario(props: Props) {
         {/* La lencería que dejaste: en el piso con la mancha hacia arriba; con brillo si sigue húmeda. */}
         {(props.tiradas ?? []).map((t, i) => {
           const x = Math.round(ancho * (t.sitio === 'buro' ? 0.18 : t.sitio === 'cama' ? 0.62 : t.sitio === 'bano' ? 0.82 : 0.42) + i * 14);
-          const y = t.sitio === 'buro' ? PISO - 74 : t.sitio === 'cama' ? PISO - 58 : t.sitio === 'bano' ? PISO - 120 : PISO - 4;
+          const y = t.sitio === 'buro' ? PISO - 74 : t.sitio === 'cama' ? PISO - 58 : t.sitio === 'bano' ? PISO - 120 : PISO - 16;
           const m = t.mancha / 100;
           return (
-            <g key={t.id} transform={`translate(${x} ${y})`} pointerEvents="none">
+            <g key={t.id} transform={`translate(${x} ${y}) scale(2)`} pointerEvents="none">
+              {t.sitio === 'buro' && <rect x="-12" y="4" width="24" height="33" rx="2" fill="#4a3426" stroke="#000" strokeOpacity="0.3" strokeWidth="0.6" />}
               <path d="M-11 0 Q-6 -7 0 -3 Q6 -7 11 0 Q0 4 -11 0Z" fill={t.color} stroke="#000" strokeOpacity="0.25" strokeWidth="0.6" />
               <path d="M-6 3 L6 3 L3 8 L-3 8Z" fill={t.color} stroke="#000" strokeOpacity="0.25" strokeWidth="0.6" />
               {m > 0.02 && <ellipse cx="0" cy="5.5" rx={1.5 + m * 3} ry={1 + m * 1.6} fill={t.seca ? '#8a7a5a' : '#3b2a33'} opacity={0.35 + m * 0.4} />}

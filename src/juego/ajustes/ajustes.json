@@ -1314,6 +1314,66 @@
       "texto": "Bajarle el pantalón a {nombre} (aquí mismo)",
       "corto": "Aquí mismo",
       "activa": true
+    },
+    "seguro": {
+      "ico": "🔐",
+      "texto": "Echar el seguro a la puerta",
+      "corto": "Seguro",
+      "activa": true
+    },
+    "quitarSeguro": {
+      "ico": "🔓",
+      "texto": "Quitar el seguro",
+      "corto": "Quitar seguro",
+      "activa": true
+    },
+    "lenceria": {
+      "ico": "👙",
+      "texto": "Ponerte lencería",
+      "corto": "Lencería",
+      "activa": true
+    },
+    "quitarLenceria": {
+      "ico": "👙",
+      "texto": "Quitarte la lencería",
+      "corto": "Quitártela",
+      "activa": true
+    },
+    "recoger": {
+      "ico": "🧺",
+      "texto": "Recoger lo que dejaste aquí",
+      "corto": "Recoger",
+      "activa": true
+    },
+    "lavar": {
+      "ico": "🫧",
+      "texto": "Meter la ropa a la lavadora",
+      "corto": "Lavar",
+      "activa": true
+    },
+    "menuBano": {
+      "ico": "🚿",
+      "texto": "El baño: pestillo, regadera, espejo",
+      "corto": "Baño",
+      "activa": true
+    },
+    "vestirse": {
+      "ico": "👗",
+      "texto": "Vestirte",
+      "corto": "Vestirte",
+      "activa": true
+    },
+    "corregir": {
+      "ico": "🪞",
+      "texto": "Corregirte frente al espejo",
+      "corto": "Corregir",
+      "activa": true
+    },
+    "conEl": {
+      "ico": "🛏",
+      "texto": "Llevarte a {nombre} a la cama",
+      "corto": "A la cama",
+      "activa": true
     }
   },
   "probador": [

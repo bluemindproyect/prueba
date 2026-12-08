@@ -22,8 +22,8 @@
   font-size: 1.45rem;
   line-height: 1;
 }
-.ai { top: calc(env(safe-area-inset-top, 0px) + 3.4rem); left: 0.75rem; }
-.ad { top: calc(env(safe-area-inset-top, 0px) + 3.4rem); right: 0.75rem; }
+.ai { top: calc(env(safe-area-inset-top, 0px) + 8.6rem); left: 0.75rem; }
+.ad { top: calc(env(safe-area-inset-top, 0px) + 8.6rem); right: 0.75rem; }
 .bi { bottom: 6.6rem; left: 0.75rem; }
 .bd { bottom: 6.6rem; right: 0.75rem; }
 .golpe {
@@ -441,4 +441,14 @@
   font-family: var(--util);
   font-size: 0.62rem;
   color: var(--muted);
+}
+
+/* El teléfono encima del momento (arriba a la derecha) */
+.telFlotante {
+  position: fixed;
+  z-index: 55;
+  top: calc(env(safe-area-inset-top, 0px) + 0.6rem);
+  right: 0.6rem;
+  background: rgba(20, 16, 24, 0.82);
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.45);
 }

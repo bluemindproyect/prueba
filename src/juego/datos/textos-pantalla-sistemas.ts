@@ -134,4 +134,37 @@ export const PUERTA_UI = {
 /** El acto con él (para el rastro del otro). */
 export const CON_EL = {
   lugar: 'Con {n}',
+  /** título de la pantalla de cómo terminó, en el acto con él */
+  titulo: { completo: 'Con {n}', parado: 'Lo dejaste a medias', visto: 'Con {n}' },
+} as const;
+
+/** Menús que salen como situación: vestirte, el baño, la lencería. */
+export const MENUS = {
+  vestir: '👗 Vestirte',
+  conEspejo: 'Aquí hay espejo: lo que quede mal lo vas a ver.',
+  sinEspejo: 'Aquí no hay espejo.',
+  bano: '🚿 El baño',
+  vapor: 'Vapor {v}%',
+  duchaAbierta: ' · la regadera está abierta',
+  puertaEntreabierta: ' · la puerta entreabierta',
+  quitarPestillo: 'Quitar el pestillo',
+  cerrarDucha: 'Cerrar la regadera',
+  cerrarPuerta: 'Cerrar la puerta',
+  nada: 'Nada',
+  lenceria: '👙 ¿Cuál te pones?',
+  lenceriaTexto: 'Lo que tienes en el cajón y lo que dejaste aquí.',
+  limpia: 'Limpia',
+  manchada: 'Mancha {m}%',
+  tiradaAqui: 'la dejaste aquí',
+} as const;
+
+/** Botones sueltos que faltaban en el teléfono. */
+export const EXTRA_TEL = {
+  rafaga: '📸 Ráfaga contra la pared',
+  romper: 'Romperla',
+  retirar: 'Que lo retire',
+  version: 'Contarle tu versión a {n}',
+  refinanciar: 'Pedirle a {c} para pagar',
+  salidasEl: 'Lo de {n} (hoy y mañana)',
+  sinSalidas: 'No sale a ningún lado.',
 } as const;

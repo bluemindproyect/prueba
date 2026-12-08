@@ -2,7 +2,8 @@ import { BANO, BANO_NOTA, MIRADA_EL, MODOS_VESTIR, NOMBRE_ERROR, VESTIR_NOTA } f
 import type { Estado } from './reacciones-del-mundo';
 import { avanzar, elAqui, lugarPorId, personas, tramoEl, zonaDe } from './reacciones-del-mundo';
 import { registrar } from './tablero';
-import { acumular, ahora, anotar, azar } from './sistemas-estado';
+import { MENUS } from '../datos/textos-pantalla-sistemas';
+import { acumular, ahora, anotar, azar, ponerSituacion } from './sistemas-estado';
 import type { ErrorVestir, Rng } from './sistemas-estado';
 
 /**
@@ -170,4 +171,37 @@ export const tapaRuido = (e: Estado): number => (lugarPorId(e.ciclo, e.lugar).es
 export function entraAlBano(e: Estado): Estado {
   if (!e.bano.hueco) return e;
   return anotar(acumular({ ...e, bano: { ...e.bano, hueco: false } }, { sospecha: 4 }), BANO_NOTA.espejo.replaceAll('{n}', e.nombre));
+}
+
+/* ---------- los menús ---------- */
+
+/** ¿Cómo te vistes? Las opciones con el otro solo salen si él sigue ahí. */
+export function situacionVestir(e: Estado, conOtro: boolean): Estado {
+  const modos = (Object.keys(MODOS_VESTIR) as ModoVestir[]).filter((m) => conOtro || (m !== 'ayuda' && m !== 'prendaSuya' && m !== 'ropaOtro'));
+  return ponerSituacion(e, {
+    tipo: 'vestir',
+    titulo: MENUS.vestir,
+    texto: tieneEspejo(e) ? MENUS.conEspejo : MENUS.sinEspejo,
+    opciones: modos.map((m) => ({ id: m, texto: `${MODOS_VESTIR[m].ico} ${MODOS_VESTIR[m].texto}`, detalle: `${MODOS_VESTIR[m].detalle} · ${MODOS_VESTIR[m].min} min` })),
+    datos: {},
+  });
+}
+
+/** El menú del baño: pestillo, regadera, espejo, puerta entreabierta, decir que estás ahí. */
+export function situacionBano(e: Estado): Estado {
+  const puesto = e.puerta.estado === 'seguro' && e.puerta.lugar === e.lugar;
+  return ponerSituacion(e, {
+    tipo: 'bano',
+    titulo: MENUS.bano,
+    texto: `${MENUS.vapor.replace('{v}', String(Math.round(e.bano.vapor)))}${e.bano.ducha ? MENUS.duchaAbierta : ''}${e.bano.entreabierta ? MENUS.puertaEntreabierta : ''}`,
+    opciones: [
+      ...(Object.keys(BANO) as AccionBano[]).map((k) => ({
+        id: k,
+        texto: k === 'pestillo' && puesto ? MENUS.quitarPestillo : k === 'ducha' && e.bano.ducha ? MENUS.cerrarDucha : k === 'entreabierta' && e.bano.entreabierta ? MENUS.cerrarPuerta : BANO[k].texto,
+        detalle: BANO[k].detalle,
+      })),
+      { id: 'nada', texto: MENUS.nada },
+    ],
+    datos: {},
+  });
 }

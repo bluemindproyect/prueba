@@ -337,7 +337,8 @@ export type TipoSituacion =
   | 'velorio'
   | 'acusacion'
   | 'aviso'
-  | 'prenda';
+  | 'prenda'
+  | 'vestir';
 export interface Situacion {
   id: string;
   tipo: TipoSituacion;

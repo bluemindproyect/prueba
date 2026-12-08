@@ -6,6 +6,7 @@ import type { ReactNode } from 'react';
 import { Escenario } from './escenario/escenario-caminar';
 import type { Burbuja, Figura } from './escenario/escenario-caminar';
 import { Momento } from './escenas/escena-momento-intimo';
+import type { ResiduoFin } from './escenas/escena-momento-intimo';
 import { MapaDeLaCiudad } from './escenario/mapa-de-la-ciudad';
 import type { ZonaEnMapa } from './escenario/mapa-de-la-ciudad';
 import { ProbadorDeLaChica } from './chica/probador-de-la-chica';
@@ -51,9 +52,18 @@ import {
 import type { Aviso, Estado, Limpieza } from './reacciones/reacciones-del-mundo';
 import { anchoDe, luzDe, posiciones, puertasDe } from './escenario/escenario-cuartos-medidas';
 import { carasAbrazo } from './reacciones/reacciones-caras-abrazo';
-import { corazones, invitar, planear, puedeCerrar, seguidor, soltar, terminarMomento } from './reacciones/reacciones-momento-a-solas';
+import { corazones, invitar, planear, puedeCerrar, seguidor, soltar, terminarConEl, terminarMomento } from './reacciones/reacciones-momento-a-solas';
 import type { Final, MamadaResultado, Plan, Reaccion, Resultado } from './reacciones/reacciones-momento-a-solas';
 import { useGuardado } from './guardado/guardado-partida';
+// El motor de los sistemas se engancha al importar este archivo.
+import { elegirOpcion } from './reacciones/motor-tick';
+import { BotonTelefono, Medallon, PanelPuerta, PanelSituacion, Telefono } from './ui/sistemas-hud';
+import { echarSeguro, puedeSeguro, quitarSeguro } from './reacciones/puerta';
+import { corregir, marcarEncuentro, situacionBano, situacionVestir, tieneEspejo } from './reacciones/cuerpo';
+import { conjuntoDe, enArmario, lavar, marcarResiduo, puesta, quitarLenceria, recogerTodo, sinBano, situacionLenceria, tiradasAqui } from './reacciones/lenceria';
+import { metaDelMomento } from './reacciones/coartadas';
+import { verActo } from './reacciones/contactos';
+import { CON_EL } from './datos/textos-pantalla-sistemas';
 import { usePersistentState } from '@/lib/use-persistent-state';
 import { cn } from '@/lib/cn';
 import styles from './juego-principal.module.css';
@@ -88,8 +98,6 @@ const TITULO_AVISO: Record<Aviso['tipo'], string> = {
 
 const TITULO_FINAL: Record<Final, string> = { completo: 'Nadie se enteró', parado: 'Por poco', visto: 'Te vio' };
 
-/** Cuartos donde te puedes cambiar de ropa. */
-const ESCENAS_ROPA = new Set<string>(['cama', 'bano', 'vestidor', 'hotel']);
 
 const GUIA_INICIO: readonly PasoGuia[] = [
   {
@@ -137,10 +145,13 @@ interface Accion {
 
 /** El momento que está pasando: con quién y lo que se decidió al cerrar la puerta. */
 interface EnCurso {
-  con: Persona;
+  /** null: es con él */
+  con: Persona | null;
   plan: Plan;
   etapa: number;
   sospecha: number;
+  /** con él: el otro con quien estuviste hoy sin bañarte (se le nota) */
+  residuo?: { nombre: string; look: Persona['look'] } | null;
 }
 
 /** id, icono, texto y nombre corto de una acción, sacados de `ajustes.json` → `acciones`. */
@@ -178,7 +189,6 @@ export default function Paseo() {
 
   const [entrada, setEntrada] = useState<'izq' | 'der' | 'centro'>('centro');
   const [cerca, setCerca] = useState<string | null>(null);
-  const [ropa, setRopa] = useState<'normal' | 'bikini'>('normal');
   const [ropaN, setRopaN] = useState(0);
   const [burbuja, setBurbuja] = useState<Burbuja | null>(null);
   const burbujaN = useRef(0);
@@ -190,6 +200,8 @@ export default function Paseo() {
   const [pausa, setPausa] = useState(false);
   const [enCurso, setEnCurso] = useState<EnCurso | null>(null);
   const [resultado, setResultado] = useState<Resultado | null>(null);
+  /** el resultado es del acto con él */
+  const [resultadoEl, setResultadoEl] = useState(false);
   const [correo, setCorreo] = useState('');
   const [confirmarCiclo, setConfirmarCiclo] = useState(false);
   const [efecto, setEfecto] = useState<Efecto | null>(null);
@@ -197,6 +209,8 @@ export default function Paseo() {
   /** mientras dura el abrazo no se puede hacer otra cosa */
   const [abrazando, setAbrazando] = useState(false);
   const [puedeFs, setPuedeFs] = useState(false);
+  /** el teléfono abierto */
+  const [tel, setTel] = useState(false);
   const [fs, setFs] = useState(false);
 
   /** Aplica una jugada sobre el estado más reciente y devuelve cómo quedó. */
@@ -217,13 +231,15 @@ export default function Paseo() {
     });
   }, [listo, e.escena, setE]);
 
-  // El reloj: un segundo real es un minuto del juego. Se detiene en pausa, en el momento y en el resultado.
-  const quieto = pausa || probador || !!enCurso || !!resultado;
+  // El reloj: un segundo real es un minuto del juego. Se detiene en pausa y en el resultado. En
+  // el momento va más lento (4 segundos por minuto): él sigue su rutina, escribe y toca la puerta.
+  const quieto = pausa || probador || !!resultado;
+  const ritmo = enCurso ? 0.25 : 1;
   useEffect(() => {
     if (!listo || quieto) return;
     setE((s) => ({ ...s, ultimo: Date.now() }));
     const id = window.setInterval(() => {
-      if (!document.hidden) setE((s) => tick(s));
+      if (!document.hidden) setE((s) => tick(s, Date.now(), ritmo));
     }, 1000);
     const alVolver = () => {
       if (!document.hidden) setE((s) => ({ ...s, ultimo: Date.now() }));
@@ -233,7 +249,7 @@ export default function Paseo() {
       window.clearInterval(id);
       document.removeEventListener('visibilitychange', alVolver);
     };
-  }, [listo, quieto, setE]);
+  }, [listo, quieto, ritmo, setE]);
 
   // Pantalla completa del navegador, si el aparato la permite.
   useEffect(() => {
@@ -331,7 +347,7 @@ export default function Paseo() {
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [conQuienEstuvo, aquiEl]);
-  const bloqueado = mapa || probador || menu || !!e.aviso || !!enCurso || !!resultado || abrazando;
+  const bloqueado = mapa || probador || menu || tel || !!e.aviso || !!e.situacion || e.puerta.tocando || !!enCurso || !!resultado || abrazando;
 
   const gente: Figura[] = aqui.map(({ p }) => {
     const n = corazones(e, p);
@@ -457,10 +473,15 @@ export default function Paseo() {
     hacer((s) => limpiar(s, que));
   };
 
-  const cambiarRopa = () => {
-    setRopa((r) => (r === 'bikini' ? 'normal' : 'bikini'));
+  // La lencería que traes: se ve en los lugares privados (afuera va debajo de la ropa).
+  const traesPuesta = puesta(e);
+  const traesId = traesPuesta?.id ?? null;
+  useEffect(() => {
     setRopaN((n) => n + 1);
-  };
+  }, [traesId]);
+  const ropaVista: 'normal' | 'lenceria' = traesPuesta && lugarAct.privado && !e.cuerpo.desnuda ? 'lenceria' : 'normal';
+  const lenceriaVista = traesPuesta ? { color: conjuntoDe(traesPuesta).color, encaje: conjuntoDe(traesPuesta).encaje, mancha: traesPuesta.mancha, seca: traesPuesta.seca } : null;
+  const tiradasVista = tiradasAqui(e).map((p) => ({ id: p.id, color: conjuntoDe(p).color, mancha: p.mancha, humeda: p.humeda, seca: p.seca, sitio: p.sitio }));
 
   /** Ella llegó a una orilla: pasa al cuarto de al lado o sale a la calle (el mapa). */
   const alPuerta = (lado: 'izq' | 'der') => {
@@ -482,7 +503,6 @@ export default function Paseo() {
     const s = eRef.current;
     const pu = puertasDe(lugares(s.ciclo), lugarPorId(s.ciclo, id));
     setEntrada(pu.izq.tipo === 'salida' ? 'izq' : 'centro');
-    if (zonaDe(s, id) !== zonaDe(s, s.lugar)) setRopa('normal');
     setDesde(null);
     setBurbuja(null);
     setMapa(false);
@@ -493,8 +513,11 @@ export default function Paseo() {
     const s = eRef.current;
     const p = seguidor(s);
     if (!p || !puedeCerrar(s)) return;
-    const plan = planear(s);
+    const conSeguro = s.puerta.estado === 'seguro' && s.puerta.lugar === s.lugar;
+    // Con el seguro echado no entra: toca (la puerta lo maneja).
+    const plan = conSeguro ? { ...planear(s), entra: false } : planear(s);
     setBurbuja(null);
+    hacer((x) => ({ ...x, enActo: true }));
     setEnCurso({ con: p, plan, etapa: etapaDe(s), sospecha: s.sospecha });
     guardado.registrar('cerrar', { con: p.id, lugar: s.lugar, entra: plan.entra, cerca: plan.cerca });
   };
@@ -509,22 +532,60 @@ export default function Paseo() {
         { entra: true, en: 4, cerca: true, publico: true, testigos }
       : { ...planear(s), publico: true, testigos };
     setBurbuja(null);
+    hacer((x) => ({ ...x, enActo: true }));
     setEnCurso({ con: p, plan, etapa: etapaDe(s), sospecha: s.sospecha });
     guardado.registrar('aqui-mismo', { con: p.id, lugar: s.lugar, testigos, el: elAqui(s) });
   };
 
-  const alTerminar = (final: Final, alcanzado: number, reaccion?: Reaccion, mamada?: MamadaResultado, segundos = 0) => {
+  /** Con él: se lo lleva a la cama. Si hoy estuviste con otro y no te bañaste, se le va a notar. */
+  const conEl = () => {
+    const s = eRef.current;
+    if (enCurso) return;
+    const otroId = sinBano(s) ? s.residuoOtro?.con : null;
+    const otro = otroId ? personas(s.ciclo).find((p) => p.id === otroId) : undefined;
+    setBurbuja(null);
+    hacer((x) => ({ ...x, enActo: true }));
+    setEnCurso({ con: null, plan: { entra: false, en: 0, cerca: false }, etapa: etapaDe(s), sospecha: s.sospecha, residuo: otro ? { nombre: otro.nombre, look: otro.look } : null });
+    guardado.registrar('con-el', { lugar: s.lugar, rastro: !!otro });
+  };
+
+  const alTerminar = (final: Final, alcanzado: number, reaccion?: Reaccion, mamada?: MamadaResultado, segundos = 0, residuo?: ResiduoFin) => {
     const m = enCurso;
     if (!m) return;
-    const r = terminarMomento(eRef.current, m.con, m.plan, final, alcanzado, Math.random, reaccion, mamada, segundos);
-    let s: Estado = { ...r.estado, ultimo: Date.now() };
+    if (!m.con) {
+      const r = terminarConEl(eRef.current, final, alcanzado, segundos, residuo, m.residuo?.nombre ?? '');
+      const s: Estado = { ...r.estado, enActo: false, ultimo: Date.now() };
+      eRef.current = s;
+      setE(s);
+      setEnCurso(null);
+      setResultado(r);
+      setResultadoEl(true);
+      setDesde(null);
+      guardado.registrar('momento-el', { final, alcanzado: Math.round(alcanzado), segundos: Math.round(segundos), visto: !!residuo?.visto, respuestas: residuo?.respuestas.join(',') ?? '' });
+      guardado.guardarYa(s);
+      return;
+    }
+    const con = m.con;
+    const r = terminarMomento(eRef.current, con, m.plan, final, alcanzado, Math.random, reaccion, mamada, segundos);
+    let s: Estado = { ...r.estado, enActo: false, ultimo: Date.now() };
     // Ahí mismo: los que miraban lo van a contar.
-    if (m.plan.publico && m.plan.testigos) s = cercaniaVista(s, 2, m.plan.testigos, false);
+    if (m.plan.publico && m.plan.testigos) {
+      s = cercaniaVista(s, 2, m.plan.testigos, false);
+      for (const { p: q } of presentes(s).filter(({ p: x }) => x.id !== con.id)) s = verActo(s, { quien: q.id, nombre: q.nombre, acto: 'cogiendo', con: con.id, lugar: s.lugar });
+    }
+    // Si sí pasó algo: te deja marcas, el rastro de él (para el acto con Daniel) y la meta de la coartada.
+    if (final !== 'visto' || alcanzado >= 30) {
+      s = marcarEncuentro(s, con.id);
+      s = marcarResiduo(s, con.id);
+      s = metaDelMomento(s, con.id, final === 'completo' ? Math.max(1, mamada?.orgasmos ?? 1) : 0);
+      // Quedaste sin ropa: ¿cómo te vistes?
+      if (final !== 'visto') s = situacionVestir(s, true);
+    }
     eRef.current = s;
     setE(s);
     setEnCurso(null);
     setResultado(r);
-    setRopa('normal');
+    setResultadoEl(false);
     setDesde(null);
     guardado.registrar('momento', { con: m.con.id, final, alcanzado: Math.round(alcanzado), ganado: r.ganado, lugar: s.lugar, segundos: Math.round(segundos), reaccion: reaccion ?? null });
     guardado.guardarYa(s);
@@ -574,17 +635,30 @@ export default function Paseo() {
   } else if (juntoAEl) {
     acciones.push({ ...txt('tierna'), hacer: serTierna, bolita: true });
     acciones.push({ ...txt('fria'), hacer: serFria, bolita: true });
+    if (lugarAct.privado && !sigue && !e.final) acciones.push({ ...txt('conEl', { nombre: e.nombre }), hacer: conEl, rosa: true, bolita: true });
   } else {
     const r = e.rastros;
     if (lugarAct.id === 'casa-habitacion' && r.sabanas) acciones.push({ ...txt('sabanas'), hacer: () => limpiarYa('sabanas') });
-    if ((lugarAct.escena === 'bano' || lugarAct.escena === 'vestidor') && r.olor > 5) acciones.push({ ...txt('banar'), hacer: () => limpiarYa('banar') });
+    if ((lugarAct.escena === 'bano' || lugarAct.escena === 'vestidor') && (r.olor > 5 || e.cuerpo.manchas > 0 || sinBano(e))) acciones.push({ ...txt('banar'), hacer: () => limpiarYa('banar') });
     if (r.despeinada && lugarAct.privado) acciones.push({ ...txt('peinar'), hacer: () => limpiarYa('peinar') });
     if (lugarAct.zona === 'casa' && r.ropa) acciones.push({ ...txt('ropa-tirada'), hacer: () => limpiarYa('ropa') });
     if (lugarAct.escena === 'sotano' && (r.sabanas || r.ropa)) acciones.push({ ...txt('caja'), hacer: () => limpiarYa('esconder') });
-    if (ESCENAS_ROPA.has(lugarAct.escena) && lugarAct.privado && !sigue) {
-      acciones.push({ ...txt(ropa === 'bikini' ? 'vestirte' : 'bikini'), hacer: cambiarRopa });
+    // La lencería (en lugar del bikini): ponértela, quitártela, recoger lo tirado, lavar.
+    const traes = puesta(e);
+    if (lugarAct.privado && !sigue) {
+      if (traes) acciones.push({ ...txt('quitarLenceria'), hacer: () => hacer(quitarLenceria) });
+      else if ((lugarAct.zona === 'casa' && enArmario(e).length > 0) || tiradasAqui(e).length > 0) acciones.push({ ...txt('lenceria'), hacer: () => hacer(situacionLenceria) });
     }
+    if (tiradasAqui(e).length > 0) acciones.push({ ...txt('recoger'), hacer: () => hacer(recogerTodo) });
+    if (lugarAct.zona === 'casa' && lugarAct.escena === 'bano' && e.prendas.some((p) => p.mancha > 0 && p.sitio !== 'guardadaPorEl')) acciones.push({ ...txt('lavar'), hacer: () => hacer(lavar) });
+    if (lugarAct.escena === 'bano' && lugarAct.privado) acciones.push({ ...txt('menuBano'), hacer: () => hacer(situacionBano) });
+    if (e.cuerpo.desnuda) acciones.push({ ...txt('vestirse'), hacer: () => hacer((s) => situacionVestir(s, !!sigue)), rosa: true });
+    if (tieneEspejo(e) && e.cuerpo.errores.some((x) => x !== 'ajena')) acciones.push({ ...txt('corregir'), hacer: () => hacer(corregir) });
   }
+  // El seguro de la puerta (en cualquier lugar privado).
+  const seguroAqui = e.puerta.estado === 'seguro' && e.puerta.lugar === e.lugar;
+  if (seguroAqui && !e.puerta.tocando) acciones.push({ ...txt('quitarSeguro'), hacer: () => hacer(quitarSeguro) });
+  else if (!seguroAqui && puedeSeguro(e) && !personaCerca && !juntoAEl) acciones.push({ ...txt('seguro'), hacer: () => hacer(echarSeguro) });
   if (sigue && !personaCerca) acciones.push({ ...txt('soltar', { nombre: sigue.nombre }), hacer: despedir });
   if (!personaCerca && !juntoAEl) {
     acciones.push({ ...txt('mapa'), hacer: () => setMapa(true) });
@@ -684,6 +758,7 @@ export default function Paseo() {
         <span className={styles.topChip} aria-label="Tu satisfacción">
           💗 <b>{Math.round(e.sat)}</b>
         </span>
+        <BotonTelefono e={e} onAbrir={() => setTel(true)} />
         {puedeFs && (
           <button type="button" className={styles.menuBtn} onClick={pantallaCompleta} aria-label={fs ? 'Salir de pantalla completa' : 'Pantalla completa'}>
             {fs ? '🡼' : '⛶'}
@@ -704,8 +779,10 @@ export default function Paseo() {
         luz={luz}
         puertas={puertas}
         gente={gente}
-        ropa={ropa}
+        ropa={ropaVista}
         ropaN={ropaN}
+        lenceria={lenceriaVista}
+        tiradas={tiradasVista}
         despeinada={!!e.rastros.despeinada}
         gestoElla={gesto(caraElla)}
         seguidor={sigue ? { look: sigue.look, g: gesto('embobado'), nombre: sigue.nombre } : null}
@@ -719,6 +796,9 @@ export default function Paseo() {
         onCerca={setCerca}
         onPuerta={alPuerta}
       />
+
+      {/* Dónde está él (el medallón) */}
+      {!enCurso && <Medallon e={e} />}
 
       {/* Mientras alguien habla, este texto se esconde: el globo es lo que importa. */}
       {!burbuja && (
@@ -805,6 +885,18 @@ export default function Paseo() {
           </div>
         </div>
       )}
+
+      {/* Las situaciones del mundo: pagar, cobros, el cruce, vestirte, la lencería… En el momento solo las urgentes. */}
+      {e.situacion && !resultado && !e.aviso && (!enCurso || e.situacion.urgente) && (
+        <PanelSituacion e={e} alto={!!enCurso} onElegir={(id) => hacer((s) => elegirOpcion(s, id))} />
+      )}
+
+      {/* La puerta: él toca y tú decides (también encima del momento) */}
+      <PanelPuerta e={e} hacer={hacer} enActo={!!enCurso} />
+
+      {/* El teléfono (en el momento, el botón flota encima) */}
+      {enCurso && !tel && <BotonTelefono e={e} onAbrir={() => setTel(true)} flotante />}
+      {tel && <Telefono e={e} hacer={hacer} onCerrar={() => setTel(false)} alto={!!enCurso} />}
 
       {/* Menú */}
       {menu && (
@@ -938,11 +1030,15 @@ export default function Paseo() {
           ancho={ancho}
           luz={luz}
           lugar={lugarAct.nombre}
-          otro={{ nombre: enCurso.con.nombre, look: enCurso.con.look }}
+          otro={enCurso.con ? { nombre: enCurso.con.nombre, look: enCurso.con.look } : { nombre: e.nombre, look: LOOK_EL }}
           nombreEl={e.nombre}
           etapa={enCurso.etapa}
           sospecha={enCurso.sospecha}
           plan={enCurso.plan}
+          conEl={!enCurso.con}
+          residuo={enCurso.residuo ?? null}
+          lenceria={lenceriaVista}
+          entra={e.senal.entra}
           onFin={alTerminar}
         />
       )}
@@ -950,7 +1046,7 @@ export default function Paseo() {
       {/* Cómo terminó */}
       {resultado && (
         <div className={styles.final} role="dialog" aria-label="Cómo terminó">
-          <h2 className={styles.finalTit}>{TITULO_FINAL[resultado.final]}</h2>
+          <h2 className={styles.finalTit}>{resultadoEl ? CON_EL.titulo[resultado.final].replaceAll('{n}', e.nombre) : TITULO_FINAL[resultado.final]}</h2>
           <p className={styles.finalGanado}>
             +{resultado.ganado} <b>de satisfacción</b>
           </p>

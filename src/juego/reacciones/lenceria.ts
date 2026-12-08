@@ -4,6 +4,7 @@ import type { Estado } from './reacciones-del-mundo';
 import { avanzar, lugarPorId, personas, tramoEl } from './reacciones-del-mundo';
 import { pedirPago } from './dinero';
 import { registrar } from './tablero';
+import { MENUS } from '../datos/textos-pantalla-sistemas';
 import { acumular, ahora, anotar, contar, ponerSituacion } from './sistemas-estado';
 import type { Prenda, Rng, SitioPrenda } from './sistemas-estado';
 
@@ -175,4 +176,30 @@ export function pasoLenceria(e: Estado, rng: Rng = Math.random): Estado {
     }
   }
   return s;
+}
+
+/** ¿Cuál te pones? Del cajón solo en tu casa; la que dejaste tirada, donde la dejaste. */
+export function situacionLenceria(e: Estado): Estado {
+  const enCasa = lugarPorId(e.ciclo, e.lugar).zona === 'casa';
+  const lista = [...(enCasa ? enArmario(e) : []), ...tiradasAqui(e)];
+  if (!lista.length) return e;
+  return ponerSituacion(e, {
+    tipo: 'prenda',
+    titulo: MENUS.lenceria,
+    texto: MENUS.lenceriaTexto,
+    opciones: [
+      ...lista.map((p) => ({
+        id: p.id,
+        texto: conjuntoDe(p).nombre,
+        detalle: [p.mancha > 0 ? MENUS.manchada.replace('{m}', String(Math.round(p.mancha))) : MENUS.limpia, p.sitio !== 'armario' ? MENUS.tiradaAqui : ''].filter(Boolean).join(' · '),
+      })),
+      { id: 'nada', texto: MENUS.nada },
+    ],
+    datos: { accion: 'poner' },
+  });
+}
+
+/** Recoges todo lo que dejaste en este cuarto. */
+export function recogerTodo(e: Estado): Estado {
+  return tiradasAqui(e).reduce((s, p) => recogerPrenda(s, p.id), e);
 }
