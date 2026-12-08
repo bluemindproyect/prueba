@@ -135,6 +135,8 @@ interface Props {
   entrada: 'izq' | 'der' | 'centro';
   bloqueado: boolean;
   burbuja: Burbuja | null;
+  /** Daniel vino a buscarte: entra caminando y se queda junto a ti, no en su lugar de siempre */
+  elLlega?: boolean;
   /** la bolita de acciones de quien tienes cerca */
   bolita?: BolitaDatos | null;
   /** una animación que se pide desde afuera (el abrazo); cambia `n` para repetirla */
@@ -172,7 +174,7 @@ const CORAZONES_SUBEN = [
 
 /** El cuarto de lado. Tocas o mantienes el dedo y ella camina hacia allá; la cámara la sigue. */
 export function Escenario(props: Props) {
-  const { clave, escena, ancho, luz, puertas, gente, ropa, ropaN, gestoElla, seguidor, entrada, bloqueado, burbuja, bolita, efecto } = props;
+  const { clave, escena, ancho, luz, puertas, ropa, ropaN, gestoElla, seguidor, entrada, bloqueado, burbuja, bolita, efecto } = props;
   const caja = useRef<HTMLDivElement>(null);
   const [tam, setTam] = useState({ w: 390, h: 460 });
   const inicio = (): number => (entrada === 'izq' ? 70 : entrada === 'der' ? ancho - 70 : Math.round(ancho * 0.26));
@@ -183,8 +185,12 @@ export function Escenario(props: Props) {
   const cercaRef = useRef<string | null>(null);
   const enPuerta = useRef(false);
   const [, setFrame] = useState(0);
+  /** Por dónde va Daniel cuando llega a buscarte. */
+  const llega = useRef<{ x: number; meta: number; fase: number } | null>(null);
+  const elX = llega.current;
+  const gente = elX ? props.gente.map((g) => (g.id === 'el' ? { ...g, x: elX.x, pose: elX.x !== elX.meta ? { ...CHICO_PARADO, paso: Math.sin(elX.fase * Math.PI) } : g.pose } : g)) : props.gente;
   const vivo = useRef(props);
-  vivo.current = props;
+  vivo.current = { ...props, gente };
   const abrazo = useRef<Abrazando | null>(null);
   const [lluvia, setLluvia] = useState<{ n: number; x: number } | null>(null);
 
@@ -197,6 +203,7 @@ export function Escenario(props: Props) {
     dedo.current = null;
     enPuerta.current = false;
     cercaRef.current = null;
+    llega.current = null;
     vivo.current.onCerca(null);
     setFrame((n) => n + 1);
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -362,6 +369,22 @@ export function Escenario(props: Props) {
           p.fdir = p.x >= p.fx ? 1 : -1;
           cambio = true;
         }
+      }
+
+      // Daniel entra por el lado donde hay espacio y camina hasta quedar junto a ella.
+      if (!v.elLlega) {
+        if (llega.current) cambio = true;
+        llega.current = null;
+      } else if (!llega.current) {
+        const lado = p.x + 170 < v.ancho ? 1 : -1;
+        llega.current = { x: p.x + lado * 170, meta: p.x + lado * 58, fase: 0 };
+        cambio = true;
+      } else if (llega.current.x !== llega.current.meta) {
+        const el = llega.current;
+        const d = el.meta - el.x;
+        el.x = Math.abs(d) < 3 ? el.meta : el.x + Math.sign(d) * VEL * 0.5 * dt;
+        el.fase += dt * 5;
+        cambio = true;
       }
 
       // Puertas: llegar a la orilla caminando hacia ella.

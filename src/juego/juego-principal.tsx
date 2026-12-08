@@ -16,6 +16,7 @@ import { mostrarGuia, yaVista } from './ui/guia-tutorial';
 import type { PasoGuia } from './ui/guia-tutorial';
 import { ETAPAS, LOOK_EL, T, ZONAS } from './datos/datos-lugares-personas-y-tiempos';
 import type { Persona } from './datos/datos-lugares-personas-y-tiempos';
+import { REGLAS, RUEGO } from './datos/frases-cuando-te-cacha';
 import { gestoDeEl, gestoPorId } from './caras/caras-lista-de-gestos';
 import { CHICO_PARADO } from './chico/chico-cuerpo-y-poses';
 import type { Gesto } from './caras/caras-lista-de-gestos';
@@ -49,6 +50,7 @@ import {
   zonaDe,
 } from './reacciones/reacciones-del-mundo';
 import type { Aviso, Estado, Limpieza } from './reacciones/reacciones-del-mundo';
+import { caraCachada, esDeCachada, ponerReglas, puedeReglas, responderCachada } from './reacciones/reacciones-cuando-te-cacha';
 import { anchoDe, luzDe, posiciones, puertasDe } from './escenario/escenario-cuartos-medidas';
 import { carasAbrazo } from './reacciones/reacciones-caras-abrazo';
 import { corazones, invitar, planear, puedeCerrar, seguidor, soltar, terminarMomento } from './reacciones/reacciones-momento-a-solas';
@@ -84,6 +86,9 @@ const TITULO_AVISO: Record<Aviso['tipo'], string> = {
   sorpresa: '🎁 Una sorpresa',
   descubierto: '💔 Te descubrió',
   nota: '📝 Nota',
+  cachada: '💔 Te cachó',
+  confesion: '🤫 No sabe quién lo oye',
+  ruega: '🙏 Te ruega',
 };
 
 const TITULO_FINAL: Record<Final, string> = { completo: 'Nadie se enteró', parado: 'Por poco', visto: 'Te vio' };
@@ -318,10 +323,12 @@ export default function Paseo() {
     if (!conQuienEstuvo || !aquiEl || yaReacciono.current.has(conQuienEstuvo)) return;
     yaReacciono.current.add(conQuienEstuvo);
     const nombre = personas(e.ciclo).find((p) => p.id === conQuienEstuvo)?.nombre ?? 'ese';
-    const frase = FRASES_BULTO[Math.floor(Math.random() * FRASES_BULTO.length)](nombre);
+    // Con la regla de saludar ya no reclama: lo saluda, y eso le duele a él.
+    const saluda = e.reglas.includes('saludar');
+    const frase = saluda ? RUEGO.saludo.replace('{p}', nombre) : FRASES_BULTO[Math.floor(Math.random() * FRASES_BULTO.length)](nombre);
     const a = window.setTimeout(() => {
-      hacer((st) => cercaniaVista(st, 1, 0, true));
-      setElCeloso(true);
+      hacer((st) => (saluda ? { ...st, quiebre: Math.min(100, st.quiebre + 1), sat: st.sat + 2, satCiclo: st.satCiclo + 2 } : cercaniaVista(st, 1, 0, true)));
+      setElCeloso(!saluda);
       decir('el', frase);
     }, 900);
     const b = window.setTimeout(() => setElCeloso(false), 6000);
@@ -347,7 +354,8 @@ export default function Paseo() {
       pose: excitado ? { ...CHICO_PARADO, ereccion: 1 } : undefined,
     };
   });
-  if (aquiEl) gente.unshift({ id: 'el', nombre: e.nombre, x: xs.el, look: LOOK_EL, g: elCeloso ? gesto('receloso') : gestoEl, corazones: null, esEl: true });
+  const gestoAviso = caraCachada(e.aviso);
+  if (aquiEl) gente.unshift({ id: 'el', nombre: e.nombre, x: xs.el, look: LOOK_EL, g: gestoAviso ? gesto(gestoAviso) : elCeloso ? gesto('receloso') : gestoEl, corazones: null, esEl: true });
 
   const caraElla = juntoAEl
     ? 'dulce'
@@ -532,7 +540,7 @@ export default function Paseo() {
 
   const contestar = (id: string) => {
     const tipo = eRef.current.aviso?.tipo;
-    hacer((s) => responder(s, id));
+    hacer((s) => (esDeCachada(s.aviso) ? responderCachada(s, id) : responder(s, id)));
     if (tipo) guardado.registrar('aviso', { tipo, opcion: id });
   };
 
@@ -574,6 +582,7 @@ export default function Paseo() {
   } else if (juntoAEl) {
     acciones.push({ ...txt('tierna'), hacer: serTierna, bolita: true });
     acciones.push({ ...txt('fria'), hacer: serFria, bolita: true });
+    if (puedeReglas(e)) acciones.push({ ...txt('reglas', { nombre: e.nombre }), hacer: () => hacer((s) => ponerReglas(s)), rosa: true, bolita: true });
   } else {
     const r = e.rastros;
     if (lugarAct.id === 'casa-habitacion' && r.sabanas) acciones.push({ ...txt('sabanas'), hacer: () => limpiarYa('sabanas') });
@@ -713,6 +722,7 @@ export default function Paseo() {
         entrada={entrada}
         bloqueado={bloqueado}
         burbuja={burbuja}
+        elLlega={aquiEl && e.elVa?.lugar === e.lugar && !enCurso && !resultado}
         bolita={bolita}
         efecto={efecto}
         onEfectoFin={() => setAbrazando(false)}
@@ -791,7 +801,7 @@ export default function Paseo() {
 
       {/* Avisos de él: mensajes, sorpresas, que te busca */}
       {e.aviso && !enCurso && !resultado && (
-        <div className={styles.veloAbajo}>
+        <div className={cn(styles.veloAbajo, esDeCachada(e.aviso) && styles.veloClaro)}>
           <div className={styles.hoja} role="dialog" aria-label="Aviso">
             <p className={styles.zonaH}>{TITULO_AVISO[e.aviso.tipo]}</p>
             <p className={styles.avisoTexto}>{e.aviso.texto}</p>
@@ -824,6 +834,10 @@ export default function Paseo() {
               <p>
                 Sospecha {Math.round(e.sospecha)}% · Quiebre {Math.round(e.quiebre)}%
               </p>
+              <p>
+                Esperanza {Math.round(e.esperanza)}%{e.teVio > 0 ? ` · Te ha cachado ${e.teVio} ${e.teVio === 1 ? 'vez' : 'veces'}` : ''}
+              </p>
+              {e.reglas.length > 0 && <p>Tus reglas: {e.reglas.map((r) => REGLAS[r].menu).join(', ')}.</p>}
             </div>
             {rastros.length > 0 && (
               <div className={styles.menuEl}>

@@ -15,10 +15,15 @@ export interface Opcion {
 }
 
 export interface Aviso {
-  tipo: 'mensaje' | 'busca' | 'sorpresa' | 'descubierto' | 'nota';
+  tipo: 'mensaje' | 'busca' | 'sorpresa' | 'descubierto' | 'nota' | 'cachada' | 'confesion' | 'ruega';
   texto: string;
   opciones: Opcion[];
+  /** con quién estabas, si es de cuando te cacha */
+  con?: string;
 }
+
+/** Lo que le pones de condición para no dejarlo. */
+export type Regla = 'sillon' | 'tocar' | 'saludar';
 
 export interface Paso {
   texto: string;
@@ -60,10 +65,17 @@ export interface Estado {
   aviso: Aviso | null;
   ultima: string;
   log: string[];
-  /** horas del juego en que un testigo le contará a él lo que vio */
+  /** minuto (contando los días, ver `minutoTotal`) en que un testigo le contará a él lo que vio */
   chismes: number[];
   /** veces que él notó cercanía rara */
   notas: number;
+  /** dejó su rutina para ir a un lugar, y hasta qué minuto se queda */
+  elVa: { lugar: string; hasta: number; hace: string } | null;
+  /** 0 a 100: cuánto volvió a confiar. Mientras más, más le duele cuando te cacha */
+  esperanza: number;
+  /** cuántas veces te ha visto con otro */
+  teVio: number;
+  reglas: Regla[];
 }
 
 export function fresco(): Estado {
@@ -93,6 +105,10 @@ export function fresco(): Estado {
     log: [],
     chismes: [],
     notas: 0,
+    elVa: null,
+    esperanza: 0,
+    teVio: 0,
+    reglas: [],
   };
 }
 
@@ -137,10 +153,16 @@ export function fmt(t: string, e: Estado, extra: { p?: Persona } = {}): string {
     .replaceAll('{r}', extra.p ? ROL_LABEL[extra.p.rol] : '');
 }
 
+/** El minuto del juego contando los días, para comparar horas aunque pase la medianoche. */
+export const minutoTotal = (e: Pick<Estado, 'dia' | 'reloj'>): number => e.dia * 1440 + e.reloj;
+
 /** Dónde está él ahora y qué hace. */
 export function tramoEl(e: Estado): { lugar: string; hace: string } {
+  if (e.elVa && minutoTotal(e) < e.elVa.hasta) return { lugar: e.elVa.lugar, hace: e.elVa.hace };
   const r = rutinaEl(etapaDe(e), e.dia);
   const t = r.find((x) => enTramo(x, e.reloj));
+  // Regla del sillón: de noche ya no está en tu cuarto.
+  if (e.reglas.includes('sillon') && t?.lugar === 'casa-habitacion' && (e.reloj < 420 || e.reloj >= 1215)) return { lugar: 'casa-sotano', hace: 'acostado en el sillón viejo, donde le dijiste' };
   return t ? { lugar: t.lugar, hace: fmt(t.hace, e) } : { lugar: 'casa-habitacion', hace: 'anda por la casa' };
 }
 
@@ -186,6 +208,10 @@ function unMinuto(e: Estado): Estado {
   s.sospecha = clamp(s.sospecha - (s.tierno > 0 ? 0.015 : 0.004));
   s.tierno = clamp(s.tierno - 0.01);
   s.rastros = { ...s.rastros, olor: Math.max(0, s.rastros.olor - 0.12) };
+  if (s.elVa && minutoTotal(s) >= s.elVa.hasta) s.elVa = null;
+  // Mientras no sospeche, vuelve a confiar solo.
+  if (s.sospecha < 20) s.esperanza = clamp(s.esperanza + 0.01);
+  s = correrChismes(s);
 
   const el = tramoEl(s);
   // Si encuentra tus rastros.
@@ -228,7 +254,7 @@ export function avanzar(e: Estado, min: number): Estado {
 
 /** Latido: pasa el tiempo real. Si estás en una escena o tienes un aviso, el reloj espera. */
 export function tick(e: Estado, ahora = Date.now()): Estado {
-  if (e.escena) return { ...e, ultimo: ahora };
+  if (e.escena || e.aviso) return { ...e, ultimo: ahora };
   const seg = (ahora - e.ultimo) / 1000;
   const min = Math.min(120, Math.floor(seg * MIN_POR_SEG));
   if (min < 1) return e;
@@ -417,14 +443,14 @@ export function ternura(e: Estado): Estado {
   const cerca = elAqui(e);
   if (!cerca) return { ...e, ultima: `${e.nombre} no está aquí. Búscalo.` };
   const t = `${azar(T.tierno)} (${azar(T.pobrecito)})`;
-  let s: Estado = { ...e, tierno: clamp(e.tierno + 30), sospecha: clamp(e.sospecha - 9), quiebre: clamp(e.quiebre - 1.2), dicho: [...e.dicho, 'Le dijiste que lo amas'].slice(-12) };
+  let s: Estado = { ...e, tierno: clamp(e.tierno + 30), esperanza: clamp(e.esperanza + 12), sospecha: clamp(e.sospecha - 9), quiebre: clamp(e.quiebre - 1.2), dicho: [...e.dicho, 'Le dijiste que lo amas'].slice(-12) };
   s = avanzar(s, 12);
   return { ...s, ultima: t, log: log(s, `Fuiste tierna con ${e.nombre}.`) };
 }
 
 export function distante(e: Estado): Estado {
   if (!elAqui(e)) return { ...e, ultima: `${e.nombre} no está aquí.` };
-  const s = avanzar({ ...e, quiebre: clamp(e.quiebre + 3), sospecha: clamp(e.sospecha + 6), tierno: clamp(e.tierno - 20), dicho: [...e.dicho, 'Le dijiste que estabas cansada'].slice(-12) }, 6);
+  const s = avanzar({ ...e, quiebre: clamp(e.quiebre + 3), sospecha: clamp(e.sospecha + 6), tierno: clamp(e.tierno - 20), esperanza: clamp(e.esperanza - 15), dicho: [...e.dicho, 'Le dijiste que estabas cansada'].slice(-12) }, 6);
   return { ...s, ultima: `Le das la espalda. ${e.nombre} se queda mirando el techo, con ganas de preguntar.`, log: log(s, `Fuiste fría con ${e.nombre}.`) };
 }
 
@@ -486,7 +512,7 @@ export function percibir(e: Estado, id: string, p?: Persona): { estado: Estado; 
   }
   const frase = azar(NOTAN_OTRO);
   const s: Estado = { ...e, notaron, log: log(e, `${p?.nombre ?? 'Alguien'} te vio despeinada.`) };
-  if (Math.random() < 0.3) s.chismes = [...(e.chismes ?? []), e.reloj + 120 + Math.floor(Math.random() * 240)];
+  if (Math.random() < 0.3) s.chismes = [...(e.chismes ?? []), minutoTotal(e) + 120 + Math.floor(Math.random() * 240)];
   return { estado: s, frase };
 }
 
@@ -500,6 +526,7 @@ export function responder(e: Estado, id: string): Estado {
   switch (`${a.tipo}:${id}`) {
     case 'mensaje:dulce':
       s.tierno = clamp(s.tierno + 8);
+      s.esperanza = clamp(s.esperanza + 5);
       s.sospecha = clamp(s.sospecha - 3);
       t = 'Le escribes algo dulce. Cree cada palabra.';
       break;
@@ -517,7 +544,9 @@ export function responder(e: Estado, id: string): Estado {
       break;
     case 'busca:recibir':
       s.tierno = clamp(s.tierno + 15);
+      s.esperanza = clamp(s.esperanza + 8);
       s.sospecha = clamp(s.sospecha - 4);
+      s.elVa = { lugar: s.lugar, hasta: minutoTotal(s) + 40, hace: 'vino a buscarte' };
       t = `${s.nombre} te abraza fuerte. Pobrecito, se le nota el miedo en las manos.`;
       break;
     case 'busca:ocupada':
@@ -527,6 +556,7 @@ export function responder(e: Estado, id: string): Estado {
       break;
     case 'sorpresa:agradecer':
       s.tierno = clamp(s.tierno + 20);
+      s.esperanza = clamp(s.esperanza + 8);
       s.sat += 4;
       s.satCiclo += 4;
       t = `${s.nombre} sonríe como niño. Qué fácil es.`;
@@ -619,7 +649,7 @@ export function barrasDeEtapa(e: Estado): number[] {
 /** Efecto de un gesto de cercanía a la vista de alguien. `testigos`: otras personas presentes; `el`: él está aquí. */
 export function cercaniaVista(e: Estado, nivel: 1 | 2, testigos: number, el: boolean): Estado {
   const s: Estado = { ...e, chismes: [...(e.chismes ?? [])] };
-  if (testigos > 0) s.chismes.push(s.reloj + 120 + Math.floor(Math.random() * 240));
+  if (testigos > 0) s.chismes.push(minutoTotal(s) + 120 + Math.floor(Math.random() * 240));
   if (el) {
     s.sospecha = Math.min(100, s.sospecha + (nivel === 2 ? 14 : 7));
     s.notas = (s.notas ?? 0) + 1;
@@ -629,11 +659,21 @@ export function cercaniaVista(e: Estado, nivel: 1 | 2, testigos: number, el: boo
 
 /** Los chismes que ya maduraron: el testigo le cuenta a él. */
 export function correrChismes(e: Estado): Estado {
-  const lista = e.chismes ?? [];
-  if (!lista.some((h) => e.reloj >= h)) return e;
-  const quedan = lista.filter((h) => e.reloj < h);
-  const t = `Alguien le contó a ${e.nombre} que te vio demasiado cerca de otra persona. Él lo guarda y no dice nada.`;
-  return { ...e, chismes: quedan, sospecha: Math.min(100, e.sospecha + 10), sabe: [...e.sabe, 'Alguien le contó lo que vio'].slice(-12), ultima: t, log: log(e, t) };
+  const ahora = minutoTotal(e);
+  const quedan = e.chismes.filter((h) => ahora < h);
+  if (quedan.length === e.chismes.length) return e;
+  // Si ya dudaba, deja lo que esté haciendo y va a ver si es cierto.
+  const va = e.sospecha >= 15 && !elAqui(e);
+  const t = `Alguien le contó a ${e.nombre} que te vio demasiado cerca de otra persona. ${va ? 'Fue a buscarte.' : 'Él lo guarda y no dice nada.'}`;
+  return {
+    ...e,
+    chismes: quedan,
+    sospecha: Math.min(100, e.sospecha + 10),
+    elVa: va ? { lugar: e.lugar, hasta: ahora + 25, hace: 'vino a ver si era cierto' } : e.elVa,
+    sabe: [...e.sabe, 'Alguien le contó lo que vio'].slice(-12),
+    ultima: t,
+    log: log(e, t),
+  };
 }
 
 /** Él lo nota si ya pasó varias veces. */

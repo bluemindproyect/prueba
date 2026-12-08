@@ -56,6 +56,7 @@ El alias `@/` apunta a `src/`.
 - **Cómo reacciona cada quien** → `juego/reacciones/`:
   - `reacciones-del-mundo.ts`: sospecha, quiebre, etapas, seducir, testigos, limpiar rastros.
   - `reacciones-momento-a-solas.ts`: invitar, planear y cerrar el momento.
+  - `reacciones-cuando-te-cacha.ts`: Daniel te cacha, la confesión con el otro escondido, la esperanza y tus reglas.
   - `reacciones-caras-abrazo.ts`: qué cara pone cada uno al abrazarse.
   - `reacciones-llamada.ts`: preguntas de él, sospecha, veredicto.
   - `reacciones-mamada.ts`: ritmo, excitación y orgasmos del minijuego.

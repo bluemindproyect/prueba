@@ -1314,6 +1314,12 @@
       "texto": "Bajarle el pantalón a {nombre} (aquí mismo)",
       "corto": "Aquí mismo",
       "activa": true
+    },
+    "reglas": {
+      "ico": "📜",
+      "texto": "Ponerle reglas a {nombre}",
+      "corto": "Tus reglas",
+      "activa": true
     }
   },
   "probador": [

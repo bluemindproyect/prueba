@@ -1,6 +1,8 @@
 import { SEDUCE } from '../datos/datos-lugares-personas-y-tiempos';
 import type { Persona } from '../datos/datos-lugares-personas-y-tiempos';
 import { avanzar, chanceDeSi, elAqui, elCerca, etapaDe, fmt, lugarPorId, personas, tramoEl } from './reacciones-del-mundo';
+import { CACHADA } from '../datos/frases-cuando-te-cacha';
+import { cachar, confesar, golpe } from './reacciones-cuando-te-cacha';
 import type { Estado } from './reacciones-del-mundo';
 /**
  * El paseo: invitar a alguien para que te siga y el momento a solas, con la puerta cerrada.
@@ -113,8 +115,12 @@ export interface Plan {
 export function planear(e: Estado, rng: Rng = Math.random): Plan {
   const cerca = elCerca(e);
   const viene = vieneEnMinutos(e, 40);
-  const prob = viene ? 0.85 : cerca ? 0.45 + e.sospecha / 250 : 0.03 + e.sospecha / 1000;
-  return { entra: rng() < prob, en: 38 + Math.floor(rng() * 42), cerca };
+  const en = 12 + Math.floor(rng() * 34);
+  // Regla de tocar: en tu casa ya no entra de golpe.
+  if (e.reglas.includes('tocar') && lugarPorId(e.ciclo, e.lugar).zona === 'casa') return { entra: false, en, cerca };
+  // Aunque ande lejos puede ir a buscarte: más si sospecha o si ya hay quien le cuente.
+  const prob = viene ? 0.9 : Math.min(0.9, (cerca ? 0.5 : 0.2) + e.sospecha / 250 + Math.min(0.15, e.chismes.length * 0.05));
+  return { entra: rng() < prob, en, cerca };
 }
 
 /** Cómo terminó: sin que él entrara, parando a tiempo, o siguiendo frente a él. */
@@ -140,6 +146,9 @@ export interface Resultado {
 /** Termina el momento: lo que ganas tú y lo que le pasa a él. No modifica el estado anterior. */
 export function terminarMomento(e: Estado, p: Persona, plan: Plan, final: Final, alcanzado: number, rng: Rng = Math.random, reaccion?: Reaccion, mamada?: MamadaResultado, segundos = 0): Resultado {
   const lugar = lugarPorId(e.ciclo, e.lugar);
+  // Venía en camino y acabaste antes de que entrara: los alcanza a ver de todos modos.
+  const alSalir = final === 'completo' && plan.entra;
+  const seEntero = final === 'visto' || alSalir;
   const motivos: { icono: string; texto: string }[] = [];
   let sat = 8;
   if (plan.cerca) {
@@ -155,10 +164,10 @@ export function terminarMomento(e: Estado, p: Persona, plan: Plan, final: Final,
     motivos.push({ icono: '🤍', texto: 'Él estaba tierno contigo' });
   }
   // Que él siga confiando solo cuenta si no se enteró de nada.
-  if (final === 'completo' && e.sospecha < 20) {
+  if (final === 'completo' && !alSalir && e.sospecha < 20) {
     sat += 6;
     motivos.push({ icono: '😇', texto: 'No sospecha nada' });
-  } else if (final === 'completo' && e.sospecha < 50) {
+  } else if (final === 'completo' && !alSalir && e.sospecha < 50) {
     sat += 3;
   }
   if ((e.veces[p.id] ?? 0) === 0) {
@@ -182,6 +191,7 @@ export function terminarMomento(e: Estado, p: Persona, plan: Plan, final: Final,
     sat += 15;
     motivos.push({ icono: '💔', texto: 'Frente a él' });
   }
+  if (seEntero && e.esperanza >= 40) motivos.push({ icono: '🕊', texto: 'Había vuelto a confiar en ti' });
   const ganado = Math.max(1, Math.round(sat));
 
   let s: Estado = {
@@ -205,10 +215,16 @@ export function terminarMomento(e: Estado, p: Persona, plan: Plan, final: Final,
 
   const n = e.nombre;
   let frase: string;
-  if (final === 'visto') {
-    // Él se siente mal: cuánto depende de lo que hizo al verlos.
+  if (alSalir) {
+    s.quiebre = clamp(s.quiebre + 12 * golpe(e));
+    s.sospecha = Math.max(s.sospecha, 85);
+    s.tierno = 0;
+    s.sabe = [...s.sabe, `Vio salir a ${p.nombre}`].slice(-12);
+    frase = fmt(elAqui(e) ? CACHADA.yaEstaba : CACHADA.alSalir, e, { p });
+  } else if (final === 'visto') {
+    // Él se siente mal: cuánto depende de lo que hizo al verlos y de cuánto había vuelto a confiar.
     const r = REACCIONES[reaccion ?? 'llora'];
-    s.quiebre = clamp(s.quiebre + r.quiebre);
+    s.quiebre = clamp(s.quiebre + r.quiebre * golpe(e));
     s.sospecha = Math.max(s.sospecha, 90);
     s.tierno = 0;
     s.sabe = [...s.sabe, `${r.sabe} (${p.nombre})`].slice(-12);
@@ -242,5 +258,8 @@ export function terminarMomento(e: Estado, p: Persona, plan: Plan, final: Final,
   s = avanzar(s, final === 'parado' ? 12 : 38);
   const nota = `+${ganado} de satisfacción con ${p.nombre}. ${frase}`;
   s = { ...s, ultima: nota, log: log(s, nota) };
-  return { estado: s, ganado, motivos, final, frase };
+  // Lo que sigue pasa en el cuarto, con Daniel ahí: te cachó, o se confiesa sin saber quién lo oye.
+  if (seEntero) s = cachar(s, p);
+  else if (final === 'parado') s = confesar(s, p);
+  return { estado: s, ganado, motivos, final: seEntero ? 'visto' : final, frase };
 }

@@ -30,6 +30,7 @@
  *   ├─ reacciones/                  ← TODA LA LÓGICA: qué pasa y cómo reacciona cada quien
  *   │   ├─ reacciones-del-mundo.ts         el motor: hora, dónde está él, sospecha, quiebre, seducir, testigos
  *   │   ├─ reacciones-momento-a-solas.ts   invitar a alguien, planear el momento y cómo termina
+ *   │   ├─ reacciones-cuando-te-cacha.ts   Daniel te cacha: tus respuestas, el escondido, la esperanza y tus reglas
  *   │   ├─ reacciones-caras-abrazo.ts      qué cara pone cada uno durante el abrazo
  *   │   ├─ reacciones-llamada.ts           la llamada de él: preguntas, respuestas, sospecha, veredicto
  *   │   └─ reacciones-mamada.ts            ritmo, excitación y orgasmos del minijuego
@@ -50,6 +51,7 @@
  *   ├─ datos/                       ← textos y datos editables (sin lógica)
  *   │   ├─ datos-lugares-personas-y-tiempos.ts   lugares, personajes, nombres, rutina de él, tiempos y SEDUCE
  *   │   ├─ frases-del-momento.ts                 frases que se dicen durante el momento a solas
+ *   │   ├─ frases-cuando-te-cacha.ts             lo que se dice cuando Daniel te cacha, se confiesa o te ruega
  *   │   ├─ frases-tuyas.ts                       tus frases propias (página /palabras)
  *   │   └─ frases-de-la-nube.ts                  frases extra que pueden venir de la base de datos
  *   │
