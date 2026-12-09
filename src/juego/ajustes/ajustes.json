@@ -1254,6 +1254,24 @@
       "corto": "Hablarle",
       "activa": true
     },
+    "gym": {
+      "ico": "⇄",
+      "texto": "Pedirle a {nombre} que te lleve al gym",
+      "corto": "Al gym",
+      "activa": true
+    },
+    "cartera": {
+      "ico": "$",
+      "texto": "Su cartera está en la mesa",
+      "corto": "Su cartera",
+      "activa": true
+    },
+    "ascensor": {
+      "ico": "⇅",
+      "texto": "Subir con {nombre} por el ascensor",
+      "corto": "Ascensor",
+      "activa": true
+    },
     "sabanas": {
       "ico": "🧺",
       "texto": "Cambiar las sábanas",

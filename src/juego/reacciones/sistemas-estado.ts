@@ -270,6 +270,14 @@ export interface Noche {
   musica: boolean;
   fotoCasa: boolean;
   ultimoAviso: boolean;
+  /** el desvío de su rutina (su noche fuera) */
+  desvio: string;
+  /** vuelve antes de la hora, sin avisar */
+  temprano: boolean;
+  /** invitaste a alguien y limpias al terminar */
+  limpiar: boolean;
+  /** cómo lo recibes */
+  recibir: 'puerta' | 'recogido' | 'amiga' | 'dormir' | null;
 }
 
 export interface Fachada {
@@ -280,6 +288,16 @@ export interface Fachada {
   caminadora: number;
   entrenadorComenta: boolean;
   esperando: boolean;
+  /** la hora del registro */
+  entro: number;
+  /** cuándo te llama */
+  llamada: number;
+  /** ya te llamó */
+  llamo: boolean;
+  /** qué tan creíble llegas a la recogida (pesas, sudor, ropa usada) */
+  creible: number;
+  /** el desvío de su rutina para recogerte */
+  desvio: string;
 }
 
 export interface Visita {
@@ -287,6 +305,10 @@ export interface Visita {
   saludo: 'nombre' | 'directo' | 'baja' | 'cuarto' | null;
   llegada: number;
   roommates: string[];
+  /** ya te escribió él mientras estabas ahí */
+  escribio: boolean;
+  /** no le contestaste: hay que devolverle al salir */
+  silencio: boolean;
 }
 
 export interface Amante {
@@ -326,6 +348,7 @@ export type TipoSituacion =
   | 'gym-regreso'
   | 'gym-recogida'
   | 'cartera'
+  | 'ascensor'
   | 'amante'
   | 'escenaPago'
   | 'cobrador'
