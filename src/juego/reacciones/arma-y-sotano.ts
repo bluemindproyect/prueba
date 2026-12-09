@@ -103,6 +103,7 @@ export function rastrosArma(e: Estado): string[] {
 
 export type Cosa = 'arma' | 'balas' | 'bolsas' | 'pastillas';
 export const COSAS: readonly Cosa[] = ['arma', 'balas', 'bolsas', 'pastillas'];
+export const esCosaDeMochila = (x: string | undefined | null): x is Cosa => !!x && (COSAS as readonly string[]).includes(x);
 
 /** Cuántas traes de cada cosa (la pistola cuenta 1). */
 export const cuantas = (e: Estado, que: Cosa): number => (que === 'arma' ? (e.mochila.arma ? 1 : 0) : e.mochila[que]);

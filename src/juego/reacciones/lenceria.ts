@@ -3,6 +3,7 @@ import type { Conjunto, SitioLibre } from '../datos/textos-lenceria';
 import type { Estado } from './reacciones-del-mundo';
 import { avanzar, lugarPorId, personas, tramoEl } from './reacciones-del-mundo';
 import { pedirPago } from './dinero';
+import type { Cobro } from './dinero';
 import { registrar } from './tablero';
 import { MENUS } from '../datos/textos-pantalla-sistemas';
 import { acumular, ahora, anotar, contar, ponerSituacion } from './sistemas-estado';
@@ -125,8 +126,11 @@ export function lavar(e: Estado): Estado {
 export function comprarLenceria(e: Estado, id: string): Estado {
   const p = e.prendas.find((x) => x.id === id && x.sitio === 'guardadaPorEl');
   if (!p) return e;
-  return pedirPago(e, { concepto: `Lencería · ${conjuntoDe(p).nombre}`, monto: PRECIO_LENCERIA, lugar: e.lugar, tras: `lenceria:${p.id}` }, `👙 ${f(e, LENCERIA.comprar, p)}`);
+  return pedirPago(e, cobroLenceria(e, p), `👙 ${f(e, LENCERIA.comprar, p)}`);
 }
+
+/** Lo que cuesta reponer un conjunto (deja boleto de lencería). */
+export const cobroLenceria = (e: Estado, p: Prenda): Cobro => ({ concepto: `Lencería · ${conjuntoDe(p).nombre}`, monto: PRECIO_LENCERIA, lugar: e.lugar, tras: `lenceria:${p.id}` });
 
 /** Ya pagado: el conjunto nuevo llega limpio al cajón. */
 export function reponerLenceria(e: Estado, id: string): Estado {

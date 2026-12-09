@@ -6,7 +6,7 @@ import { LOOK_EL } from '../../datos/datos-lugares-personas-y-tiempos';
 import { MENSAJES_UI } from '../../datos/textos-telefono-iphone';
 import type { AppId } from '../../datos/textos-telefono-iphone';
 import type { Estado } from '../../reacciones/reacciones-del-mundo';
-import type { Animo, Contacto } from '../../reacciones/sistemas-estado';
+import type { Animo, Contacto, Fuente } from '../../reacciones/sistemas-estado';
 import { cn } from '@/lib/cn';
 import styles from './telefono.module.css';
 
@@ -19,6 +19,8 @@ export interface PropsApp {
   abrir: (app: AppId, sub?: string) => void;
   sub: string | null;
   setSub: (sub: string | null) => void;
+  /** irte a otro lugar (caminando o en taxi pagado con `taxi`); no viene si ahora no te puedes ir */
+  viajar?: (lugarId: string, taxi: Fuente | null) => void;
 }
 
 export const pesos = (n: number): string => `$${Math.round(n).toLocaleString('es-MX')}`;

@@ -4,7 +4,7 @@
  * sigue en `textos-pantalla-sistemas.ts` y `textos-telefono-contactos-caso.ts`.
  */
 
-export type AppId = 'mensajes' | 'llamar' | 'contactos' | 'fotos' | 'camara' | 'cartera' | 'calendario' | 'caso' | 'mochila' | 'ajustes';
+export type AppId = 'mensajes' | 'llamar' | 'contactos' | 'fotos' | 'camara' | 'cartera' | 'calendario' | 'caso' | 'mochila' | 'tienda' | 'taxi' | 'ajustes';
 
 /** Cada app: su nombre bajo el icono y los dos colores del degradado (el dibujo está en `ui/telefono/iconos.tsx`). */
 export const APPS_TEL: Record<AppId, { nombre: string; de: string; a: string }> = {
@@ -17,11 +17,13 @@ export const APPS_TEL: Record<AppId, { nombre: string; de: string; a: string }> 
   calendario: { nombre: 'Calendario', de: '#ffffff', a: '#eceef2' },
   caso: { nombre: 'Su caso', de: '#ff7a6b', a: '#b8202a' },
   mochila: { nombre: 'Mochila', de: '#c99a62', a: '#6e4520' },
+  tienda: { nombre: 'Tienda', de: '#ff9ec0', a: '#d6336c' },
+  taxi: { nombre: 'Taxi', de: '#ffe066', a: '#f0a500' },
   ajustes: { nombre: 'Ajustes', de: '#b4b9c2', a: '#5f646e' },
 };
 
 /** Lo que va en la cuadrícula y lo que va en la barra de abajo. */
-export const INICIO: readonly AppId[] = ['contactos', 'calendario', 'cartera', 'caso', 'mochila', 'ajustes'];
+export const INICIO: readonly AppId[] = ['contactos', 'calendario', 'cartera', 'caso', 'mochila', 'tienda', 'taxi', 'ajustes'];
 export const DOCK: readonly AppId[] = ['llamar', 'mensajes', 'camara', 'fotos'];
 
 export const TEL = {
@@ -147,6 +149,24 @@ export const CARTERA_UI = {
   dia: 'Día {d}',
   contado: 'ya se lo contaste',
   intereses: '{d} días · intereses {m}',
+  disponible: 'disponible',
+  limite: 'de {l}',
+  suCartera: 'Su cartera (en tu mano)',
+  vio: 'lo vio {n}',
+  sinVer: 'no lo ha visto',
+  transferencia: 'transferencia',
+  contarlo: 'Contárselo',
+  transferir: 'Transferirle',
+  pagar: 'Pagar',
+  comoPagas: '¿Cómo la pagas?',
+  todo: 'Todo',
+  soloIntereses: 'Solo intereses',
+  favores: 'Con {k} favores',
+  favoresDetalle: 'te cobra en persona',
+  pedirle: 'Pedirle a {c}',
+  pedirleDetalle: 'le quedas debiendo a {c}',
+  cancelar: 'Mejor no',
+  faltaLenceria: 'Te falta lencería: repónla en la Tienda',
 } as const;
 
 /** Su caso. */
@@ -168,6 +188,29 @@ export const CALENDARIO_TEL = {
   cae: 'Cae en una salida de {n}',
   noCae: 'Ya no cae en una salida de {n}',
   sinNada: 'Nada en el día.',
+  nuevoPlan: 'Nuevo plan',
+  conQuien: '¿Con quién?',
+  sola: 'Sola',
+  solaDetalle: 'nomás tú',
+  queLeDices: '¿Qué le pones a {n}?',
+  donde: '¿Dónde?',
+  cuando: '¿A qué hora?',
+  cuanto: '¿Cuánto dura?',
+  resumen: '¿Lo apuntas?',
+  apuntar: 'Apuntarlo',
+  ocupado: '{p} no puede a esa hora',
+  fuera: '{n} fuera',
+  enCasa: '{n} en casa',
+  atras: '‹ Atrás',
+  otro: 'Apuntar otro',
+  /** lo que puede durar un plan */
+  duraciones: [
+    { m: 60, t: '1 h' },
+    { m: 90, t: '1½ h' },
+    { m: 120, t: '2 h' },
+    { m: 180, t: '3 h' },
+    { m: 240, t: '4 h' },
+  ],
   mes: '{m} {a}',
   anterior: 'Mes anterior',
   siguiente: 'Mes siguiente',
@@ -202,6 +245,64 @@ export const CIRCULO = {
   fijo: 'Siempre igual',
   punto: 'Tócalo para volver a ver el círculo',
   burbuja: 'Chat con {n}',
+} as const;
+
+/** El pago dibujado: cómo se llama cada forma de pagar y qué deja. */
+export const PAGO_UI = {
+  nombre: { tarjeta: 'Tarjeta compartida', efectivo: 'Tu efectivo', cartera: 'Su efectivo', otro: 'Tarjeta del otro', partir: 'Partir en dos', favor: 'Con un favor' },
+  pista: {
+    tarjeta: 'le llega el boleto',
+    efectivo: 'no deja nada',
+    cartera: 'puede contar lo que falta',
+    otro: 'si te ve, pregunta',
+    partir: 'dos boletos chiquitos',
+    favor: 'le quedas debiendo',
+  },
+  tienes: 'tienes {m}',
+  noAlcanza: 'no alcanza',
+  cancelar: 'Mejor no',
+} as const;
+
+/** La app Tienda: lencería, farmacia y abarrotes a domicilio. */
+export const TIENDA_UI = {
+  titulo: 'Tienda',
+  lenceria: 'Lencería',
+  mandados: 'Farmacia y abarrotes',
+  reponer: 'Reponer',
+  laTienes: 'ya la tienes',
+  /** dónde está cada conjunto ahora */
+  donde: { armario: 'en el cajón', puesta: 'la traes puesta', piso: 'tirada en el piso', cama: 'en la cama', buro: 'en el buró', bano: 'en el baño', guardadaPorEl: 'la tiene {n}', bolsa: 'en una bolsa negra' },
+  carrito: 'Tu pedido',
+  conQue: '¿Con qué pagas?',
+  enCamino: 'Pedido entregado',
+  llega: {
+    lenceria: 'Llega en una caja sin logo y va directo al cajón.',
+    bolsas: 'Un rollo de diez bolsas negras, de las gruesas. Ya está en tu mochila.',
+    pastillas: 'Un frasco sin etiqueta con cuatro pastillas. Ya está en tu mochila.',
+  },
+  nombre: { bolsas: 'Bolsas negras', pastillas: 'Pastillas para dormir' },
+  trae: { bolsas: 'rollo de 10', pastillas: 'frasco de 4' },
+  seguir: 'Seguir comprando',
+  verMochila: 'Ver mochila',
+  atras: '‹ Atrás',
+} as const;
+
+/** La app Taxi: a dónde vas y cómo. */
+export const TAXI_UI = {
+  titulo: 'Taxi',
+  aDonde: '¿A dónde vas?',
+  como: '¿Cómo te vas?',
+  aqui: 'aquí estás',
+  elAhi: '{n} está ahí',
+  caminando: 'Caminando',
+  taxi: 'Taxi',
+  gratis: 'gratis',
+  min: '{m} min',
+  noPuedes: 'Ahora no te puedes ir: hay alguien contigo.',
+  /** lo que dice el boleto del viaje */
+  concepto: 'Viaje en taxi',
+  nombre: 'Taxi Express',
+  atras: '‹ Atrás',
 } as const;
 
 /** Las fechas: el día 1 del juego cae en esta fecha (un lunes). */

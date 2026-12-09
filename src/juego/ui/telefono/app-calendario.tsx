@@ -2,20 +2,26 @@
 
 import { useMemo, useState } from 'react';
 import { CALENDARIO_UI } from '../../datos/textos-pantalla-sistemas';
-import { TITULOS_COMPARTIDO } from '../../datos/textos-salidas';
+import { CALENDARIO, TITULOS_COMPARTIDO } from '../../datos/textos-salidas';
 import { CALENDARIO_TEL, DIAS_CORTOS, DIAS_SEMANA, MESES } from '../../datos/textos-telefono-iphone';
-import { fmt, hora } from '../../reacciones/reacciones-del-mundo';
+import { fmt, hora, lugarPorId, personas } from '../../reacciones/reacciones-del-mundo';
 import type { PlanCal } from '../../reacciones/sistemas-estado';
 import { ahora } from '../../reacciones/sistemas-estado';
 import { cancelarPlan, crearPlan, genteDePlan, lugaresDePlan, salidasDeEl } from '../../reacciones/planes';
 import { cuando, diaDeFecha, diasDelMes, fechaDeDia } from '../../reacciones/fechas';
 import { cn } from '@/lib/cn';
-import { con } from './comun';
+import { Cara, con, esMujer } from './comun';
 import type { PropsApp } from './comun';
-import { Glifo } from './iconos';
+import { Glifo, Insignia } from './iconos';
+import type { Glifo as TipoGlifo } from './iconos';
+import { InsigniaZona, nombreZona } from './zonas';
 import styles from './telefono.module.css';
 
 type Vista = 'compartido' | 'privado';
+type PasoPlan = 'quien' | 'donde' | 'cuando' | 'listo';
+const PASOS_PLAN: readonly PasoPlan[] = ['quien', 'donde', 'cuando', 'listo'];
+/** El dibujito de cada pretexto del calendario compartido (mismo orden que `TITULOS_COMPARTIDO`). */
+const GLIFO_TITULO: readonly TipoGlifo[] = ['pesa', 'tarro', 'casa', 'tele', 'bolsa', 'mano'];
 interface Renglon {
   id: string;
   de: number;
@@ -40,6 +46,9 @@ export function AppCalendario({ e, hacer }: PropsApp) {
   const [lugar, setLugar] = useState<string>(lugaresP[0]?.id ?? '');
   const [en, setEn] = useState<number>(Math.ceil((e.reloj + 60) / 60) % 24);
   const [dura, setDura] = useState<number>(90);
+  const [nuevo, setNuevo] = useState<PasoPlan | null>(null);
+  const [titulo, setTitulo] = useState<string>(TITULOS_COMPARTIDO[0]);
+  const [hecho, setHecho] = useState<string | null>(null);
   const t = ahora(e);
   const enc = e.encierro?.dentro ? e.encierro : null;
   const salidas = enc ? [] : salidasDeEl(e);
@@ -84,11 +93,31 @@ export function AppCalendario({ e, hacer }: PropsApp) {
   const horas = sel < e.dia ? [] : Array.from({ length: 24 }, (_, i) => i).filter((h) => sel > e.dia || h * 60 > e.reloj);
   const h = horas.includes(en) ? en : (horas[0] ?? 0);
 
+  // El plan nuevo, por pasos: con quién → dónde → a qué hora → listo.
+  const deDe = (x: number) => sel * 1440 + x * 60;
+  const fueraEn = (d0: number, d1: number) => salidas.some((x) => x.de <= d0 && x.a >= d1);
+  const de = deDe(h);
+  const quien = gente.find((g) => g.id === conQuien);
+  const personaDe = (id: string) => personas(e.ciclo).find((p) => p.id === id);
+  const plan = () => ({
+    tipo: vista,
+    titulo: vista === 'compartido' ? titulo : (quien?.nombre ?? CALENDARIO_UI.nuevo),
+    con: vista === 'privado' ? conQuien || null : null,
+    lugar,
+    de,
+    a: de + dura,
+  });
   const crear = () => {
-    const de = sel * 1440 + h * 60;
-    const titulo = vista === 'compartido' ? TITULOS_COMPARTIDO[h % TITULOS_COMPARTIDO.length] : (gente.find((g) => g.id === conQuien)?.nombre ?? CALENDARIO_UI.nuevo);
-    hacer((s) => crearPlan(s, { tipo: vista, titulo, con: vista === 'privado' ? conQuien || null : null, lugar, de, a: de + dura })[0]);
+    const n = plan();
+    const [, error] = crearPlan(e, n);
+    hacer((s) => crearPlan(s, n)[0]);
+    setHecho(error ?? CALENDARIO.creado);
   };
+  const empezar = () => {
+    setHecho(null);
+    setNuevo('quien');
+  };
+  const atrasPlan = () => setNuevo((p) => (p === 'quien' || !p ? null : PASOS_PLAN[PASOS_PLAN.indexOf(p) - 1]));
 
   const dia = (titulo: string, lista: Renglon[], conAhora: boolean) => (
     <>
@@ -131,6 +160,153 @@ export function AppCalendario({ e, hacer }: PropsApp) {
           </button>
         ))}
       </div>
+      {nuevo ? (
+        <div className={styles.cuerpo}>
+          <button type="button" className={styles.volver} onClick={atrasPlan}>
+            {CALENDARIO_TEL.atras}
+          </button>
+          <div className={cn(styles.pasos, styles.pasosCal)}>
+            {PASOS_PLAN.map((p, i) => (
+              <i key={p} className={cn(PASOS_PLAN.indexOf(nuevo) >= i && styles.pasoOn)} />
+            ))}
+          </div>
+
+          {nuevo === 'quien' && (
+            <>
+              <p className={styles.seccion}>{vista === 'privado' ? CALENDARIO_TEL.conQuien : con(CALENDARIO_TEL.queLeDices, e)}</p>
+              <div className={styles.vitrina}>
+                {vista === 'privado' ? (
+                  <>
+                    <button type="button" className={cn(styles.producto, conQuien === '' && styles.elegido)} onClick={() => (setConQuien(''), setNuevo('donde'))}>
+                      <Insignia glifo="persona" de="#ff9ec0" a="#d6336c" size={52} />
+                      <b>{CALENDARIO_TEL.sola}</b>
+                      <small>{CALENDARIO_TEL.solaDetalle}</small>
+                    </button>
+                    {gente.map((g) => {
+                      const p = personaDe(g.id);
+                      return (
+                        <button key={g.id} type="button" className={cn(styles.producto, conQuien === g.id && styles.elegido)} onClick={() => (setConQuien(g.id), setNuevo('donde'))}>
+                          <Cara piel={p?.look.piel ?? '#e3b58e'} pelo={p?.look.pelo ?? '#2a1a12'} g="feliz" size={52} mujer={esMujer(g.id)} />
+                          <b>{g.nombre}</b>
+                        </button>
+                      );
+                    })}
+                  </>
+                ) : (
+                  TITULOS_COMPARTIDO.map((t, i) => (
+                    <button key={t} type="button" className={cn(styles.producto, titulo === t && styles.elegido)} onClick={() => (setTitulo(t), setNuevo('donde'))}>
+                      <Insignia glifo={GLIFO_TITULO[i % GLIFO_TITULO.length]} de="#8ec2ff" a="#2f6fc0" size={48} />
+                      <b>{t}</b>
+                    </button>
+                  ))
+                )}
+              </div>
+            </>
+          )}
+
+          {nuevo === 'donde' && (
+            <>
+              <p className={styles.seccion}>{CALENDARIO_TEL.donde}</p>
+              {[...new Set(lugaresP.map((l) => lugarPorId(e.ciclo, l.id).zona))].map((z) => (
+                <div key={z} className={styles.zonaTaxi}>
+                  <div className={styles.zonaTaxiCabeza}>
+                    <InsigniaZona zona={z} />
+                    <b>{nombreZona(e, z)}</b>
+                  </div>
+                  <div className={styles.cuartos}>
+                    {lugaresP
+                      .filter((l) => lugarPorId(e.ciclo, l.id).zona === z)
+                      .map((l) => (
+                        <button key={l.id} type="button" className={cn(styles.cuarto, lugar === l.id && styles.cuartoAqui)} onClick={() => (setLugar(l.id), setNuevo('cuando'))}>
+                          {l.nombre}
+                        </button>
+                      ))}
+                  </div>
+                </div>
+              ))}
+            </>
+          )}
+
+          {nuevo === 'cuando' && (
+            <>
+              <p className={styles.seccion}>
+                {CALENDARIO_TEL.cuando} · {tituloSel}
+              </p>
+              <div className={styles.horas}>
+                {horas.map((x) => {
+                  const d0 = deDe(x);
+                  const fuera = fueraEn(d0, d0 + 30);
+                  const ocupado = vista === 'privado' && !!quien && !quien.libre(d0, d0 + dura);
+                  return (
+                    <button key={x} type="button" className={cn(styles.horaChip, h === x && styles.horaOn, ocupado && styles.horaOcupada)} onClick={() => setEn(x)}>
+                      <b>{String(x).padStart(2, '0')}</b>
+                      <i className={cn(fuera && styles.horaFuera)} />
+                    </button>
+                  );
+                })}
+              </div>
+              <p className={styles.leyenda}>
+                <i className={styles.horaFuera} /> {con(CALENDARIO_TEL.fuera, e)} <i /> {con(CALENDARIO_TEL.enCasa, e)}
+              </p>
+              <p className={styles.seccion}>{CALENDARIO_TEL.cuanto}</p>
+              <div className={styles.duras}>
+                {CALENDARIO_TEL.duraciones.map((d) => (
+                  <button key={d.m} type="button" className={cn(styles.cuarto, dura === d.m && styles.cuartoAqui)} onClick={() => setDura(d.m)}>
+                    {d.t}
+                  </button>
+                ))}
+              </div>
+              <button type="button" className={styles.llamarR} style={{ background: '#0a84ff' }} onClick={() => setNuevo('listo')}>
+                {CALENDARIO_TEL.resumen}
+              </button>
+            </>
+          )}
+
+          {nuevo === 'listo' && (
+            <>
+              <div className={styles.resumenPlan}>
+                {vista === 'privado' ? (
+                  quien ? (
+                    <Cara piel={personaDe(quien.id)?.look.piel ?? '#e3b58e'} pelo={personaDe(quien.id)?.look.pelo ?? '#2a1a12'} g="feliz" size={64} mujer={esMujer(quien.id)} />
+                  ) : (
+                    <Insignia glifo="persona" de="#ff9ec0" a="#d6336c" size={64} />
+                  )
+                ) : (
+                  <Insignia glifo={GLIFO_TITULO[Math.max(0, TITULOS_COMPARTIDO.indexOf(titulo)) % GLIFO_TITULO.length]} de="#8ec2ff" a="#2f6fc0" size={64} />
+                )}
+                <b>{plan().titulo}</b>
+                <span className={styles.resumenLugar}>
+                  <InsigniaZona zona={lugarPorId(e.ciclo, lugar).zona} size={26} />
+                  {lugarPorId(e.ciclo, lugar).nombre}
+                </span>
+                <span className={styles.modoMin}>
+                  {hora(de % 1440)}–{hora((de + dura) % 1440)}
+                </span>
+                <small>{tituloSel}</small>
+                {vista === 'privado' && (
+                  <span className={cn(styles.chip, fueraEn(de, de + dura) ? styles.chipVerde : styles.chipRojo)}>{con(fueraEn(de, de + dura) ? CALENDARIO_TEL.cae : CALENDARIO_TEL.noCae, e)}</span>
+                )}
+                {vista === 'privado' && quien && !quien.libre(de, de + dura) && <span className={cn(styles.chip, styles.chipRojo)}>{CALENDARIO_TEL.ocupado.replace('{p}', quien.nombre)}</span>}
+              </div>
+              {hecho ? (
+                <>
+                  <p className={styles.voz} style={{ color: '#111', background: '#fff' }}>
+                    {hecho}
+                  </p>
+                  <button type="button" className={styles.llamarR} onClick={() => setNuevo(null)}>
+                    ✓ {CALENDARIO_TEL.otro}
+                  </button>
+                </>
+              ) : (
+                <button type="button" className={styles.llamarR} onClick={crear}>
+                  <Glifo id="reloj" size={18} />
+                  {CALENDARIO_TEL.apuntar}
+                </button>
+              )}
+            </>
+          )}
+        </div>
+      ) : (
       <div className={styles.cuerpo}>
         <p className={styles.nota}>{con(vista === 'compartido' ? CALENDARIO_TEL.compartidoTexto : CALENDARIO_TEL.privadoTexto, e)}</p>
 
@@ -199,58 +375,16 @@ export function AppCalendario({ e, hacer }: PropsApp) {
 
         {dia(tituloSel, delDia(sel), sel === e.dia)}
 
-        {horas.length === 0 ? (
-          sel < e.dia && <p className={styles.nota}>{CALENDARIO_TEL.pasado}</p>
-        ) : (
-          <>
-        <p className={styles.seccion}>{CALENDARIO_UI.nuevo}</p>
-        <div className={styles.form}>
-          {vista === 'privado' && (
-            <>
-              <span>{CALENDARIO_UI.con}</span>
-              <select value={conQuien} onChange={(ev) => setConQuien(ev.target.value)}>
-                <option value="">{CALENDARIO_UI.nadie}</option>
-                {gente.map((g) => (
-                  <option key={g.id} value={g.id}>
-                    {g.nombre}
-                  </option>
-                ))}
-              </select>
-            </>
-          )}
-          <span>{CALENDARIO_UI.donde}</span>
-          <select value={lugar} onChange={(ev) => setLugar(ev.target.value)}>
-            {lugaresP.map((l) => (
-              <option key={l.id} value={l.id}>
-                {l.nombre}
-              </option>
-            ))}
-          </select>
-          <span>{CALENDARIO_UI.cuando}</span>
-          <select value={h} onChange={(ev) => setEn(Number(ev.target.value))}>
-            {horas.map((x) => (
-              <option key={x} value={x}>
-                {String(x).padStart(2, '0')}:00
-              </option>
-            ))}
-          </select>
-          <span>{CALENDARIO_UI.dura}</span>
-          <select value={dura} onChange={(ev) => setDura(Number(ev.target.value))}>
-            {[60, 90, 120, 180, 240].map((m) => (
-              <option key={m} value={m}>
-                {m} min
-              </option>
-            ))}
-          </select>
-        </div>
-        <div className={styles.botones}>
-          <button type="button" className={cn(styles.boton, styles.botonLleno, styles.botonAncho)} onClick={crear}>
-            {CALENDARIO_UI.crear}
-          </button>
-        </div>
-          </>
-        )}
+        {horas.length === 0
+          ? sel < e.dia && <p className={styles.nota}>{CALENDARIO_TEL.pasado}</p>
+          : (
+              <button type="button" className={styles.llamarR} style={{ background: '#ff3b30' }} onClick={empezar}>
+                <Glifo id="reloj" size={18} />
+                {CALENDARIO_TEL.nuevoPlan} · {tituloSel}
+              </button>
+            )}
       </div>
+      )}
     </>
   );
 }

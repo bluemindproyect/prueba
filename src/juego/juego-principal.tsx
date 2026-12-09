@@ -75,6 +75,8 @@ import { metaDelMomento } from './reacciones/coartadas';
 import { verActo } from './reacciones/contactos';
 import { arrastrar, atar, bultosAqui, caidosAqui, casquilloAqui, darAPreso, disparar, elTirado, embolsar, limpiarSangre, pedirSoltar, presosAqui, puedeDisparar, puedeSedar, quitarCinta, rastrosArma, recogerCasquillo, rematar, resumenMochila, sacarBolsas, sacarCuerpo, sangreAqui, sedar, taparBoca } from './reacciones/arma-y-sotano';
 import { ETIQUETA } from './datos/textos-arma-y-sotano';
+import { irEnTaxi } from './reacciones/taxi';
+import type { Fuente } from './reacciones/sistemas-estado';
 import { despuesDelMomento, probLlamada, rastrosEncuentro, temblando } from './reacciones/encuentro-extra';
 import { LLAMADA_ACTO } from './datos/textos-encuentro';
 import type { ExtraMomento } from './reacciones/encuentro-extra';
@@ -651,6 +653,18 @@ export default function Paseo() {
     hacer((x) => ir(x, id));
   };
 
+  /** Irte desde el teléfono (app Taxi): caminando o en taxi pagado. Cierra el teléfono. */
+  const viajar = (id: string, taxi: Fuente | null) => {
+    const s = eRef.current;
+    const pu = puertasDe(lugares(s.ciclo), lugarPorId(s.ciclo, id));
+    setEntrada(pu.izq.tipo === 'salida' ? 'izq' : 'centro');
+    setDesde(null);
+    setBurbuja(null);
+    setMapa(false);
+    setTel(false);
+    hacer((x) => (taxi ? irEnTaxi(x, id, taxi) : ir(x, id)));
+  };
+
   const cerrarPuerta = () => {
     const s = eRef.current;
     const p = seguidor(s);
@@ -1137,7 +1151,7 @@ export default function Paseo() {
       {/* El teléfono (la barra de arriba sigue a la vista durante el acto) */}
       {/* Cuando él ya no está bien: el botón rojo para llamar, siempre a la vista */}
       {!tel && <BotonLlamarYa e={e} onAbrir={() => abrirTel('llamar')} />}
-      {tel && <Telefono e={e} hacer={hacer} onCerrar={() => setTel(false)} alto={!!enCurso} appInicial={telApp} subInicial={telSub} />}
+      {tel && <Telefono e={e} hacer={hacer} onCerrar={() => setTel(false)} alto={!!enCurso} appInicial={telApp} subInicial={telSub} onViajar={!enCurso && !personaCerca && !juntoAEl && !e.escena ? viajar : undefined} />}
 
       {/* Menú */}
       {menu && (

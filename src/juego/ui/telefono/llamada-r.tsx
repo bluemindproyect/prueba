@@ -2,40 +2,30 @@
 
 import { useState } from 'react';
 import { LLAMADA_R, MOCHILA_UI } from '../../datos/textos-arma-y-sotano';
-import { TARJETA } from '../../datos/textos-salidas';
 import { SICARIO } from '../../datos/textos-telefono-contactos-caso';
 import type { AppId } from '../../datos/textos-telefono-iphone';
-import { cobroDeCosa, comprarConR, COSAS, cuantas, sePuedePedir } from '../../reacciones/arma-y-sotano';
+import { cobroDeCosa, comprarConR, COSAS, cuantas, esCosaDeMochila, sePuedePedir } from '../../reacciones/arma-y-sotano';
 import type { Cosa } from '../../reacciones/arma-y-sotano';
-import { fuentesPara } from '../../reacciones/dinero';
 import type { Estado } from '../../reacciones/reacciones-del-mundo';
 import type { Fuente } from '../../reacciones/sistemas-estado';
 import { cn } from '@/lib/cn';
 import { Cara, PISTOLA, pesos } from './comun';
 import type { Hacer } from './comun';
 import { IconoCosa } from './cosas';
+import { ElegirPago } from './pago';
 import { Glifo } from './iconos';
 import styles from './telefono.module.css';
 
 type Paso = 'pedido' | 'pago' | 'fin';
 const PASOS: Paso[] = ['pedido', 'pago', 'fin'];
 
-export const esCosa = (x: string | undefined | null): x is Cosa => !!x && (COSAS as readonly string[]).includes(x);
-
-/** Lo que traes en cada forma de pago (para que se vea si alcanza). */
-function saldoDe(e: Estado, f: Fuente): number | null {
-  if (f === 'tarjeta' || f === 'partir') return e.tarjeta.saldo;
-  if (f === 'efectivo') return e.efectivo;
-  if (f === 'cartera') return e.cartera.efectivo;
-  return null;
-}
 
 /**
  * La llamada a R., igual que la del psiquiátrico: eliges qué le pides (dibujos, con precio y lo
  * que ya traes), con qué le pagas, y te dice dónde recogerlo. Lo pagado cae en la mochila.
  */
 export function LlamadaR({ e, hacer, inicial, abrir, onColgar }: { e: Estado; hacer: Hacer; inicial?: string | null; abrir: (a: AppId, s?: string) => void; onColgar: () => void }) {
-  const pre = esCosa(inicial) && sePuedePedir(e, inicial) ? inicial : null;
+  const pre = esCosaDeMochila(inicial) && sePuedePedir(e, inicial) ? inicial : null;
   const [paso, setPaso] = useState<Paso>(pre ? 'pago' : 'pedido');
   const [que, setQue] = useState<Cosa | null>(pre);
   const [dicho, setDicho] = useState<string | null>(null);
@@ -110,20 +100,7 @@ export function LlamadaR({ e, hacer, inicial, abrir, onColgar }: { e: Estado; ha
             <span className={styles.cosaPrecio}>{pesos(cobro.monto)}</span>
           </div>
           <span className={styles.nota}>{LLAMADA_R.conQue}</span>
-          {fuentesPara(e, cobro).map((f) => {
-            const saldo = saldoDe(e, f.fuente);
-            return (
-              <button key={f.fuente} type="button" className={styles.opcion} disabled={!f.ok} onClick={() => pagarCon(f.fuente)}>
-                <span>
-                  <b>{TARJETA.fuente[f.fuente]}</b>
-                  {saldo !== null && <small>{LLAMADA_R.tienes.replace('{m}', pesos(saldo))}</small>}
-                </span>
-                <span className={styles.peso} style={{ color: f.ok ? '#34c759' : '#ff3b30' }}>
-                  {pesos(f.monto)}
-                </span>
-              </button>
-            );
-          })}
+          <ElegirPago e={e} cobro={cobro} onPagar={pagarCon} />
         </>
       )}
 

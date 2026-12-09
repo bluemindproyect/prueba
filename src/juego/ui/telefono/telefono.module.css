@@ -1740,3 +1740,597 @@
   gap: 8px;
   cursor: pointer;
 }
+
+/* El pago dibujado (en la llamada y en el panel «¿Con qué pagas?») */
+.pagoRejilla {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin-top: 6px;
+}
+.pagoFuente {
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 16px;
+  background: rgba(255, 255, 255, 0.08);
+  color: #fff;
+  font: inherit;
+  padding: 10px 6px 8px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1px;
+  cursor: pointer;
+  text-align: center;
+}
+.pagoFuente:active {
+  background: rgba(52, 199, 89, 0.3);
+  transform: scale(0.97);
+}
+.pagoFuente b {
+  font-size: 0.84rem;
+  margin-top: 4px;
+}
+.pagoFuente small {
+  font-size: 0.66rem;
+  opacity: 0.7;
+}
+.pagoNo {
+  opacity: 0.38;
+  cursor: default;
+}
+.pagoMonto {
+  font-weight: 800;
+  font-size: 0.9rem;
+}
+.pagoFuente .pagoPista {
+  margin-top: 2px;
+  padding: 1px 6px;
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.1);
+  opacity: 0.85;
+}
+.pagoCancelar {
+  grid-column: 1 / -1;
+  border: 0;
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.1);
+  color: #fff;
+  font: inherit;
+  padding: 10px;
+  cursor: pointer;
+}
+.pagoRecibo {
+  display: grid;
+  place-items: center;
+  border-radius: 14px;
+  background: linear-gradient(180deg, #3d8bff, #1747b8);
+  flex: none;
+}
+
+/* La Tienda */
+.pasosClaro i {
+  background: #d1d1d6;
+}
+.pasosClaro .pasoOn {
+  background: #ff2d55;
+}
+.vitrina {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+.vitrinaDos {
+  grid-template-columns: 1fr 1fr;
+}
+.producto {
+  position: relative;
+  border: 0;
+  border-radius: 16px;
+  background: #fff;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.1);
+  color: #111;
+  font: inherit;
+  padding: 10px 4px 9px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  cursor: pointer;
+  text-align: center;
+}
+.producto:active {
+  transform: scale(0.97);
+}
+.producto b {
+  font-size: 0.84rem;
+}
+.producto small {
+  font-size: 0.66rem;
+  color: #8e8e93;
+}
+.productoTengo {
+  cursor: default;
+}
+.productoTengo:active {
+  transform: none;
+}
+.chip {
+  font-size: 0.62rem;
+  padding: 1px 6px;
+  border-radius: 8px;
+  background: #f2f2f7;
+  color: #3a3a3c;
+}
+.chipRojo {
+  background: #ffe5e9;
+  color: #d70015;
+  font-weight: 700;
+}
+.comprar {
+  margin-top: 2px;
+  font-size: 0.74rem;
+  font-weight: 700;
+  color: #fff;
+  background: #ff2d55;
+  border-radius: 10px;
+  padding: 3px 9px;
+}
+.checkout {
+  margin-top: 6px;
+  border-radius: 20px;
+  background: #1c1c1e;
+  color: #fff;
+  padding: 12px;
+}
+.checkout .nota {
+  color: rgba(255, 255, 255, 0.7);
+}
+.listo {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 4px;
+  padding-top: 12px;
+}
+.listo p {
+  margin: 0 10px 8px;
+  font-size: 0.86rem;
+  color: #6e6e73;
+}
+
+/* El Taxi */
+.pasosTaxi .pasoOn {
+  background: #f0a500;
+}
+.avisoTaxi {
+  margin: 6px 0;
+  padding: 8px 10px;
+  border-radius: 12px;
+  background: #fff4d6;
+  color: #8a5a00;
+  font-size: 0.8rem;
+}
+.zonaTaxi {
+  background: #fff;
+  border-radius: 16px;
+  padding: 8px 10px 10px;
+  margin-bottom: 8px;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+}
+.zonaTaxiCabeza {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+.zonaTaxiCabeza b {
+  font-size: 0.92rem;
+}
+.cuartos {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.cuarto {
+  border: 1px solid #e5e5ea;
+  border-radius: 12px;
+  background: #f9f9fb;
+  color: #111;
+  font: inherit;
+  font-size: 0.76rem;
+  padding: 5px 8px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+}
+.cuarto:active {
+  background: #fff1c2;
+}
+.cuarto:disabled {
+  cursor: default;
+}
+.cuartoAqui {
+  border-color: #0a84ff;
+  background: #e8f2ff;
+}
+.pines {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+}
+.pinYo,
+.pinOtro {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  border: 1.5px solid #fff;
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.15);
+}
+.pinYo {
+  background: #0a84ff;
+}
+.destino {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  background: #fff;
+  border-radius: 16px;
+  padding: 10px 12px;
+  margin: 6px 0;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+}
+.destino > span:nth-child(2) {
+  flex: 1;
+}
+.destino b {
+  display: block;
+}
+.destino small {
+  color: #8e8e93;
+  font-size: 0.74rem;
+}
+.elAhi {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: #d70015;
+  background: #ffe5e9;
+  border-radius: 10px;
+  padding: 2px 8px 2px 2px;
+}
+.comoIr {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+.modo {
+  border: 0;
+  border-radius: 18px;
+  background: #fff;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.1);
+  color: #111;
+  font: inherit;
+  padding: 14px 6px 12px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  cursor: pointer;
+  min-height: 150px;
+  justify-content: center;
+}
+.modo:active {
+  transform: scale(0.97);
+}
+.modoTaxi {
+  background: #fff8db;
+}
+.modoMin {
+  font-size: 1.3rem;
+  font-weight: 300;
+}
+.modo small {
+  font-size: 0.74rem;
+  color: #6e6e73;
+  font-weight: 700;
+}
+
+/* La Cartera */
+.tarjetaGrande {
+  position: relative;
+  border-radius: 18px;
+  padding: 14px 16px 14px;
+  color: #fff;
+  background:
+    radial-gradient(120% 80% at 100% 0%, rgba(255, 255, 255, 0.22), transparent 55%),
+    linear-gradient(135deg, #3d8bff, #1747b8 70%, #0f2f80);
+  box-shadow: 0 8px 18px rgba(23, 71, 184, 0.35);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  aspect-ratio: 1.6;
+}
+.tarjetaBaja {
+  background:
+    radial-gradient(120% 80% at 100% 0%, rgba(255, 255, 255, 0.22), transparent 55%),
+    linear-gradient(135deg, #ffb340, #d26a00 70%, #8a4300);
+  box-shadow: 0 8px 18px rgba(210, 106, 0, 0.35);
+}
+.tarjetaArriba {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.tarjetaArriba small {
+  font-size: 0.78rem;
+  opacity: 0.85;
+}
+.tarjetaChip {
+  margin: 8px 0 auto;
+}
+.tarjetaGrande b {
+  font-size: 1.9rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+}
+.tarjetaGrande > small {
+  font-size: 0.74rem;
+  opacity: 0.85;
+}
+.tarjetaBarra {
+  height: 5px;
+  border-radius: 3px;
+  background: rgba(255, 255, 255, 0.25);
+  overflow: hidden;
+  margin-top: 4px;
+}
+.tarjetaBarra i {
+  display: block;
+  height: 100%;
+  background: #fff;
+}
+.billetera {
+  display: flex;
+  gap: 8px;
+  margin-top: 10px;
+}
+.dinero {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: #fff;
+  border-radius: 16px;
+  padding: 8px 10px;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+}
+.dinero small {
+  display: block;
+  font-size: 0.68rem;
+  color: #8e8e93;
+}
+.dinero b {
+  font-size: 1.05rem;
+}
+.recibo {
+  position: relative;
+  background: #fffdf7;
+  border-radius: 10px 10px 0 0;
+  padding: 10px 12px 12px;
+  margin-bottom: 12px;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+  border-left: 3px solid #e5e5ea;
+}
+.recibo::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -6px;
+  height: 6px;
+  background:
+    linear-gradient(135deg, #fffdf7 33%, transparent 33%) 0 0 / 10px 6px repeat-x,
+    linear-gradient(-135deg, #fffdf7 33%, transparent 33%) 0 0 / 10px 6px repeat-x;
+}
+.reciboVisto {
+  border-left-color: #ff3b30;
+}
+.reciboFila {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.reciboTexto {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+.reciboTexto b {
+  font-size: 0.88rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.reciboTexto small {
+  font-size: 0.7rem;
+  color: #8e8e93;
+}
+.reciboMonto {
+  font-family: ui-monospace, monospace;
+  font-weight: 700;
+  font-size: 0.9rem;
+}
+.reciboPie {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  margin-top: 8px;
+  padding-top: 6px;
+  border-top: 1px dashed #d1d1d6;
+  flex-wrap: wrap;
+}
+.reciboPie .chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+}
+.reciboAcciones {
+  display: flex;
+  gap: 6px;
+}
+.reciboAcciones button {
+  border: 0;
+  border-radius: 10px;
+  background: #eef5ff;
+  color: #0a84ff;
+  font: inherit;
+  font-size: 0.72rem;
+  font-weight: 600;
+  padding: 4px 8px;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  cursor: pointer;
+}
+.reciboAcciones button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+.chipVerde {
+  background: #e3f9e9;
+  color: #1f8a3a;
+  font-weight: 700;
+}
+.deuda {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  background: #fff;
+  border-radius: 16px;
+  padding: 10px 12px;
+  margin-bottom: 8px;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+}
+.deudaDer {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 4px;
+}
+.deudaMonto {
+  font-weight: 800;
+  font-size: 1rem;
+  color: #d70015;
+}
+.deudaBarra {
+  display: block;
+  height: 4px;
+  border-radius: 2px;
+  background: #f2f2f7;
+  margin-top: 4px;
+  overflow: hidden;
+}
+.deudaBarra i {
+  display: block;
+  height: 100%;
+  background: #ff9f0a;
+}
+
+/* El Calendario por pasos */
+.pasosCal .pasoOn {
+  background: #ff3b30;
+}
+.elegido {
+  box-shadow: 0 0 0 2px #0a84ff, 0 1px 4px rgba(0, 0, 0, 0.1);
+}
+.horas {
+  display: flex;
+  gap: 6px;
+  overflow-x: auto;
+  padding: 2px 2px 8px;
+  scrollbar-width: none;
+}
+.horaChip {
+  flex: none;
+  width: 42px;
+  border: 0;
+  border-radius: 12px;
+  background: #fff;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+  color: #111;
+  font: inherit;
+  padding: 8px 0 6px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  cursor: pointer;
+}
+.horaChip b {
+  font-size: 0.95rem;
+  font-weight: 600;
+}
+.horaChip i,
+.leyenda i {
+  display: inline-block;
+  width: 24px;
+  height: 5px;
+  border-radius: 3px;
+  background: #d1d1d6;
+}
+.horaChip i.horaFuera,
+.leyenda i.horaFuera {
+  background: #34c759;
+}
+.horaOn {
+  background: #0a84ff;
+  color: #fff;
+}
+.horaOcupada {
+  box-shadow: inset 0 0 0 2px #ff3b30;
+}
+.leyenda {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.7rem;
+  color: #6e6e73;
+  margin: 2px 4px;
+}
+.leyenda i {
+  width: 16px;
+}
+.duras {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.resumenPlan {
+  background: #fff;
+  border-radius: 20px;
+  padding: 16px 12px;
+  margin-top: 8px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.1);
+  text-align: center;
+}
+.resumenPlan b {
+  font-size: 1.1rem;
+}
+.resumenLugar {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.86rem;
+  color: #3a3a3c;
+}

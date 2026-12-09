@@ -8,6 +8,7 @@ import { pasoTablero, provocarCierre } from './tablero';
 import { amorEnElActo, pasoTelefono, resolverMensaje } from './telefono';
 import { pasoRumores } from './rumores';
 import { cobroDe, pagar, pasoDinero } from './dinero';
+import type { Cobro } from './dinero';
 import { contratar, pasoContactos, resolverTestigo } from './contactos';
 import { aplazarFavor, cobradorEspera, pagarFavorDeuda, pagarIntereses, pagarTodo, pasoDeudas, situacionPago } from './deudas';
 import { aceptarCobro, cobrar, negarCobro, pasoCoartadas } from './coartadas';
@@ -179,6 +180,12 @@ function trasPagar(s: Estado, tras: string, fuente: Fuente, monto: number): Esta
   if (que === 'sicario' && id) return contratar(s, id, fuente, monto);
   if (que === 'mochila' && id) return recibir(s, id);
   return s;
+}
+
+/** Paga ya, sin panel, y hace lo que sigue (`Cobro.tras`): las compras desde el teléfono. */
+export function pagarYSeguir(e: Estado, c: Cobro, fuente: Fuente, rng: Rng = Math.random): Estado {
+  const [x, ok] = pagar(e, c, fuente, rng);
+  return ok && c.tras ? trasPagar(x, c.tras, fuente, c.monto) : x;
 }
 
 /** Eliges una opción de la situación en pantalla. */

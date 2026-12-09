@@ -308,13 +308,17 @@ export function tick(e: Estado, ahora = Date.now(), ritmo = MIN_POR_SEG): Estado
 
 /* ---------- moverte ---------- */
 
-export function ir(e: Estado, lugarId: string): Estado {
-  if (e.escena || lugarId === e.lugar) return e;
+/** Minutos de camino a un lugar: cuarto de al lado, al coche o a otra zona. */
+export function minutosDeIr(e: Estado, lugarId: string): number {
   const a = zonaDe(e, e.lugar);
   const b = zonaDe(e, lugarId);
-  const cuesta = a === b ? 4 : b === 'coche' || a === 'coche' ? 6 : 22;
+  return a === b ? 4 : b === 'coche' || a === 'coche' ? 6 : 22;
+}
+
+export function ir(e: Estado, lugarId: string, minutos: number = minutosDeIr(e, lugarId)): Estado {
+  if (e.escena || lugarId === e.lugar) return e;
   const nombre = lugarPorId(e.ciclo, lugarId).nombre;
-  let s = avanzar({ ...e, lugar: lugarId }, cuesta);
+  let s = avanzar({ ...e, lugar: lugarId }, minutos);
   s = { ...s, lugar: lugarId, ultima: `Llegas a ${nombre.toLowerCase()}.`, log: log(s, `Fuiste a ${nombre.toLowerCase()}.`) };
   return s;
 }

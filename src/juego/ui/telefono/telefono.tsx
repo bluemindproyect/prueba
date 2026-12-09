@@ -26,7 +26,10 @@ import { AppLlamar } from './app-llamar';
 import { AppContactos } from './app-contactos';
 import { AppCalendario } from './app-calendario';
 import { AppMochila } from './app-mochila';
-import { AppAjustes, AppCamara, AppCartera, AppCaso, AppFotos } from './apps-sueltas';
+import { AppTienda } from './app-tienda';
+import { AppTaxi } from './app-taxi';
+import { AppAjustes, AppCamara, AppCaso, AppFotos } from './apps-sueltas';
+import { AppCartera } from './app-cartera';
 import styles from './telefono.module.css';
 
 /* ---------- lo que se cuenta en los globitos rojos ---------- */
@@ -189,7 +192,7 @@ function WidgetEl({ e, hacer }: { e: Estado; hacer: Hacer }) {
 
 /* ---------- el aparato ---------- */
 
-export function Telefono({ e, hacer, onCerrar, alto, appInicial, subInicial }: { e: Estado; hacer: Hacer; onCerrar: () => void; alto?: boolean; appInicial?: AppId; subInicial?: string }) {
+export function Telefono({ e, hacer, onCerrar, alto, appInicial, subInicial, onViajar }: { e: Estado; hacer: Hacer; onCerrar: () => void; alto?: boolean; appInicial?: AppId; subInicial?: string; onViajar?: PropsApp['viajar'] }) {
   const [app, setApp] = useState<AppId | null>(appInicial ?? null);
   const [sub, setSub] = useState<string | null>(subInicial ?? null);
   // Mientras está abierto gasta más batería.
@@ -209,7 +212,7 @@ export function Telefono({ e, hacer, onCerrar, alto, appInicial, subInicial }: {
   const aqui = conTelefono(e);
   const prendido = aqui && e.bateria > 0;
   const nums = globitos(e);
-  const props: PropsApp = { e, hacer, abrir, sub, setSub };
+  const props: PropsApp = { e, hacer, abrir, sub, setSub, viajar: onViajar };
   const oscura = app === 'camara' || (app === 'llamar' && !!sub);
   const fondo = !app && prendido;
 
@@ -254,6 +257,8 @@ export function Telefono({ e, hacer, onCerrar, alto, appInicial, subInicial }: {
               {app === 'calendario' && <AppCalendario {...props} />}
               {app === 'caso' && <AppCaso {...props} />}
               {app === 'mochila' && <AppMochila {...props} />}
+              {app === 'tienda' && <AppTienda {...props} />}
+              {app === 'taxi' && <AppTaxi {...props} />}
               {app === 'ajustes' && <AppAjustes {...props} />}
             </div>
           )}
