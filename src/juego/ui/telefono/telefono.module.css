@@ -1324,6 +1324,147 @@
   cursor: pointer;
 }
 
+/* Calendario de cuadros */
+.mesCabeza {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin: 6px 2px 8px;
+}
+.mesCabeza b {
+  font-size: 1.15rem;
+  text-transform: capitalize;
+  color: #1c1c1e;
+}
+.mesCabeza div {
+  display: flex;
+  gap: 4px;
+}
+.mesFlecha {
+  border: 0;
+  background: #fff;
+  color: #ff3b30;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  font-size: 1.1rem;
+  cursor: pointer;
+}
+.mesHoyBoton {
+  border: 0;
+  background: none;
+  color: #ff3b30;
+  font: inherit;
+  font-size: 0.85rem;
+  cursor: pointer;
+}
+.mesGrid {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 3px;
+  background: #fff;
+  border-radius: 12px;
+  padding: 6px;
+}
+.mesSemana {
+  text-align: center;
+  font-size: 0.62rem;
+  color: #8e8e93;
+  padding-bottom: 2px;
+}
+.mesDia {
+  position: relative;
+  border: 0;
+  background: none;
+  aspect-ratio: 1 / 1.15;
+  border-radius: 8px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-start;
+  padding: 3px 0 0;
+  font: inherit;
+  font-size: 0.8rem;
+  color: #1c1c1e;
+  cursor: pointer;
+}
+.mesDia > span:first-child {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+}
+.mesVacio {
+  aspect-ratio: 1 / 1.15;
+}
+.mesPasado {
+  color: #b0b0b5;
+}
+.mesHoy > span:first-child {
+  background: #ff3b30;
+  color: #fff;
+  font-weight: 700;
+}
+.mesSel {
+  box-shadow: inset 0 0 0 2px #1c1c1e;
+}
+.mesEncierro {
+  background: #e1f4f1;
+}
+.mesEncierroCarcel {
+  background: #fdebd9;
+}
+.mesSale {
+  font-size: 0.5rem;
+  font-weight: 700;
+  color: #1f8c7e;
+  line-height: 1;
+  margin-top: 1px;
+}
+.mesPuntos {
+  display: flex;
+  gap: 2px;
+  margin-top: 2px;
+}
+.mesPuntos i {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+}
+.ptSalida {
+  background: #8e8e93;
+}
+.ptVerde {
+  background: #34c759;
+}
+.ptAmbar {
+  background: #ff9f0a;
+}
+.ptAzul {
+  background: #0a84ff;
+}
+.mesLeyenda {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  margin: 6px 4px 0;
+  font-size: 0.62rem;
+  color: #6e6e73;
+}
+.mesLeyenda span {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.mesLeyenda i {
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.18);
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  display: inline-block;
+}
+
 /* La llamada a R.: lo que pides, en dibujos */
 .rCara {
   display: grid;

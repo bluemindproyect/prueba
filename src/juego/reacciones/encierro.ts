@@ -16,8 +16,11 @@ import {
   VISITA,
   VISITA_CARCEL,
   CALMAR,
+  LLAMADA_DENTRO,
   RISA,
 } from '../datos/textos-encierro-locura-y-luto';
+import type { PideDentro } from '../datos/textos-encierro-locura-y-luto';
+import { SUPO_MADRE } from '../datos/textos-mensajes-hud';
 import type { Cargo, Numero } from '../datos/textos-encierro-locura-y-luto';
 import { LUGARES_ESPECIALES } from '../datos/datos-lugares-personas-y-tiempos';
 import type { Lugar } from '../datos/datos-lugares-personas-y-tiempos';
@@ -26,6 +29,7 @@ import { elFuera, etapaDe, lugares, personas } from './reacciones-del-mundo';
 import { velorioAbierto } from './finales';
 import { cargoTarjeta } from './dinero';
 import { escribirDe } from './chats';
+import { cuando } from './fechas';
 import { ahora, ajustar, anotar, azar, clamp, contar, ponerSituacion, puertaFresca } from './sistemas-estado';
 import type { Encierro, OpcionS, Rng } from './sistemas-estado';
 
@@ -224,10 +228,10 @@ function seLoLlevan(e: Estado, rng: Rng): Estado {
   const quien = circulo.length ? azar(circulo, rng) : null;
   if (quien) {
     s = anotar(s, ENCIERRO.circulo.replaceAll('{n}', n).replaceAll('{c}', quien.nombre));
-    s = escribirDe(s, quien.id, ENCIERRO.circuloMensaje.replaceAll('{n}', n));
+    s = escribirDe(s, quien.id, ENCIERRO.circuloMensaje.replaceAll('{n}', n), 'escierto');
   }
   s = { ...s, carinoMadre: clamp(s.carinoMadre - 5) };
-  s = escribirDe(s, MADRE.id, ENCIERRO.madre);
+  s = escribirDe(s, MADRE.id, SUPO_MADRE[enc.tipo].texto, SUPO_MADRE[enc.tipo].tema);
   return s;
 }
 
@@ -371,6 +375,64 @@ function elegirVisitaCarcel(e: Estado, opcion: string, rng: Rng): Estado {
   }
 }
 
+/** Cambiarle la dosis (en la visita o por teléfono). */
+function ponerDosis(e: Estado, dosis: 'alterar' | 'sedar'): Estado {
+  const enc = e.encierro;
+  if (!enc?.dentro) return e;
+  const t = ahora(e);
+  const efecto = dosis === 'sedar' ? { lucidez: clamp(e.lucidez - 25), angustia: clamp(e.angustia + 5) } : { lucidez: clamp(e.lucidez - 15), angustia: clamp(e.angustia + 10) };
+  return { ...e, ...efecto, encierro: { ...enc, dosis, subidas: enc.subidas + 1, proximaQueja: t + 2 } };
+}
+
+/* ---------- llamar con él adentro ---------- */
+
+/** ¿Este número es el del lugar donde está? */
+export const llamasAlLugar = (e: Estado, n: Numero): boolean => !!e.encierro?.dentro && (n === 'policia' ? e.encierro.tipo === 'carcel' : e.encierro.tipo === 'psiquiatrico');
+
+/** Hasta cuándo lo pueden tener (sin la firma, 30 días en el psiquiátrico). */
+const topeDe = (e: Estado, enc: Encierro): number => enc.desde + maxHoras(enc.tipo === 'carcel' ? 'policia' : 'psiquiatrico', enc.firma || e.madreLlave) * 60;
+
+/** Lo que dice la voz al contestar: cuándo sale. */
+export const vozDentro = (e: Estado, n: Numero): string =>
+  llamasAlLugar(e, n) && e.encierro ? LLAMADA_DENTRO.contesta[n].replaceAll('{n}', e.nombre).replace('{f}', cuando(e.encierro.hasta, ahora(e))) : LLAMADA_DENTRO.otroLado[n];
+
+/** Lo que les puedes pedir por teléfono. */
+export function opcionesDentro(e: Estado, n: Numero): OpcionS[] {
+  const enc = e.encierro;
+  if (!enc || !llamasAlLugar(e, n)) return [];
+  const t = ahora(e);
+  const o = (id: PideDentro, off = false, detalle?: string): OpcionS => ({ id, texto: LLAMADA_DENTRO.opciones[id].texto, detalle: detalle ?? LLAMADA_DENTRO.opciones[id].detalle, off });
+  const enTope = enc.hasta >= topeDe(e, enc);
+  const pronto = enc.hasta <= t + 60;
+  if (n === 'policia') return [o('cargo', enTope), o('retirar', pronto)];
+  return [o('sedar', enc.dosis === 'sedar'), o('alterar', enc.dosis === 'alterar'), o('quitar', enc.dosis === 'ninguna'), o('alargar', enTope, enTope ? LLAMADA_DENTRO.tope : undefined), o('alta', pronto)];
+}
+
+/** Pides algo por teléfono. La respuesta de la voz queda en `ultima`. */
+export function llamarDentro(e: Estado, n: Numero, id: string): Estado {
+  const enc = e.encierro;
+  if (!enc || !llamasAlLugar(e, n)) return e;
+  const t = ahora(e);
+  const dicho = (s: Estado, k: PideDentro): Estado => anotar(s, LLAMADA_DENTRO.hecho[k].replace('{f}', cuando(s.encierro?.hasta ?? t, t)));
+  switch (id) {
+    case 'sedar':
+    case 'alterar':
+      return dicho(ponerDosis(e, id), id);
+    case 'quitar':
+      return dicho({ ...e, lucidez: clamp(e.lucidez + 10), encierro: { ...enc, dosis: 'ninguna' } }, 'quitar');
+    case 'alargar':
+    case 'cargo':
+      return dicho({ ...e, encierro: { ...enc, hasta: Math.min(enc.hasta + 3 * 1440, topeDe(e, enc)) } }, id);
+    case 'alta':
+    case 'retirar': {
+      const s: Estado = { ...e, encierro: { ...enc, hasta: Math.min(enc.hasta, t + 60) } };
+      return dicho(id === 'retirar' ? ajustar(s, { sospecha: 5 }) : s, id);
+    }
+    default:
+      return e;
+  }
+}
+
 /** Lo que eliges en la visita. */
 export function elegirVisita(e: Estado, opcion: string, rng: Rng = Math.random): Estado {
   const enc = e.encierro;
@@ -381,9 +443,9 @@ export function elegirVisita(e: Estado, opcion: string, rng: Rng = Math.random):
   const nivel = nivelSufrimiento(e);
   switch (opcion) {
     case 'alterar':
-      return anotar({ ...e, lucidez: clamp(e.lucidez - 15), angustia: clamp(e.angustia + 10), encierro: { ...enc, dosis: 'alterar', subidas: enc.subidas + 1, proximaQueja: t + 2 } }, VISITA.alterado.replaceAll('{n}', n));
+      return anotar(ponerDosis(e, 'alterar'), VISITA.alterado.replaceAll('{n}', n));
     case 'sedar':
-      return anotar({ ...e, lucidez: clamp(e.lucidez - 25), angustia: clamp(e.angustia + 5), encierro: { ...enc, dosis: 'sedar', subidas: enc.subidas + 1, proximaQueja: t + 2 } }, VISITA.sedado.replaceAll('{n}', n));
+      return anotar(ponerDosis(e, 'sedar'), VISITA.sedado.replaceAll('{n}', n));
     case 'calmar':
       return calmar(e, rng);
     case 'llevar':

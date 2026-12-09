@@ -32,6 +32,8 @@ export interface Mensaje {
   alVacio?: boolean;
   /** una queja de él cuando está loco: puede ser cierta o invento (se ven igual) */
   queja?: { cierta: boolean; contestada: boolean };
+  /** de qué te pregunta (para ofrecerte respuestas que vayan con la pregunta) */
+  tema?: string;
 }
 
 export type TipoFoto = 'frontal' | 'conOtro' | 'sabana' | 'techo' | 'pared' | 'pulsera' | 'casa' | 'demanda';

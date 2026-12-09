@@ -12,10 +12,17 @@ const MAX = 40;
 
 export const chatDe = (e: Estado, id: string): Mensaje[] => e.chats[id] ?? [];
 
+/** La pregunta que te hizo y todavía no contestas (su último mensaje, si trae tema). */
+export function preguntaPendiente(e: Estado, id: string): string | null {
+  const chat = chatDe(e, id);
+  const ult = chat[chat.length - 1];
+  return ult && ult.de === 'el' && ult.tema ? ult.tema : null;
+}
+
 /** Un mensaje del contacto (llega sin leer). */
-export function escribirDe(e: Estado, id: string, texto: string): Estado {
+export function escribirDe(e: Estado, id: string, texto: string, tema?: string): Estado {
   const [s, mid] = nuevoId(e, 'm');
-  const m: Mensaje = { id: mid, de: 'el', texto, en: ahora(e), leido: false };
+  const m: Mensaje = { id: mid, de: 'el', texto, en: ahora(e), leido: false, ...(tema ? { tema } : {}) };
   return { ...s, chats: { ...s.chats, [id]: [...chatDe(s, id), m].slice(-MAX) } };
 }
 

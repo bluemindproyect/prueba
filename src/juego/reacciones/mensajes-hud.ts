@@ -1,4 +1,5 @@
-import { INVITAR } from '../datos/textos-mensajes-hud';
+import { INVITAR, TEMAS } from '../datos/textos-mensajes-hud';
+import type { Tema } from '../datos/textos-mensajes-hud';
 import { A_CONTACTO_CARINO, A_CONTACTO_COQUETEO, A_EL, A_TESTIGO_AMENAZA, A_TESTIGO_RUEGO, CONTESTA, DICHO, NO_CONTESTAR } from '../datos/textos-mensajes-hud';
 import type { CategoriaHud, TonoEl } from '../datos/textos-mensajes-hud';
 import { CAMARA, MENTIRAS_CONTACTO, NOMBRE_DEMANDA, SICARIO } from '../datos/textos-telefono-contactos-caso';
@@ -6,14 +7,15 @@ import { DISTRACCIONES } from '../datos/textos-rutina-puerta-cuerpo';
 import { MADRE } from '../datos/textos-encierro-locura-y-luto';
 import type { Estado } from './reacciones-del-mundo';
 import { encolar } from './cola-de-eventos';
-import { escribirA } from './chats';
+import { escribirA, preguntaPendiente } from './chats';
+import { cuando } from './fechas';
 import { cancelarSicario, cobrarleFavor, contacto, cumplirDemanda, fraseDemanda, maximoPrestamo, mentirContacto, OBJETIVO_EL, objetivosSicario, PRECIO_SICARIO, puedeIrPorEl } from './contactos';
 import { bloqueado, disponibles, enRecarga, usar } from './coartadas';
 import { pedirPrestado } from './deudas';
 import { pedirPago } from './dinero';
 import { distraer, porQueNo } from './distracciones';
 import { contestarMadre, mandarConMadre, puedeConMadre } from './finales';
-import { camaraLista, chatAbierto, mandarFoto, mandarTexto, noMandar } from './telefono';
+import { camaraLista, chatAbierto, incomunicado, mandarFoto, mandarTexto, noMandar } from './telefono';
 import { ahora, anotar, azar, clamp } from './sistemas-estado';
 import { lugarPorId, lugares } from './reacciones-del-mundo';
 import { crearPlan } from './planes';
@@ -58,8 +60,8 @@ type Toma = (typeof TOMAS)[number];
 
 /** Las categorías del chat con él. */
 export function gruposEl(e: Estado): GrupoHud[] {
-  const off = !chatAbierto(e);
-  const fotoOff = !camaraLista(e);
+  const off = !chatAbierto(e) || incomunicado(e);
+  const fotoOff = !camaraLista(e) || incomunicado(e);
   const tiempo: OpcionHud[] = (Object.keys(DISTRACCIONES) as TipoDistraccion[]).map((k) => ({ id: k, texto: DISTRACCIONES[k].texto, detalle: DISTRACCIONES[k].detalle, off: !!porQueNo(e, k) }));
   if (e.contactos.some((c) => c.id === MADRE.id)) tiempo.push({ id: 'madre', texto: MADRE.boton.replaceAll('{n}', e.nombre), detalle: MADRE.detalle, off: !puedeConMadre(e) });
   return [
@@ -106,6 +108,14 @@ const marca = (c: Contacto, que: 'rogo' | 'amenazo'): string => `${que}:${c.list
 const usado = (c: Contacto, que: 'rogo' | 'amenazo'): boolean => c.historial.includes(marca(c, que));
 const prestamoDe = (c: Contacto): number => Math.min(5000, Math.floor(maximoPrestamo(c) / 500) * 500);
 
+/** La pregunta pendiente de un contacto, si es una que sabemos contestar. */
+const temaPendiente = (e: Estado, id: string): Tema | null => {
+  const t = preguntaPendiente(e, id);
+  return t && t in TEMAS ? (t as Tema) : null;
+};
+/** `{n}` él y `{f}` cuándo sale del encierro. */
+const conFecha = (e: Estado, t: string): string => t.replaceAll('{n}', e.nombre).replaceAll('{f}', e.encierro ? cuando(e.encierro.hasta, ahora(e)) : '');
+
 /** Las categorías del chat con un contacto. */
 export function gruposContacto(e: Estado, c: Contacto): GrupoHud[] {
   if (c.muerto || c.tipo === 'policia' || c.tipo === 'psiquiatrico' || c.tipo === 'cobrador') return [];
@@ -118,14 +128,15 @@ export function gruposContacto(e: Estado, c: Contacto): GrupoHud[] {
     return [{ cat: 'encargo', opciones }];
   }
 
+  // Lo que te preguntó y no has contestado va primero, con respuestas para ESA pregunta.
+  const tema = temaPendiente(e, c.id);
+  const contestar: GrupoHud[] = tema ? [{ cat: 'responder', opciones: lista(TEMAS[tema].responder.map((t) => conFecha(e, t))) }] : [];
+
   if (c.id === MADRE.id) {
-    return [
-      { cat: 'responder', opciones: lista(MADRE.respuestas) },
-      { cat: 'hijo', opciones: [{ id: 'hijo', texto: DICHO.hijo.replaceAll('{n}', e.nombre), detalle: MADRE.detalle, off: !puedeConMadre(e) }] },
-    ];
+    return [...contestar, { cat: 'hijo', opciones: [{ id: 'hijo', texto: DICHO.hijo.replaceAll('{n}', e.nombre), detalle: MADRE.detalle, off: !puedeConMadre(e) }] }];
   }
 
-  const grupos: GrupoHud[] = [];
+  const grupos: GrupoHud[] = [...contestar];
   if (testigoVivo(c)) {
     if (c.demanda) grupos.push({ cat: 'pide', opciones: [{ id: 'cumplir', texto: DICHO.cumplir, detalle: `${NOMBRE_DEMANDA[c.demanda]}: ${fraseDemanda(c)}`, off: c.congelado }] });
     grupos.push({ cat: 'mentir', opciones: MENTIRAS_CONTACTO.map((m) => ({ id: m.id, texto: sinComillas(m.texto) })) });
@@ -174,8 +185,11 @@ export function elegirContacto(e: Estado, id: string, cat: CategoriaHud, op: str
       // Paga y R. contesta «ok» al cobrarse (`contratar`).
       return pedirPago(s, { concepto: SICARIO.cargo, monto: PRECIO_SICARIO(), lugar: s.lugar, nombre: SICARIO.cargo, tras: `sicario:${op}`, dobleEnEfectivo: true, conFavor: true });
     }
-    case 'responder':
-      return contestarMadre(s, opcion.texto);
+    case 'responder': {
+      const tema = temaPendiente(s, id);
+      s = id === MADRE.id ? contestarMadre(s, opcion.texto) : escribirA(s, id, opcion.texto);
+      return tema ? contesta(s, id, TEMAS[tema].devuelve, rng) : s;
+    }
     case 'hijo':
       s = escribirA(s, id, opcion.texto);
       return contesta(mandarConMadre(s), id, CONTESTA.madreHijo, rng);

@@ -5,13 +5,15 @@ import { NOMBRE_ACTIVIDAD } from '../../datos/textos-rutina-puerta-cuerpo';
 import { COLOR_ANIMO, NOMBRE_ANIMO } from '../../datos/textos-telefono-contactos-caso';
 import { A_EL, HUD } from '../../datos/textos-mensajes-hud';
 import { MADRE, MUERTE, RESPUESTA_QUEJA } from '../../datos/textos-encierro-locura-y-luto';
-import { MENSAJES_UI, TEL } from '../../datos/textos-telefono-iphone';
+import { CHAT_ENCERRADO, MENSAJES_UI, TEL } from '../../datos/textos-telefono-iphone';
 import { elFuera, hora, tramoActual } from '../../reacciones/reacciones-del-mundo';
 import type { Estado } from '../../reacciones/reacciones-del-mundo';
 import type { Mensaje } from '../../reacciones/sistemas-estado';
 import { animoDe, chatAbierto } from '../../reacciones/telefono';
 import { destinatarios, elegirContacto, elegirEl, gruposContacto, gruposEl } from '../../reacciones/mensajes-hud';
 import { chatDe, leerChat } from '../../reacciones/chats';
+import { cuando } from '../../reacciones/fechas';
+import { ahora } from '../../reacciones/sistemas-estado';
 import { contestarQueja, escribirAlVacio, releer } from '../../reacciones/finales';
 import { cn } from '@/lib/cn';
 import { Cara, CaraEl, diaDe, esMujer, gestoContacto } from './comun';
@@ -243,20 +245,22 @@ function VistaChat({ c, e, hacer, abrir, setSub }: PropsApp & { c: Conversacion 
   }
 
   // Él.
-  const puede = chatAbierto(e);
+  const encerrado = e.encierro?.dentro ? e.encierro : null;
+  const puede = chatAbierto(e) && !encerrado;
   const animo = animoDe(e);
   const tr = tramoActual(e);
+  const sub = encerrado ? CHAT_ENCERRADO[encerrado.tipo].replace('{f}', cuando(encerrado.hasta, ahora(e))) : chatAbierto(e) ? `${tr ? NOMBRE_ACTIVIDAD[tr.act] : ''} · ${NOMBRE_ANIMO[animo]}` : MENSAJES_UI.apagado;
   return (
     <>
       <div className={styles.chatCabeza}>
         {volver}
         <CaraEl animo={animo} size={46} aro={COLOR_ANIMO[animo]} />
         <span className={styles.chatNombre}>{e.nombre}</span>
-        <span className={styles.chatSub}>{puede ? `${tr ? NOMBRE_ACTIVIDAD[tr.act] : ''} · ${NOMBRE_ANIMO[animo]}` : MENSAJES_UI.apagado}</span>
+        <span className={styles.chatSub}>{sub}</span>
       </div>
       <Burbujas e={e} mensajes={e.chat} onQueja={(id, op) => hacer((s) => contestarQueja(s, id, op))} />
       <div className={styles.componer}>
-        <HudMensajes grupos={gruposEl(e)} apagado={!puede} onElegir={(cat, op) => hacer((s) => elegirEl(s, cat, op))} />
+        <HudMensajes grupos={gruposEl(e)} apagado={!puede} aviso={encerrado ? CHAT_ENCERRADO.aviso : undefined} onElegir={(cat, op) => hacer((s) => elegirEl(s, cat, op))} />
       </div>
     </>
   );
