@@ -184,6 +184,8 @@ interface Props {
   xElla?: { current: number };
   /** la capa del cuarto donde el momento dibuja a la pareja: mismo cuarto, misma cámara */
   onCapa?: (g: SVGGElement | null) => void;
+  /** en el acto: dónde empieza (en px de la ventana) el panel de abajo; la cámara sube para que el piso quede arriba de él */
+  tapaDesde?: number | null;
 }
 
 type FaseAbrazo = 'ir' | 'abrir' | 'abrazar' | 'mantener' | 'soltar' | 'despues';
@@ -211,6 +213,26 @@ const CORAZONES_SUBEN = [
   { x: -30, d: 1.3, s: 1.1, c: '#f06a96' },
 ] as const;
 
+/** lo que ocupa la barra de arriba: la cabeza del más alto no se mete debajo */
+const TECHO_PX = 84;
+/** cuánto mide de alto el más alto, de pie, sobre el piso */
+const CABEZA = 232;
+
+/**
+ * Cuánto sube la cámara en el acto para que el piso quede justo arriba del panel de abajo,
+ * sin que la cabeza de quien está de pie se esconda bajo la barra de arriba.
+ */
+function subida(tapaDesde: number | null, tam: { w: number; h: number }, vw: number, caja: HTMLDivElement | null): number {
+  if (tapaDesde == null) return 0;
+  const escala = Math.max(tam.w / vw, tam.h / ALTO);
+  const arriba = (tam.h - ALTO * escala) / 2;
+  const desde = caja ? caja.getBoundingClientRect().top : 0;
+  const pisoPx = tapaDesde - desde - 10;
+  const quiere = PISO - (pisoPx - arriba) / escala;
+  const tope = PISO - CABEZA - (TECHO_PX - arriba) / escala;
+  return Math.max(0, Math.min(quiere, tope));
+}
+
 /** El cuarto de lado. Tocas o mantienes el dedo y ella camina hacia allá; la cámara la sigue. */
 export function Escenario(props: Props) {
   const { clave, escena, ancho, luz, puertas, gente, ropa, ropaN, gestoElla, seguidor, entrada, bloqueado, burbuja, bolita, efecto } = props;
@@ -227,6 +249,9 @@ export function Escenario(props: Props) {
   const vivo = useRef(props);
   vivo.current = props;
   const abrazo = useRef<Abrazando | null>(null);
+  // cuánto sube la cámara (en unidades del cuarto) y hasta dónde quiere llegar
+  const camY = useRef(0);
+  const camYMeta = useRef(0);
   const [lluvia, setLluvia] = useState<{ n: number; x: number } | null>(null);
 
   // Al entrar a otro cuarto: aparece junto a la puerta por la que entró.
@@ -428,6 +453,12 @@ export function Escenario(props: Props) {
         v.onCerca(c);
         cambio = true;
       }
+      // la cámara sube o baja de a poco cuando aparece o se va el panel del acto
+      const dy = camYMeta.current - camY.current;
+      if (dy !== 0) {
+        camY.current = Math.abs(dy) < 0.3 ? camYMeta.current : camY.current + dy * Math.min(1, dt * 5);
+        cambio = true;
+      }
       if (cambio) setFrame((n) => (n + 1) % 1000000);
       raf = requestAnimationFrame(paso);
     };
@@ -438,6 +469,7 @@ export function Escenario(props: Props) {
   const p = pos.current;
   const vw = vistaAncho(tam.w, tam.h);
   const camX = camara(p.x, vw, ancho);
+  camYMeta.current = props.acto ? subida(props.tapaDesde ?? null, tam, vw, caja.current) : 0;
 
   const tocar = (ev: ReactPointerEvent<HTMLDivElement>) => {
     if (bloqueado) return;
@@ -507,7 +539,7 @@ export function Escenario(props: Props) {
     bolita && figCerca && !bloqueado && !h
       ? {
           x: Math.max(34, Math.min(tam.w - 34, ((figCerca.x - camX) / vw) * tam.w)),
-          y: Math.max(MARGEN_BOLITA, ((PISO - 206 - 62) / ALTO) * tam.h),
+          y: Math.max(MARGEN_BOLITA, ((PISO - 206 - 62 - camY.current) / ALTO) * tam.h),
         }
       : null;
   const quienHabla = burbuja ? (burbuja.id === 'ella' ? p.x : burbuja.id === 'sigue' ? p.fx : gente.find((g) => g.id === burbuja.id)?.x ?? p.x) : 0;
@@ -523,7 +555,7 @@ export function Escenario(props: Props) {
       data-tour="escena"
       aria-label="Escena. Toca o mantén el dedo para caminar."
     >
-      <svg className={styles.svg} viewBox={`${f1(camX)} 0 ${f1(vw)} ${ALTO}`} preserveAspectRatio="xMidYMid slice" role="img" aria-label="Tu lugar">
+      <svg className={styles.svg} viewBox={`${f1(camX)} ${f1(camY.current)} ${f1(vw)} ${ALTO}`} preserveAspectRatio="xMidYMid slice" role="img" aria-label="Tu lugar">
         <Cuarto escena={escena} ancho={ancho} luz={luz} puertas={puertas} />
         {/* La lencería que dejaste: en el piso con la mancha hacia arriba; con brillo si sigue húmeda. */}
         {(props.tiradas ?? []).map((t, i) => {

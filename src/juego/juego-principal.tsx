@@ -251,6 +251,8 @@ export default function Paseo() {
   /** dónde está ella en el cuarto y la capa donde se dibuja el acto (en el mismo cuarto) */
   const xElla = useRef(0);
   const [capaActo, setCapaActo] = useState<SVGGElement | null>(null);
+  // dónde empieza el panel del acto: el cuarto sube para que la pareja no quede debajo
+  const [tapaActo, setTapaActo] = useState<number | null>(null);
   /** sube cuando él (Daniel) llega al cuarto mientras estás con otro: entra */
   const [llegaEl, setLlegaEl] = useState(0);
 
@@ -897,6 +899,7 @@ export default function Paseo() {
         acto={enCurso ? { ocultar: enCurso.con ? ['sigue', enCurso.con.id, 'el'] : ['el'] } : null}
         xElla={xElla}
         onCapa={setCapaActo}
+        tapaDesde={enCurso ? tapaActo : null}
         burbuja={burbuja}
         bolita={bolita}
         efecto={efecto}
@@ -1133,6 +1136,7 @@ export default function Paseo() {
           lenceria={lenceriaVista}
           entra={e.senal.entra + llegaEl}
           extra={dockVisible.length > 0 ? <div className={styles.dockActo}>{botonesDock}</div> : null}
+          onTapa={setTapaActo}
           onFin={alTerminar}
         />
       )}

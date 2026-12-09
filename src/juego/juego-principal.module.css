@@ -1288,6 +1288,18 @@ a.menuBtn2 {
   pointer-events: auto;
 }
 .vistaEl svg { display: block; width: 100%; height: 100%; }
+.rayosEl {
+  /* el lente de rayos X: arriba a la derecha, sin tapar a la pareja ni salirse de la pantalla */
+  position: absolute;
+  z-index: 4;
+  top: calc(env(safe-area-inset-top, 0px) + 92px);
+  right: 76px;
+  width: min(30vw, 118px);
+  aspect-ratio: 92 / 106;
+  pointer-events: none;
+  filter: drop-shadow(0 6px 14px rgba(0, 0, 0, 0.5));
+}
+.rayosEl svg { display: block; width: 100%; height: 100%; overflow: visible; }
 .vistaCerrar {
   position: absolute;
   top: 6px;

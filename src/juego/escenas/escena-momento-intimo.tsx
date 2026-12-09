@@ -155,12 +155,14 @@ interface Props {
   lenceria?: { color: string; encaje: string; mancha: number } | null;
   /** las demás opciones (el seguro, esperar…): siguen a la mano arriba del panel */
   extra?: ReactNode;
+  /** dónde empieza (px de la ventana) el panel de abajo: el cuarto sube para que no tape a la pareja */
+  onTapa?: (y: number | null) => void;
   /** cambia cuando él entra desde afuera (abriste la puerta o llegó el cerrajero) */
   entra?: number;
   onFin: (final: Final, alcanzado: number, reaccion?: Reaccion, mamada?: ResultadoM, segundos?: number, residuo?: ResiduoFin, veces?: number) => void;
 }
 
-export function Momento({ escena, ancho, capa, x, lugar, otro, nombreEl, etapa, plan, conEl = false, residuo = null, lenceria = null, entra = 0, extra = null, onFin }: Props) {
+export function Momento({ escena, ancho, capa, x, lugar, otro, nombreEl, etapa, plan, conEl = false, residuo = null, lenceria = null, entra = 0, extra = null, onTapa, onFin }: Props) {
   const [t, setT] = useState(0);
   // Lo más alto que llegó (la ropa no regresa) y cuántas veces terminó él.
   const tope = useRef(0);
@@ -640,6 +642,25 @@ export function Momento({ escena, ancho, capa, x, lugar, otro, nombreEl, etapa, 
                 : 'Rápido…'
             : linea;
 
+  // Dónde empieza el panel: el cuarto sube para que la pareja quede arriba de él.
+  const panelRef = useRef<HTMLDivElement>(null);
+  const tapaRef = useRef(onTapa);
+  tapaRef.current = onTapa;
+  useEffect(() => {
+    const el = panelRef.current;
+    if (!el) return;
+    const medir = () => tapaRef.current?.(el.getBoundingClientRect().top);
+    medir();
+    const ro = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(medir);
+    ro?.observe(el);
+    window.addEventListener('resize', medir);
+    return () => {
+      ro?.disconnect();
+      window.removeEventListener('resize', medir);
+      tapaRef.current?.(null);
+    };
+  }, []);
+
   const pareja = (
     <g aria-label={texto}>
         {/* la ropa tirada en el suelo */}
@@ -797,18 +818,6 @@ export function Momento({ escena, ancho, capa, x, lugar, otro, nombreEl, etapa, 
             transform={`translate(${centro - 40 + ((i * 37) % 80)} ${PISO - 200 - ((i * 23) % 40)})`}
           />
         ))}
-        {/* el lente de rayos X, del lado más amplio del cuarto */}
-        {rayos && verga && (
-          <RayosX
-            x={centro > ancho / 2 ? centro - 104 : centro + 104}
-            y={PISO - 168}
-            angulo={(Math.atan2(verga.punta[1] - verga.raiz[1], verga.punta[0] - verga.raiz[0]) * 180) / Math.PI}
-            hondo={hondo}
-            leche={leche}
-            espasmo={espasmo}
-            piel={otro.look.piel}
-          />
-        )}
     </g>
   );
 
@@ -824,6 +833,23 @@ export function Momento({ escena, ancho, capa, x, lugar, otro, nombreEl, etapa, 
             <path d="M22 56 Q48 44 76 56 L78 62 Q48 52 22 62Z" fill={residuo.look.piel} opacity="0.9" />
             <circle cx="20" cy="50" r="7" fill={residuo.look.pelo} opacity="0.9" />
             <path d="M70 58 Q82 52 86 64" stroke={residuo.look.piel} strokeWidth="5" strokeLinecap="round" fill="none" opacity="0.85" />
+          </svg>
+        </div>
+      )}
+
+      {/* El lente de rayos X: una ventanita fija arriba, a la derecha; no se sale de la pantalla. */}
+      {rayos && verga && (
+        <div className={styles.rayosEl}>
+          <svg viewBox="-46 -46 92 106" aria-hidden>
+            <RayosX
+              x={0}
+              y={0}
+              angulo={(Math.atan2(verga.punta[1] - verga.raiz[1], verga.punta[0] - verga.raiz[0]) * 180) / Math.PI}
+              hondo={hondo}
+              leche={leche}
+              espasmo={espasmo}
+              piel={otro.look.piel}
+            />
           </svg>
         </div>
       )}
@@ -851,7 +877,7 @@ export function Momento({ escena, ancho, capa, x, lugar, otro, nombreEl, etapa, 
       {/* Tus controles, en un panel abajo: el cuarto, el medallón y lo demás siguen a la vista. */}
       <div className={styles.actoAbajo}>
       {extra}
-      <div className={cn(styles.actoPanel, fase === 'mamada' && styles.actoPanelMamada)} role="group" aria-label={ACTO_EN_ESCENA.panel}>
+      <div ref={panelRef} className={cn(styles.actoPanel, fase === 'mamada' && styles.actoPanelMamada)} role="group" aria-label={ACTO_EN_ESCENA.panel}>
         {fase === 'mamada' && (
           <div className={styles.mamadaCapa}>
             {/* arriba, en su propia fila: no tapa nada del minijuego */}

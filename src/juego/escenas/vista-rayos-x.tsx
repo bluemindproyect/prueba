@@ -10,7 +10,7 @@ import styles from '../juego-principal.module.css';
 /**
  * Lo que no se ve desde afuera.
  *
- * `RayosX`: un lente redondo junto a la pareja, en la misma escena. Es un corte de ella por dentro,
+ * `RayosX`: un lente redondo en una ventanita fija arriba. Es un corte de ella por dentro,
  * girado como va la verga de él: se ve cuánto le entra con cada empujón y, cuando él se viene, los
  * chorros y cómo la va llenando.
  *
@@ -21,7 +21,7 @@ import styles from '../juego-principal.module.css';
 const f = (n: number): string => n.toFixed(1);
 
 interface PropsRayos {
-  /** centro del lente en la escena */
+  /** centro del lente dentro de su ventanita */
   x: number;
   y: number;
   /** hacia dónde va la verga en la escena (grados) */
