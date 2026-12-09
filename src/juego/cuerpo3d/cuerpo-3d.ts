@@ -468,7 +468,12 @@ function cara(pj: Personaje3D, ge: Gesto, th: number, uid: string): string {
     alto += '</g>';
   }
   {
-    const cc = C(0), o = ver(cc), x = X(0), k = Math.max(0.25, cc), s = Math.sign(Math.sin(th)) || 1;
+    const cc = C(0), o = ver(cc), k = Math.max(0.25, cc), s = Math.sign(Math.sin(th)) || 1;
+    // La nariz queda en la orilla; la boca va más abajo, donde la cara ya es más angosta: va más
+    // adentro (como en `contacto3D`). Antes, de perfil, la boca se salía de la cara como un gancho.
+    const xn = X(0), x = 120 + 0.8 * R * Math.sin(th);
+    // De perfil la nariz ya la dibuja la silueta: la línea se desvanece para no hacer un gancho.
+    const sal = clamp((Math.abs(Math.sin(th)) - 0.45) / 0.45, 0, 1) * ver(cc + 0.5);
     if (o > 0) {
       const w = 7 * ge.w * k, y0 = 119, cL = y0 - ge.k * 2.2, cR = y0 - ge.k * 2.2 - ge.lado * 3, mid = y0 + ge.k * 6, bb = mid + ge.open * 22 + 3;
       const bocaO = ex('bocaO');
@@ -478,12 +483,15 @@ function cara(pj: Personaje3D, ge: Gesto, th: number, uid: string): string {
         ? `<path d="M${f(x - w)} ${f(cL)} Q${f(x)} ${f(mid)} ${f(x + w)} ${f(cR)} Q${f(x)} ${f(bb)} ${f(x - w)} ${f(cL)}Z" fill="#6a2530" stroke="${c.boca}" stroke-width="1.2"/>` +
           (ex('dientes') ? `<path d="M${f(x - w * 0.7)} ${f(cL + 0.6)} Q${f(x)} ${f(mid)} ${f(x + w * 0.7)} ${f(cR + 0.6)} L${f(x + w * 0.6)} ${f(cR + 3.4)} Q${f(x)} ${f(mid + 3)} ${f(x - w * 0.6)} ${f(cL + 3.4)}Z" fill="#fff"/>` : '')
         : `<path d="M${f(x - w)} ${f(cL)} Q${f(x)} ${f(mid + 1.4)} ${f(x + w)} ${f(cR)}" fill="none" stroke="${c.boca}" stroke-width="1.9" stroke-linecap="round"/>`;
-      alto += `<g opacity="${o.toFixed(2)}"><path d="M${f(x - k)} 105 Q${f(x + 0.4 * s)} 108.4 ${f(x + 2 * k * s)} 106.4" fill="none" stroke="${c.sombra}" stroke-width="1.5" stroke-linecap="round"/>${boca}</g>`;
+      const nariz = 1 - sal;
+      alto += `<g opacity="${o.toFixed(2)}">${nariz > 0.05 ? `<path d="M${f(xn - k)} 105 Q${f(xn + 0.4 * s)} 108.4 ${f(xn + 2 * k * s)} 106.4" fill="none" stroke="${c.sombra}" stroke-opacity="${nariz.toFixed(2)}" stroke-width="1.5" stroke-linecap="round"/>` : ''}${boca}</g>`;
     }
-    const sal = clamp((Math.abs(Math.sin(th)) - 0.45) / 0.45, 0, 1) * ver(cc + 0.5);
     if (sal > 0.02) {
       const xe = 120 + s * 30.2;
-      bajo += `<path d="M${f(xe)} 95 Q${f(xe + s * 6 * sal)} 105 ${f(xe + s * 0.5)} 109.5 Q${f(xe + s * 2.2 * sal)} 115 ${f(xe)} 118 Q${f(xe + s * 2.5 * sal)} 121 ${f(xe)} 124Z" fill="${c.piel}"/>`;
+      // La nariz y los labios de perfil, pegados a la cara (abajo la cara ya es más angosta: sin
+      // el relleno hacia adentro quedaba una rayita suelta en la orilla).
+      const xi = 120 + s * 14;
+      bajo += `<path d="M${f(xi)} 93 L${f(xe)} 93 L${f(xe)} 95 Q${f(xe + s * 6 * sal)} 105 ${f(xe + s * 0.5)} 109.5 Q${f(xe + s * 2.2 * sal)} 115 ${f(xe - s * 0.5)} 118 Q${f(xe + s * 2 * sal)} 121 ${f(xe - s * 3)} 124 Q${f(xe - s * 6)} 127 ${f(120 + s * 16)} 127.5 L${f(xi)} 127.5Z" fill="${c.piel}"/>`;
     }
   }
   if (ex('sudor')) alto += `<g fill="#86c8ea"><path d="M152 84 C156 91 158 94 155 98 C151 94 149 91 152 84 Z"/><path d="M92 90 C95 95 96 98 93.5 101 C90.5 98 90 95 92 90 Z"/></g>`;

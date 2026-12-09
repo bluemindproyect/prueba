@@ -373,6 +373,14 @@ export default function Paseo() {
   const ancho = anchoDe(lugarAct.escena);
   const luz = luzDe(e.reloj);
   const puertas = puertasDe(todos, lugarAct);
+  // Por cuál puerta entraría él: la que da hacia donde estaba antes; si venía de fuera, la de salir.
+  const puertaDeEl = (() => {
+    const zona = todos.filter((l) => l.zona === lugarAct.zona);
+    const antes = tramoEl({ ...e, reloj: (e.reloj + 1435) % 1440 }).lugar;
+    const iA = zona.findIndex((l) => l.id === antes), iY = zona.findIndex((l) => l.id === lugarAct.id);
+    const izq = iA >= 0 && iY >= 0 && iA !== iY ? iA < iY : puertas.izq.tipo === 'salida' || puertas.der.tipo !== 'salida';
+    return izq ? 37 : ancho - 37;
+  })();
   // herido en el piso ya no está de pie: se dibuja tirado
   const aquiEl = elAqui(e) && !elTirado(e);
   const sigue = seguidor(e);
@@ -1295,6 +1303,7 @@ export default function Paseo() {
           residuo={enCurso.residuo ?? null}
           lenceria={lenceriaVista}
           entra={e.senal.entra + llegaEl}
+          puertaEl={puertaDeEl}
           llamaEl={enCurso.con ? probLlamada(e) : 0}
           extra={dockVisible.length > 0 ? <div className={styles.dockActo}>{botonesDock}</div> : null}
           onTapa={setTapaActo}

@@ -194,6 +194,8 @@ const REARME = variable('momento', 'REARME', 55);
 
 /** Ángulo de cámara: tres cuartos, para que se les vea la cara y el cuerpo a la vez. */
 const GIRO = variable('momento', 'GIRO', 62);
+/** Segundos que tarda él en caminar de la puerta a donde los ve. */
+const ENTRAR_SEG = 1.6;
 /** Picado leve: se ve el piso y el cuerpo no queda plano. */
 const ELEV = variable('momento', 'ELEV', 7);
 
@@ -226,12 +228,14 @@ interface Props {
   foco?: { current: Foco | null };
   /** cambia cuando él entra desde afuera (abriste la puerta o llegó el cerrajero) */
   entra?: number;
+  /** x de la puerta por donde entra él (en el cuarto); sin ella, ya estaba ahí */
+  puertaEl?: number;
   /** qué tan probable es que {n} te llame a la mitad (0 = no llama) */
   llamaEl?: number;
   onFin: (final: Final, alcanzado: number, reaccion?: Reaccion, mamada?: ResultadoM, segundos?: number, residuo?: ResiduoFin, veces?: number, vecesElla?: number, extra?: ExtraMomento) => void;
 }
 
-export function Momento({ escena, ancho, capa, x, lugar, otro, nombreEl, etapa, plan, conEl = false, residuo = null, lenceria = null, entra = 0, llamaEl = 0, extra = null, onTapa, camara, foco, onFin }: Props) {
+export function Momento({ escena, ancho, capa, x, lugar, otro, nombreEl, etapa, plan, conEl = false, residuo = null, lenceria = null, entra = 0, puertaEl, llamaEl = 0, extra = null, onTapa, camara, foco, onFin }: Props) {
   const [t, setT] = useState(0);
   // Lo más alto que llegó (la ropa no regresa) y cuántas veces terminó él.
   const tope = useRef(0);
@@ -293,6 +297,8 @@ export function Momento({ escena, ancho, capa, x, lugar, otro, nombreEl, etapa, 
   // Segundos desde que él entró al cuarto (−1: no ha entrado). Entrar no detiene nada.
   const [desdeEntro, setDesdeEntro] = useState(-1);
   const entroRef = useRef(false);
+  // La puerta por la que entró: se guarda al entrar para que no cambie mientras está ahí.
+  const puertaEntro = useRef<number | null>(null);
   const [mm, setMm] = useState<EstadoMamada | null>(null);
   // Tú eliges el acto y la intensidad; él termina solo cuando su excitación llega a TERMINA_EN.
   const [acto, setActo] = useState<ActoMomento>('cerca');
@@ -595,6 +601,8 @@ export function Momento({ escena, ancho, capa, x, lugar, otro, nombreEl, etapa, 
   const entrar = () => {
     if (fin.current || entroRef.current || faseRef.current === 'parando') return;
     entroRef.current = true;
+    // «Aquí mismo» con él presente: ya estaba en el cuarto, no entra por la puerta.
+    puertaEntro.current = plan.publico ? null : (puertaEl ?? null);
     setReaccion(elegirReaccion(etapa));
     setDesdeEntro(0);
     navigator.vibrate?.([30, 60, 30]);
@@ -752,14 +760,24 @@ export function Momento({ escena, ancho, capa, x, lugar, otro, nombreEl, etapa, 
   const mamando = fase === 'mamada';
   // Ya se vino y pasó la corrida: ella traga y respira.
   const pasoElFinal = !!mm && mm.orgasmos > 0 && mm.fase === 'activo';
-  // Por dónde aparece él (Daniel) cuando los ve: del lado con más espacio en pantalla, y siempre
+  // Él (Daniel) entra por la puerta del cuarto, camina hasta donde los ve y ahí se queda; siempre
   // dentro de lo que se ve (en pantallas anchas la cámara está cerca y se quedaba en la orilla).
   const camVista = camara?.current ?? null;
   const visIzq = camVista ? camVista.x : 0;
   const visDer = camVista ? camVista.x + ((typeof window === 'undefined' ? ancho : window.innerWidth) - camVista.izq) / camVista.escala : ancho;
   const orilla = 34 + (camVista ? 30 / camVista.escala : 0);
-  const aLaDerecha = camVista ? visDer - centro >= centro - visIzq : centro <= ancho / 2;
-  const xDaniel = aLaDerecha ? Math.max(centro + 95, Math.min(centro + 190, visDer - orilla)) : Math.min(centro - 95, Math.max(centro - 176, visIzq + orilla));
+  // Si la puerta queda fuera de cuadro, aparece por la orilla de ese lado (viene de ahí).
+  const xPuerta = puertaEntro.current == null ? null : Math.max(visIzq - 30, Math.min(visDer + 30, puertaEntro.current));
+  const aLaDerecha = xPuerta != null ? xPuerta > centro : camVista ? visDer - centro >= centro - visIzq : centro <= ancho / 2;
+  const xMira = aLaDerecha
+    ? Math.max(centro + 95, Math.min(centro + 190, visDer - orilla, xPuerta ?? Infinity))
+    : Math.min(centro - 95, Math.max(centro - 176, visIzq + orilla, xPuerta ?? -Infinity));
+  // Entrando: de la puerta a donde mira. Si se va: de regreso a la puerta.
+  const llega = xPuerta == null ? 1 : Math.min(1, Math.max(0, desdeEntro / ENTRAR_SEG));
+  const regresa = reaccion === 'seVa' ? Math.min(1, Math.max(0, (desdeEntro - 3) / 2.4)) : 0;
+  const lejos = xPuerta ?? (aLaDerecha ? visDer + 60 : visIzq - 60);
+  const xDaniel = xPuerta == null ? xMira + (lejos - xMira) * regresa : xPuerta + (xMira - xPuerta) * llega + (xPuerta - xMira) * regresa;
+  const caminando = (xPuerta != null && llega < 1) || (regresa > 0 && regresa < 1);
   const puertaX = xDaniel - 40;
   // lo que ya pasó no se deshace: la ropa y el cuerpo siguen lo más alto que llegó
   const tt = Math.max(t, tope.current);
@@ -1159,14 +1177,14 @@ export function Momento({ escena, ancho, capa, x, lugar, otro, nombreEl, etapa, 
         {elVisible && (
           <g className={styles.entra}>
             {/* Si se va, camina hacia la puerta y desaparece. */}
-            <g transform={poner(puertaX + 40 - (reaccion === 'seVa' ? Math.max(0, desdeEntro - 3) * 30 : 0), 1, SC)}>
+            <g transform={poner(xDaniel, 1, SC)}>
               <g
                 dangerouslySetInnerHTML={{
-                  __html: dibujarCuerpo3D(pjDaniel, poseDeEl(reaccion && desdeEntro > 1 ? { ...POSE_REACCION[reaccion], paso: reaccion === 'seVa' && desdeEntro > 3 ? Math.sin(desdeEntro * 9) : 0 } : CHICO_PARADO), {
+                  __html: dibujarCuerpo3D(pjDaniel, poseDeEl(caminando ? { ...CHICO_PARADO, paso: Math.sin(desdeEntro * 9) } : reaccion && desdeEntro > ENTRAR_SEG ? POSE_REACCION[reaccion] : CHICO_PARADO), {
                     gesto: g(caraEl),
                     uid: `h${uid.current}`,
                     // los mira a ellos (y si se va, le da la espalda)
-                    giro: (puertaX < centro ? GIRO : -GIRO) * (reaccion === 'seVa' && desdeEntro > 3 ? -1 : 1),
+                    giro: (aLaDerecha ? -GIRO : GIRO) * (regresa > 0 ? -1 : 1),
                     elev: ELEV,
                     ropaEl: ropaDaniel,
                   }),
