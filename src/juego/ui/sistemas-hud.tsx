@@ -6,6 +6,8 @@ import { PUERTA_UI } from '../datos/textos-pantalla-sistemas';
 import type { Estado } from '../reacciones/reacciones-del-mundo';
 import type { ModoAbrir } from '../reacciones/puerta';
 import { abrir, mentirPuerta } from '../reacciones/puerta';
+import { cobroDe } from '../reacciones/dinero';
+import { PagoConDibujo } from './telefono/pago';
 import { cn } from '@/lib/cn';
 import styles from './sistemas-hud.module.css';
 
@@ -19,6 +21,20 @@ const con = (t: string, e: Estado): string => t.replaceAll('{n}', e.nombre);
 export function PanelSituacion({ e, alto, encima, onElegir }: { e: Estado; alto?: boolean; encima?: boolean; onElegir: (id: string) => void }) {
   const s = e.situacion;
   if (!s) return null;
+  // Pagar: lo que pagas dibujado y las formas de pago como tarjetas.
+  if (s.tipo === 'pagar') {
+    const c = cobroDe(s.datos);
+    return (
+      <div className={cn(styles.velo, alto && styles.veloAlto, encima && styles.veloEncima)}>
+        <div className={styles.hoja} role="dialog" aria-label={s.titulo}>
+          <h2 className={styles.hojaH}>{s.titulo}</h2>
+          <div className={styles.opciones}>
+            <PagoConDibujo e={e} cobro={c} onPagar={(f) => onElegir(f)} onCancelar={() => onElegir('cancelar')} />
+          </div>
+        </div>
+      </div>
+    );
+  }
   // Con el teléfono abierto, el panel va por encima (pagar desde un chat, por ejemplo).
   return (
     <div className={cn(styles.velo, alto && styles.veloAlto, encima && styles.veloEncima)}>

@@ -108,6 +108,8 @@ export interface Economia {
   bolsas: number;
   /** cuatro pastillas para dormir */
   pastillas: number;
+  /** un viaje en taxi a otra zona */
+  taxi: number;
   /** lo que piden los policías por no ver nada */
   mordida: number;
   /** cuánto de deuda salda un favor */
@@ -172,6 +174,7 @@ const ECONOMIA_BASE: Economia = {
   balas: 1500,
   bolsas: 60,
   pastillas: 380,
+  taxi: 140,
   mordida: 25000,
   favorVale: 10000,
   prestamoMaxPorLealtad: 200,

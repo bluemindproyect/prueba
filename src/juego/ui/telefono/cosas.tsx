@@ -141,3 +141,55 @@ export function IconoCosa({ que, size = 56, apagado }: { que: Cosa; size?: numbe
     </svg>
   );
 }
+
+/** Un conjunto de lencería (brasier y calzón) con su color y el encaje de las orillas. */
+export function IconoLenceria({ color, encaje, size = 56, apagado }: { color: string; encaje: string; size?: number; apagado?: boolean }) {
+  const festones = (x0: number, x1: number, y: number) =>
+    Array.from({ length: Math.round((x1 - x0) / 3.4) + 1 }, (_, i) => <circle key={`${x0}-${i}`} cx={x0 + i * 3.4} cy={y} r="1.7" fill={encaje} />);
+  return (
+    <svg viewBox="0 0 64 64" width={size} height={size} aria-hidden style={{ display: 'block', flex: 'none', ...(apagado ? { filter: 'grayscale(1) brightness(1.5)', opacity: 0.3 } : null) }}>
+      <path d="M14 21L18 5M50 21L46 5" stroke={color} strokeWidth="1.8" strokeLinecap="round" />
+      <path d="M6 24q0 4 4 6h44q4-2 4-6" fill="none" stroke={color} strokeWidth="3" />
+      <path d="M8 22q8-12 22-2q-1 10-11 11q-9 0-11-9z" fill={color} />
+      <path d="M56 22q-8-12-22-2q1 10 11 11q9 0 11-9z" fill={color} />
+      {festones(10, 28, 20)}
+      {festones(36, 54, 20)}
+      <path d="M12 23q6-6 13-2" fill="none" stroke="#fff" strokeOpacity="0.3" strokeWidth="1.4" strokeLinecap="round" />
+      <path d="M39 21q6-4 12 1" fill="none" stroke="#fff" strokeOpacity="0.25" strokeWidth="1.4" strokeLinecap="round" />
+      <circle cx="32" cy="24" r="2" fill={encaje} />
+      <path d="M14 40h36l-4 6q-6 9-14 13q-8-4-14-13z" fill={color} />
+      {festones(15, 49, 40)}
+      <path d="M26 44q6 6 12 0" fill="none" stroke="#fff" strokeOpacity="0.2" strokeWidth="1.2" />
+      <circle cx="32" cy="43" r="1.6" fill={encaje} />
+    </svg>
+  );
+}
+
+/** El taxi amarillo, de lado, con su letrero. */
+export function DibujoTaxi({ size = 56 }: { size?: number }) {
+  return (
+    <svg viewBox="0 0 64 40" width={size} height={(size * 40) / 64} aria-hidden style={{ display: 'block', flex: 'none' }}>
+      <ellipse cx="32" cy="36.5" rx="27" ry="2.5" fill="#000" opacity="0.25" />
+      <rect x="25" y="4" width="14" height="5" rx="1.5" fill="#1c1c1e" />
+      <text x="32" y="8.1" textAnchor="middle" fontSize="3.8" fontWeight="800" fill="#ffd60a" fontFamily="system-ui, sans-serif">
+        TAXI
+      </text>
+      <path d="M8 22l6-11q1.5-2.5 4.5-2.5h25q3 0 4.5 2.5l6 11z" fill="#f5b800" />
+      <path d="M17 12.5h12.5v8.5H13zM33 12.5h12.5l4 8.5H33z" fill="#bfe3ff" />
+      <path d="M18 13.5l3 0-4 6.5h-2z" fill="#fff" opacity="0.5" />
+      <rect x="3" y="21" width="58" height="11" rx="4" fill="#ffc914" />
+      <rect x="3" y="25" width="58" height="2.6" fill="#1c1c1e" />
+      {[6, 10, 14, 18, 22, 26, 30, 34, 38, 42, 46, 50, 54].map((x, i) => (
+        <rect key={x} x={x} y="25" width="2" height="1.3" fill={i % 2 ? "#1c1c1e" : "#fff"} />
+      ))}
+      <rect x="57" y="22.5" width="3.5" height="2.4" rx="1" fill="#fff4b0" />
+      <rect x="3.5" y="22.5" width="3" height="2.4" rx="1" fill="#ff5f57" />
+      {[16, 48].map((x) => (
+        <g key={x}>
+          <circle cx={x} cy="32" r="5.6" fill="#1c1c1e" />
+          <circle cx={x} cy="32" r="2.6" fill="#b8bcc4" />
+        </g>
+      ))}
+    </svg>
+  );
+}

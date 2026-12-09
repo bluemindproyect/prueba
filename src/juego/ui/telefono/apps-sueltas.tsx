@@ -2,19 +2,15 @@
 
 import { useState } from 'react';
 import { CAMARA, NOMBRE_EVIDENCIA, NOMBRE_FOTO, UMBRALES_CASO } from '../../datos/textos-telefono-contactos-caso';
-import { BANCO_UI, CASO_UI, EXTRA_TEL, GALERIA_UI, HUD } from '../../datos/textos-pantalla-sistemas';
-import { AJUSTES_UI, CAMARA_UI, CARTERA_UI, CASO_TEL, FOTOS_UI, TEL } from '../../datos/textos-telefono-iphone';
+import { CASO_UI, EXTRA_TEL, GALERIA_UI } from '../../datos/textos-pantalla-sistemas';
+import { AJUSTES_UI, CAMARA_UI, CASO_TEL, FOTOS_UI, TEL } from '../../datos/textos-telefono-iphone';
 import { hora } from '../../reacciones/reacciones-del-mundo';
 import type { Prefs, TipoFoto } from '../../reacciones/sistemas-estado';
 import { borrarFoto, camaraLista, mandarFoto, ocultarFoto, ponerFondo, rafaga, restaurarFoto, vaciarPapelera } from '../../reacciones/telefono';
-import { maximoPrestamo } from '../../reacciones/contactos';
-import { deudasAbiertas, favoresPara, pagarConFavores, pagarIntereses, pagarTodo, refinanciar, totalDeuda } from '../../reacciones/deudas';
-import { justificar, transferir } from '../../reacciones/dinero';
 import { certeza, provocarCierre, retirarTestimonio, romper } from '../../reacciones/tablero';
 import { acelerar, comprarNodo, EL, rumoresVivos, sembrarVersion } from '../../reacciones/rumores';
-import { comprarLenceria, conjuntoDe, perdidas } from '../../reacciones/lenceria';
 import { cn } from '@/lib/cn';
-import { con, diaDe, Interruptor, pesos } from './comun';
+import { con, diaDe, Interruptor } from './comun';
 import type { PropsApp } from './comun';
 import { Glifo } from './iconos';
 import type { Glifo as TipoGlifo } from './iconos';
@@ -165,113 +161,6 @@ export function AppCamara({ e, hacer }: PropsApp) {
         ))}
       </div>
       <button type="button" className={styles.disparo} disabled={off} aria-label={CAMARA_UI.disparar} onClick={() => hacer((s) => mandarFoto(s, actual, actual === 'conOtro' ? s.pendiente : null))} />
-    </>
-  );
-}
-
-/* =====================================================================
-   CARTERA
-   ===================================================================== */
-
-export function AppCartera({ e, hacer }: PropsApp) {
-  const deudas = deudasAbiertas(e);
-  const perdi = perdidas(e);
-  const k = e.tarjeta.saldo / Math.max(1, e.tarjeta.limite);
-  return (
-    <>
-      <div className={styles.cabeza} />
-      <h2 className={styles.tituloApp}>{CARTERA_UI.titulo}</h2>
-      <div className={styles.cuerpo}>
-        <div className={styles.plastico}>
-          <small>{BANCO_UI.tarjeta}</small>
-          <b>{pesos(e.tarjeta.saldo)}</b>
-          <div className={styles.barrita}>
-            <i style={{ width: `${k * 100}%`, background: e.tarjeta.saldo < e.tarjeta.umbral ? '#ff9f0a' : '#0a84ff' }} />
-          </div>
-          <small>{BANCO_UI.disponible.replace('{s}', Math.round(e.tarjeta.saldo).toLocaleString('es-MX')).replace('{l}', e.tarjeta.limite.toLocaleString('es-MX'))}</small>
-        </div>
-        <div className={cn(styles.plastico, styles.efectivo)}>
-          <small>{BANCO_UI.efectivo}</small>
-          <b>{pesos(e.efectivo)}</b>
-        </div>
-
-        <p className={styles.seccion}>{BANCO_UI.boletos}</p>
-        {e.boletos.length === 0 && <p className={styles.nota}>{HUD.nadaAun}</p>}
-        {e.boletos.length > 0 && (
-          <div className={styles.grupo}>
-            {[...e.boletos]
-              .reverse()
-              .slice(0, 12)
-              .map((b) => (
-                <div key={b.id} className={styles.fila} style={{ cursor: 'default', flexWrap: 'wrap' }}>
-                  <span className={styles.filaTexto}>
-                    <b>{b.nombre || b.concepto}</b>
-                    <span>
-                      {CARTERA_UI.dia.replace('{d}', String(Math.floor(b.en / 1440)))} · {hora(b.en % 1440)}
-                      {b.justificado ? ` · ${CARTERA_UI.contado}` : ''}
-                    </span>
-                  </span>
-                  <span className={styles.filaDer} style={{ color: '#111', fontSize: '0.9rem' }}>
-                    −{pesos(b.monto)}
-                  </span>
-                  {!b.justificado && b.tipo === 'cargo' && (
-                    <div className={styles.botones} style={{ width: '100%', marginTop: 4 }}>
-                      <button type="button" className={styles.boton} style={{ background: '#f2f2f7' }} onClick={() => hacer((s) => justificar(s, b.id))}>
-                        {BANCO_UI.justificar}
-                      </button>
-                      <button type="button" className={styles.boton} style={{ background: '#f2f2f7' }} disabled={e.efectivo < b.monto} onClick={() => hacer((s) => transferir(s, b.id))}>
-                        {BANCO_UI.transferir}
-                      </button>
-                    </div>
-                  )}
-                </div>
-              ))}
-          </div>
-        )}
-
-        <p className={styles.seccion}>{BANCO_UI.deudas}</p>
-        {deudas.length === 0 && <p className={styles.nota}>{BANCO_UI.sinDeudas}</p>}
-        {deudas.map((d) => (
-          <div key={d.id} className={styles.tarjetaBlanca}>
-            <p>
-              <b>{e.contactos.find((c) => c.id === d.acreedor)?.nombre ?? d.acreedor}</b> · {pesos(totalDeuda(d))}
-            </p>
-            <p className={styles.gris}>{CARTERA_UI.intereses.replace('{d}', String(d.dias)).replace('{m}', pesos(d.intereses))}</p>
-            <div className={styles.botones}>
-              <button type="button" className={styles.boton} style={{ background: '#f2f2f7' }} disabled={e.efectivo < totalDeuda(d)} onClick={() => hacer((s) => pagarTodo(s, d.id))}>
-                {BANCO_UI.pagarTodo}
-              </button>
-              <button type="button" className={styles.boton} style={{ background: '#f2f2f7' }} disabled={d.intereses <= 0 || e.efectivo < d.intereses} onClick={() => hacer((s) => pagarIntereses(s, d.id))}>
-                {BANCO_UI.pagarIntereses}
-              </button>
-              <button type="button" className={styles.boton} style={{ background: '#f2f2f7' }} onClick={() => hacer((s) => pagarConFavores(s, d.id))}>
-                {BANCO_UI.conFavores.replace('{k}', String(favoresPara(d)))}
-              </button>
-              {e.contactos
-                .filter((c) => c.id !== d.acreedor && !c.muerto && maximoPrestamo(c) >= totalDeuda(d))
-                .slice(0, 2)
-                .map((c) => (
-                  <button key={c.id} type="button" className={styles.boton} style={{ background: '#f2f2f7' }} onClick={() => hacer((s) => refinanciar(s, d.id, c.id))}>
-                    {EXTRA_TEL.refinanciar.replace('{c}', c.nombre)}
-                  </button>
-                ))}
-            </div>
-          </div>
-        ))}
-
-        {perdi.length > 0 && (
-          <>
-            <p className={styles.seccion}>{BANCO_UI.lenceria}</p>
-            <div className={styles.botones}>
-              {perdi.map((p) => (
-                <button key={p.id} type="button" className={styles.boton} onClick={() => hacer((s) => comprarLenceria(s, p.id))}>
-                  {BANCO_UI.reponer.replace('{c}', conjuntoDe(p).nombre)}
-                </button>
-              ))}
-            </div>
-          </>
-        )}
-      </div>
     </>
   );
 }

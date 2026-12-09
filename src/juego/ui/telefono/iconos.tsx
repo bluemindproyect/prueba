@@ -319,6 +319,8 @@ const GLIFO_APP: Record<AppId, Glifo> = {
   calendario: 'reloj',
   caso: 'lupa',
   mochila: 'mochila',
+  tienda: 'bolsa',
+  taxi: 'coche',
   ajustes: 'engrane',
 };
 
