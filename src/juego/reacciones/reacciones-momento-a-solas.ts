@@ -109,6 +109,8 @@ export interface Plan {
   publico?: boolean;
   /** cuántos más lo vieron (para los chismes) */
   testigos?: number;
+  /** ¡Ya viene! y se acabó el tiempo: abre la puerta en cuanto empiezan */
+  ya?: boolean;
 }
 
 export function planear(e: Estado, rng: Rng = Math.random): Plan {

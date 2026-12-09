@@ -155,7 +155,11 @@ export function seguirCon(e: Estado): Estado {
   return { ...e, alerta: null, ultimaAlerta: ahora(e), escondido: null };
 }
 
-/** Cuándo entra: con el seguro toca y no entra; sin seguro, apenas van empezando. */
-export function planSeguir(e: Estado, rng: Rng = Math.random): Plan {
-  return conSeguro(e) ? { entra: false, en: 0, cerca: true } : { entra: true, en: 10 + Math.floor(rng() * 16), cerca: true };
+/**
+ * Cuándo entra: con el seguro toca y no entra. Sin seguro entra cuando llegue; si ya se acabó
+ * el tiempo (`ya`), abre la puerta en cuanto empiezan.
+ */
+export function planSeguir(e: Estado, ya = false, rng: Rng = Math.random): Plan {
+  if (conSeguro(e)) return { entra: false, en: 0, cerca: true };
+  return { entra: true, en: ya ? 0 : 10 + Math.floor(rng() * 16), cerca: true, ya };
 }

@@ -12,9 +12,9 @@ export const YA_VIENE = {
   titulo: '¡{n} ya viene!',
   sub: 'Viene para {l}. Escucha sus pasos.',
   listo: 'Ya, que entre',
-  seguir: 'Seguir',
-  quePasa: 'Lo que vio',
   segundos: 's',
+  /** Se acabó el tiempo y el otro sigue contigo: la escena empieza y él abre la puerta. */
+  noParan: 'No paran. Del otro lado, la manija empieza a girar.',
   /** No esconder nada: seguir con el otro aunque él venga. */
   seguirCon: {
     corto: 'Seguir con {p}',

@@ -30,6 +30,7 @@ import type { IdPostura } from '../animaciones/animacion-posturas';
 import { climaxElla, lineaDePostura, lineaEnLaBoca } from '../datos/frases-de-posturas';
 import { DONDE_VIENE, LLAMADA_ACTO, PAUSA_EL, PREGUNTA_DONDE, VECES_EL, VECES_ELLA } from '../datos/textos-encuentro';
 import type { DondeViene } from '../datos/textos-encuentro';
+import { YA_VIENE } from '../datos/textos-te-cacha';
 import {
   CADA_PREGUNTA,
   DONDE_VACIO,
@@ -266,7 +267,7 @@ export function Momento({ escena, ancho, capa, x, lugar, otro, nombreEl, etapa, 
   ritmoRef.current = ritmo;
   const [fase, setFase] = useState<Fase>('sube');
   const [desde, setDesde] = useState(0); // segundos desde que cambió la fase
-  const [linea, setLinea] = useState(plan.publico ? 'Le bajas el pantalón ahí mismo.' : 'Cierras la puerta.');
+  const [linea, setLinea] = useState(plan.ya ? YA_VIENE.noParan : plan.publico ? 'Le bajas el pantalón ahí mismo.' : 'Cierras la puerta.');
   // El rastro del otro: cuándo lo vio él, qué le respondiste y si el globo sigue.
   const [vio, setVio] = useState(false);
   const [globo, setGlobo] = useState(false);
@@ -599,13 +600,13 @@ export function Momento({ escena, ancho, capa, x, lugar, otro, nombreEl, etapa, 
     navigator.vibrate?.([30, 60, 30]);
   };
 
-  // Ahí mismo y con él en el cuarto: ya los está viendo.
+  // Ahí mismo con él en el cuarto, o él ya en la puerta: los ve enseguida.
   useEffect(() => {
-    if (!(plan.entra && plan.publico)) return;
+    if (!(plan.entra && (plan.publico || plan.ya))) return;
     const id = window.setTimeout(entrar, 1800);
     return () => window.clearTimeout(id);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [plan.entra, plan.publico]);
+  }, [plan.entra, plan.publico, plan.ya]);
 
   const soltarBoton = () => {
     apretaRef.current = false;
@@ -751,8 +752,15 @@ export function Momento({ escena, ancho, capa, x, lugar, otro, nombreEl, etapa, 
   const mamando = fase === 'mamada';
   // Ya se vino y pasó la corrida: ella traga y respira.
   const pasoElFinal = !!mm && mm.orgasmos > 0 && mm.fase === 'activo';
-  // Por dónde aparece él (Daniel) cuando los ve: del lado más amplio del cuarto.
-  const puertaX = centro > ancho / 2 ? centro - 216 : centro + 150;
+  // Por dónde aparece él (Daniel) cuando los ve: del lado con más espacio en pantalla, y siempre
+  // dentro de lo que se ve (en pantallas anchas la cámara está cerca y se quedaba en la orilla).
+  const camVista = camara?.current ?? null;
+  const visIzq = camVista ? camVista.x : 0;
+  const visDer = camVista ? camVista.x + ((typeof window === 'undefined' ? ancho : window.innerWidth) - camVista.izq) / camVista.escala : ancho;
+  const orilla = 34 + (camVista ? 30 / camVista.escala : 0);
+  const aLaDerecha = camVista ? visDer - centro >= centro - visIzq : centro <= ancho / 2;
+  const xDaniel = aLaDerecha ? Math.max(centro + 95, Math.min(centro + 190, visDer - orilla)) : Math.min(centro - 95, Math.max(centro - 176, visIzq + orilla));
+  const puertaX = xDaniel - 40;
   // lo que ya pasó no se deshace: la ropa y el cuerpo siguen lo más alto que llegó
   const tt = Math.max(t, tope.current);
 

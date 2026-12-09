@@ -694,15 +694,15 @@ export default function Paseo() {
   };
 
   /** ¡Ya viene! y tú no paras: sigues con el otro. Sin seguro, entra a media; con seguro, toca. */
-  const seguirAunqueVenga = () => {
+  const seguirAunqueVenga = (ya: boolean) => {
     const s = eRef.current;
     const p = seguidor(s);
     if (!p || enCurso || !s.alerta) return;
-    const plan = planSeguir(s);
+    const plan = planSeguir(s, ya);
     setBurbuja(null);
     hacer((x) => ({ ...seguirCon(x), enActo: true }));
     setEnCurso({ con: p, plan, etapa: etapaDe(s), sospecha: s.sospecha });
-    guardado.registrar('seguir-ya-viene', { con: p.id, lugar: s.lugar, seguro: !plan.entra });
+    guardado.registrar('seguir-ya-viene', { con: p.id, lugar: s.lugar, seguro: !plan.entra, ya });
   };
 
   /** Con él: se lo lleva a la cama. Si hoy estuviste con otro y no te bañaste, se le va a notar. */
