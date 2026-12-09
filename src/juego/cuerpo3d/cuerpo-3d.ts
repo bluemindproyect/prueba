@@ -2,6 +2,7 @@ import type { Gesto } from '../caras/caras-lista-de-gestos';
 import type { Pose, Ropa } from '../chica/chica-cuerpo-ropa-y-poses';
 import type { PoseChico } from '../chico/chico-cuerpo-y-poses';
 import type { Look } from '../datos/datos-lugares-personas-y-tiempos';
+import { huevosEnCuerpo, velloPubico, vergaEnCuerpo } from './verga-2d';
 
 /**
  * CUERPO 3D de ella y de él.
@@ -656,12 +657,16 @@ export function dibujarCuerpo3D(pj: Personaje3D, n: Pose3D, op: OpcionesCuerpo):
   // Pene de él, sin ropa: en 3D para que se vea desde cualquier ángulo.
   let pene = '', peneAtras = false;
   if (!pj.femenino && !ropaEl) {
-    const { raiz, punta } = peneDe(T, n), esc0 = ap3(T.pelvis, [120, 276, 7]);
-    const rP = proy(raiz), pP = proy(punta), eP = proy(esc0);
+    const { raiz, punta } = peneDe(T, n), esc0 = ap3(T.pelvis, [120, 274, 7]);
+    const rP = proy(raiz), pP = proy(punta), eP = proy(esc0), lP = proy(ap3(T.pelvis, [124, 274, 7]));
     const piel2 = oscurecer(c.piel, 0.06), borde2 = c.contorno;
-    pene = unir(tramo(eP, [eP[0], eP[1] + 3, eP[2]], 7 * k, 6.4 * k), oscurecer(c.piel, 0.12), borde2, 1.8) +
-      unir(tramo(rP, pP, 3.9 * k, 3.6 * k), piel2, borde2, 1.8) +
-      `<circle cx="${f(pP[0])}" cy="${f(pP[1])}" r="${f(4 * k)}" fill="${oscurecer(c.piel, 0.18)}" stroke="${borde2}" stroke-width="1.2"/>`;
+    // El vello encima de la raíz, los huevos colgando y la verga con su glande, venas y sombra.
+    const enP = (x: number, y: number): [number, number] => { const q = proy(ap3(T.pelvis, [x, y, 11.2])); return [q[0], q[1]]; };
+    const contorno = [enP(111.5, 256), enP(128.5, 256), enP(125, 262), enP(120, 266.5), enP(115, 262)];
+    const vello = [[114, 257.5], [118, 257], [122, 257], [126, 257.5], [116, 260], [120, 259.5], [124, 260], [118, 262.5], [122, 262.5], [120, 265]].map(([x, y]) => enP(x, y));
+    pene = velloPubico(contorno, vello, c.pelo, k) +
+      huevosEnCuerpo([eP[0], eP[1]], [(lP[0] - eP[0]) / 4, (lP[1] - eP[1]) / 4], 6.2 * k, piel2, borde2) +
+      vergaEnCuerpo([rP[0], rP[1]], [pP[0], pP[1]], 8.2 * k, piel2, borde2, n.ereccion ?? 0);
     peneAtras = camZ(punta) < zPelvis - 4;
     // El rastro del otro: se le va poniendo blanca de la punta hacia la base. Poco: un brillo con
     // grumos cerca del glande; mucho: una capa blanca y espesa, un anillo en la base y un hilo que cuelga.

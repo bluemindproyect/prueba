@@ -9,7 +9,7 @@ import type { Desvio } from './rutina-efectiva';
 import { encolar } from './cola-de-eventos';
 import { cargoTarjeta } from './dinero';
 import { chatAbierto, enSuHueco } from './telefono';
-import { acumular, ahora, ajustar, anotar, clamp, nuevoId } from './sistemas-estado';
+import { acumular, ahora, ajustar, anotar, nuevoId } from './sistemas-estado';
 import type { Rng, TipoDistraccion } from './sistemas-estado';
 
 /**
@@ -88,11 +88,9 @@ export function distraer(e: Estado, tipo: TipoDistraccion, rng: Rng = Math.rando
       break;
     case 'llamar':
       s = hace(tr.lugar, 'telefono');
-      s = { ...s, bateria: clamp(s.bateria - 3) };
       break;
     case 'escribir':
       s = hace(tr.lugar, 'telefono');
-      s = { ...s, bateria: clamp(s.bateria - 1) };
       // Después pregunta por qué ya no respondes.
       s = encolar(s, 'mensaje', t + min + 14, null, { texto: HUECO.sinContestar, de: 'el' });
       break;

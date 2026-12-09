@@ -6,7 +6,7 @@ import { BANCO_UI, CASO_UI, EXTRA_TEL, GALERIA_UI, HUD } from '../../datos/texto
 import { AJUSTES_UI, CAMARA_UI, CARTERA_UI, CASO_TEL, FOTOS_UI, TEL } from '../../datos/textos-telefono-iphone';
 import { hora } from '../../reacciones/reacciones-del-mundo';
 import type { Prefs, TipoFoto } from '../../reacciones/sistemas-estado';
-import { borrarFoto, camaraLista, cargar, desconectar, mandarFoto, ocultarFoto, ponerFondo, rafaga, restaurarFoto, vaciarPapelera } from '../../reacciones/telefono';
+import { borrarFoto, camaraLista, mandarFoto, ocultarFoto, ponerFondo, rafaga, restaurarFoto, vaciarPapelera } from '../../reacciones/telefono';
 import { maximoPrestamo } from '../../reacciones/contactos';
 import { deudasAbiertas, favoresPara, pagarConFavores, pagarIntereses, pagarTodo, refinanciar, totalDeuda } from '../../reacciones/deudas';
 import { justificar, transferir } from '../../reacciones/dinero';
@@ -14,7 +14,7 @@ import { certeza, provocarCierre, retirarTestimonio, romper } from '../../reacci
 import { acelerar, comprarNodo, EL, rumoresVivos, sembrarVersion } from '../../reacciones/rumores';
 import { comprarLenceria, conjuntoDe, perdidas } from '../../reacciones/lenceria';
 import { cn } from '@/lib/cn';
-import { colorQueda, con, diaDe, Interruptor, pesos } from './comun';
+import { con, diaDe, Interruptor, pesos } from './comun';
 import type { PropsApp } from './comun';
 import { Glifo } from './iconos';
 import type { Glifo as TipoGlifo } from './iconos';
@@ -375,8 +375,6 @@ export function AppCaso({ e, hacer }: PropsApp) {
 
 export function AppAjustes({ e, hacer }: PropsApp) {
   const pref = (p: Partial<Prefs>) => hacer((s) => ({ ...s, prefs: { ...s.prefs, ...p } }));
-  const cargandoAqui = e.cargandoEn === e.lugar;
-  const b = Math.round(e.bateria);
   return (
     <>
       <div className={styles.cabeza} />
@@ -385,23 +383,16 @@ export function AppAjustes({ e, hacer }: PropsApp) {
         <p className={styles.seccion}>{AJUSTES_UI.bateria}</p>
         <div className={styles.grupo}>
           <div className={styles.fila} style={{ cursor: 'default' }}>
+            <Glifo id="rayo" size={20} color="#34c759" />
             <span className={styles.filaTexto}>
-              <b>
-                {b}% {cargandoAqui ? `· ${TEL.cargando}` : ''}
-              </b>
+              <b>100%</b>
             </span>
           </div>
           <div style={{ padding: '0 12px 10px' }}>
             <div className={styles.barra}>
-              <i style={{ width: `${b}%`, background: cargandoAqui ? '#34c759' : colorQueda(b / 100) }} />
+              <i style={{ width: '100%', background: '#34c759' }} />
             </div>
           </div>
-          <button type="button" className={styles.fila} onClick={() => hacer(cargandoAqui ? desconectar : cargar)}>
-            <Glifo id="rayo" size={20} color={cargandoAqui ? '#34c759' : '#8e8e93'} />
-            <span className={styles.filaTexto}>
-              <b>{cargandoAqui ? AJUSTES_UI.desconectar : AJUSTES_UI.cargar}</b>
-            </span>
-          </button>
         </div>
 
         <p className={styles.seccion}>{con(AJUSTES_UI.medallon, e)}</p>

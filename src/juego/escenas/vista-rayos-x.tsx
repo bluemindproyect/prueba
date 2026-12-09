@@ -45,6 +45,55 @@ interface PropsRayos {
   mojada?: number;
 }
 
+/**
+ * El canal de ella en corte, como se ve por dentro: los labios a la entrada, las paredes rojas con
+ * sus pliegues de lado a lado y bolitas en la orilla, el cuello del útero al fondo y el brillo de lo
+ * mojado. Donde está la verga el canal se abre (más alrededor del glande) y los pliegues se estiran;
+ * delante de la punta se cierra hasta quedar como una rendija.
+ */
+function canal(ent: number, fondo: number, punta: number, cab: number, dentro: boolean) {
+  const suave = (t: number) => t * t * (3 - 2 * t);
+  const cerrado = (px: number) => 1.3 + 0.45 * Math.sin(px * 0.9);
+  const pico = 6.1 + Math.sin(Math.PI * 0.85);
+  const h = (px: number): number => {
+    if (!dentro) return px < ent + 4 ? 3 + (cerrado(px) - 3) * suave(Math.max(0, (px - ent) / 4)) : cerrado(px);
+    if (px <= punta - cab) return 6.1;
+    if (px <= punta) return 6.1 + Math.sin(((px - (punta - cab)) / cab) * Math.PI * 0.85);
+    return pico + (cerrado(px) - pico) * suave(Math.min(1, (px - punta) / 7));
+  };
+  const grueso = (px: number, fase: number) => Math.max(5, 9.5 + 1.6 * Math.sin(px * 0.55 + fase) - (h(px) - 1.3) * 0.35);
+  const xs: number[] = [];
+  for (let px = ent; px < fondo; px += 1.5) xs.push(px);
+  xs.push(fondo);
+  const arriba = xs.map((px) => `${f(px)} ${f(-h(px))}`);
+  const abajo = xs.map((px) => `${f(px)} ${f(h(px))}`);
+  const fueraA = xs.map((px) => `${f(px)} ${f(-h(px) - grueso(px, 0.8))}`);
+  const fueraB = xs.map((px) => `${f(px)} ${f(h(px) + grueso(px, 2.1))}`);
+  const hf = h(fondo), gA = hf + grueso(fondo, 0.8), gB = hf + grueso(fondo, 2.1);
+  const pared = `M${fueraA.join(' L')} C${f(fondo + 10)} ${f(-gA)} ${f(fondo + 10)} ${f(gB)} ${f(fondo)} ${f(gB)} L${fueraB.slice().reverse().join(' L')} Z`;
+  const hueco = `M${arriba.join(' L')} Q${f(fondo + 4)} 0 ${f(fondo)} ${f(hf)} L${abajo.slice().reverse().join(' L')} Z`;
+  const orillas = `M${arriba.join(' L')} M${abajo.join(' L')}`;
+  // los pliegues: de la orilla hacia la carne, más cortos donde está estirado
+  let pliegues = '', sombras = '';
+  const bolitas: { x: number; y: number; r: number }[] = [];
+  const brillos: { x: number; y: number }[] = [];
+  let i = 0;
+  for (let px = ent + 2.4; px < fondo - 2.5; px += 3, i++) {
+    const hp = h(px);
+    const k = Math.max(0.45, Math.min(1, 1 - (hp - 1.3) / 9));
+    for (const sg of [-1, 1]) {
+      const g = grueso(px, sg < 0 ? 0.8 : 2.1) * 0.85 * k;
+      const lado = sg * (0.5 + ((i * 3) % 4) * 0.15);
+      pliegues += `M${f(px)} ${f(sg * (hp + 0.2))} q${f(lado)} ${f(sg * g * 0.5)} ${f(lado * 1.6)} ${f(sg * g)} `;
+      sombras += `M${f(px + 0.9)} ${f(sg * (hp + 0.3))} q${f(lado)} ${f(sg * g * 0.5)} ${f(lado * 1.6)} ${f(sg * g * 0.9)} `;
+      const bx = px + 1.3;
+      bolitas.push({ x: bx, y: sg * (h(bx) + 0.5), r: 1 + (((i * 7 + (sg > 0 ? 3 : 0)) % 4) * 0.18) });
+      if ((i + (sg > 0 ? 1 : 0)) % 3 === 0) brillos.push({ x: px + 0.4, y: sg * (hp + grueso(px, 0) * 0.45) });
+    }
+  }
+  return { h, pared, hueco, orillas, pliegues, sombras, bolitas, brillos, hf };
+}
+
 export function RayosX({ x, y, angulo, hondo, leche, espasmo, piel, otro = 0, embarra = 0, deQuien = '', ellaViene = false, mojada = 0 }: PropsRayos) {
   const R = 40;
   const L = 58;
@@ -52,14 +101,30 @@ export function RayosX({ x, y, angulo, hondo, leche, espasmo, piel, otro = 0, em
   const fondo = ent + L * 0.98; // hasta dónde llega el canal
   const punta = ent + Math.max(0, Math.min(1, hondo)) * L * 0.96;
   const raiz = punta - L;
-  // el canal se abre donde está la verga y se cierra delante de ella
-  const abre = (px: number) => (px <= punta ? 6.4 : 2.6);
   const borde = oscurecer(piel, 0.35);
   const lleno = Math.min(1, leche * 0.34);
+  const cab = Math.min((L - 2) * 0.24, 11 * 1.25);
+  const c = canal(ent, fondo, punta, cab, hondo > 0.02);
+  const he = c.h(ent);
   // de derecha a izquierda se voltea el corte para que la entrada quede del lado de él
   const ang = angulo;
   return (
     <g transform={`translate(${f(x)} ${f(y)})`} pointerEvents="none" aria-label={ACTO_EN_ESCENA.etiquetaRayos}>
+      <defs>
+        <radialGradient id="rxCarne" cx="0.55" cy="0.5" r="0.7">
+          <stop offset="0" stopColor="#f8d6c8" />
+          <stop offset="1" stopColor="#e6a796" />
+        </radialGradient>
+        <linearGradient id="rxPared" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stopColor="#e9646d" />
+          <stop offset="0.5" stopColor="#c7344a" />
+          <stop offset="1" stopColor="#e9646d" />
+        </linearGradient>
+        <radialGradient id="rxVidrio" cx="0.5" cy="0.5" r="0.5">
+          <stop offset="0.62" stopColor="#0c2436" stopOpacity="0" />
+          <stop offset="1" stopColor="#0c2436" stopOpacity="0.6" />
+        </radialGradient>
+      </defs>
       <circle r={R + 3} fill="#06131d" stroke="#7fe3ff" strokeWidth="1.6" opacity="0.95" />
       <clipPath id="lenteRayosX">
         <circle r={R} />
@@ -67,18 +132,55 @@ export function RayosX({ x, y, angulo, hondo, leche, espasmo, piel, otro = 0, em
       <g clipPath="url(#lenteRayosX)">
         <circle r={R} fill="#0c2436" />
         <g transform={`rotate(${f(ang)})`}>
-          {/* la carne de ella alrededor */}
-          <path d={`M${ent} ${-R - 6} L${R + 8} ${-R - 6} L${R + 8} ${R + 6} L${ent} ${R + 6} Q${ent - 9} 0 ${ent} ${-R - 6}Z`} fill="#ff9ec4" opacity="0.2" />
-          <path d={`M${ent} -14 Q${ent - 6} 0 ${ent} 14`} stroke="#ffb3cf" strokeWidth="1.4" fill="none" opacity="0.8" />
-          {/* el canal: abierto alrededor de la verga, cerrado más adentro */}
+          {/* la carne de ella alrededor, con el bulto del pubis arriba y el perineo abajo */}
           <path
-            d={`M${ent} ${-abre(ent)} L${f(punta)} ${-abre(punta - 1)} L${f(Math.min(fondo, punta + 4))} -2.6 L${f(fondo)} -3.6 Q${f(fondo + 6)} 0 ${f(fondo)} 3.6 L${f(Math.min(fondo, punta + 4))} 2.6 L${f(punta)} ${abre(punta - 1)} L${ent} ${abre(ent)} Z`}
-            fill="#5b1830"
-            stroke="#ff8fb5"
-            strokeWidth="1.2"
+            d={`M${ent + 3} ${-R - 8} L${R + 10} ${-R - 8} L${R + 10} ${R + 8} L${ent + 4} ${R + 8} C${ent + 1} ${f(he + 16)} ${ent - 6} ${f(he + 10)} ${ent - 5} ${f(he + 4)} L${ent - 5} ${f(-he - 4)} C${ent - 7} ${f(-he - 12)} ${ent - 1} ${f(-he - 18)} ${ent + 3} ${-R - 8} Z`}
+            fill="url(#rxCarne)"
           />
+          {/* la pared del canal: roja, con pliegues y bolitas */}
+          <path d={c.pared} fill="url(#rxPared)" stroke="#b0293f" strokeWidth="0.6" strokeLinejoin="round" />
+          <path d={c.hueco} fill="#6e1426" />
+          <path d={c.sombras} fill="none" stroke="#9a1f34" strokeWidth="1.2" strokeLinecap="round" opacity="0.6" />
+          <path d={c.pliegues} fill="none" stroke="#ff8d99" strokeWidth="1.6" strokeLinecap="round" opacity="0.85" />
+          {c.brillos.map((b, i) => (
+            <ellipse key={i} cx={f(b.x)} cy={f(b.y)} rx="1.5" ry="0.55" fill="#fff" opacity="0.5" />
+          ))}
+          {/* el cuello del útero al fondo, con su hoyito */}
+          <ellipse cx={f(fondo - 0.8)} cy="0" rx="3.4" ry={f(Math.max(3.2, c.hf + 2.4))} fill="#e46b78" stroke="#b0293f" strokeWidth="0.6" />
+          <ellipse cx={f(fondo - 2.2)} cy="0" rx="0.7" ry="1.1" fill="#7a1830" />
+          <ellipse cx={f(fondo - 1.4)} cy={f(-c.hf - 0.8)} rx="1.1" ry="0.5" fill="#fff" opacity="0.55" />
+          {/* los labios: los de afuera, gorditos, y los de adentro, rojos y arrugados, asomando */}
+          {[-1, 1].map((sg) => (
+            <g key={sg}>
+              <path
+                d={`M${ent + 4} ${f(sg * (he + 2))} C${ent + 1} ${f(sg * (he + 1))} ${ent - 7} ${f(sg * (he + 2.5))} ${ent - 7.5} ${f(sg * (he + 8))} C${ent - 7.5} ${f(sg * (he + 13))} ${ent - 2} ${f(sg * (he + 15))} ${ent + 4} ${f(sg * (he + 13))} Z`}
+                fill="#efb2a1"
+                stroke="#c98a7a"
+                strokeWidth="0.7"
+                strokeLinejoin="round"
+              />
+              <path
+                d={`M${ent + 3} ${f(sg * (he + 0.2))} C${ent - 1} ${f(sg * (he - 0.3))} ${ent - 6} ${f(sg * (he + 0.4))} ${ent - 6.8} ${f(sg * (he + 2.2))} q1.2 ${f(sg * 0.7)} 0.3 ${f(sg * 1.5)} q1.4 ${f(sg * 0.4)} 0.7 ${f(sg * 1.6)} q1.2 ${f(sg * 0.6)} 0.9 ${f(sg * 1.5)} C${ent - 2.5} ${f(sg * (he + 7.2))} ${ent + 1} ${f(sg * (he + 6.4))} ${ent + 3} ${f(sg * (he + 5))} Z`}
+                fill="#d14a63"
+                stroke="#9e2a3e"
+                strokeWidth="0.6"
+                strokeLinejoin="round"
+              />
+              <path d={`M${ent - 4.5} ${f(sg * (he + 1.6))} q2 ${f(sg * 0.6)} 4.5 ${f(sg * 0.4)}`} fill="none" stroke="#ffc4cb" strokeWidth="0.8" strokeLinecap="round" opacity="0.6" />
+            </g>
+          ))}
+          {/* el clítoris, arriba de la entrada, bajo su capuchón */}
+          <path d={`M${ent - 1.5} ${f(-he - 15.5)} q-3.4 1.8 -2 4.4`} fill="none" stroke="#c98a7a" strokeWidth="1.2" strokeLinecap="round" />
+          <circle cx={ent - 2.6} cy={f(-he - 13)} r="1.4" fill="#e0607a" stroke="#9e2a3e" strokeWidth="0.5" />
           {/* la verga */}
           <g transform={`translate(${f(raiz)} 0)`} dangerouslySetInnerHTML={{ __html: vergaDeLado(L - 2, 11, piel, borde) }} opacity="0.95" />
+          {/* las bolitas de la orilla, apretándola */}
+          {c.bolitas.map((b, i) => (
+            <g key={i}>
+              <circle cx={f(b.x)} cy={f(b.y)} r={f(b.r)} fill="#e05866" stroke="#a82338" strokeWidth="0.3" />
+              <circle cx={f(b.x - b.r * 0.3)} cy={f(b.y - b.r * 0.35)} r={f(b.r * 0.28)} fill="#ffc4cb" opacity="0.6" />
+            </g>
+          ))}
           {/* lo de otro: al fondo, apretado contra la punta, y lo que se le va pegando en la verga */}
           {otro > 0 && (
             <>
@@ -96,7 +198,7 @@ export function RayosX({ x, y, angulo, hondo, leche, espasmo, piel, otro = 0, em
           {embarra > 0 && <g dangerouslySetInnerHTML={{ __html: embarrado([punta - 1, 0], [raiz + 4, 0], 11, embarra) }} />}
           {/* lo de ella: moja las paredes y, cuando se viene, corre hacia afuera alrededor de la verga */}
           {mojada > 0 && (
-            <path d={`M${ent} -6.6 L${f(fondo)} -3.9 M${ent} 6.6 L${f(fondo)} 3.9`} stroke="#bfe3ff" strokeWidth={f(0.8 + Math.min(3, mojada) * 0.5)} opacity="0.75" strokeLinecap="round" />
+            <path d={c.orillas} fill="none" stroke="#e8f4ff" strokeWidth={f(0.6 + Math.min(3, mojada) * 0.45)} opacity="0.7" strokeLinecap="round" strokeLinejoin="round" />
           )}
           {ellaViene &&
             [-1, 1].flatMap((sg) =>
@@ -119,6 +221,8 @@ export function RayosX({ x, y, angulo, hondo, leche, espasmo, piel, otro = 0, em
               </g>
             ))}
         </g>
+        {/* el vidrio del lente: se oscurece hacia la orilla */}
+        <circle r={R} fill="url(#rxVidrio)" />
       </g>
       <text y={R + 13} textAnchor="middle" fontSize="7.5" fill="#7fe3ff" letterSpacing="1.6" fontWeight="700">
         {ACTO_EN_ESCENA.etiquetaRayos}

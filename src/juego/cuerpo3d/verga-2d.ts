@@ -20,35 +20,137 @@ export function mezclar(a: string, b: string, t: number): string {
 export const colorGlande = (piel: string): string => mezclar(piel, '#b8606e', 0.38);
 
 /**
- * De lado, con la raíz en (0, 0) y la punta hacia +x. `grueso` es el diámetro del tronco.
- * Con `huevos` dibuja los huevos colgando bajo la raíz.
+ * De lado, con la raíz en (0, 0) y la punta hacia +x; el lomo hacia -y. `grueso` es el diámetro del
+ * tronco. Más ancha en la raíz, se angosta antes de la corona; el glande es más ancho que el tronco,
+ * con su borde, su abertura y su brillo. Con `huevos` dibuja los huevos colgando bajo la raíz.
+ * `prepucio` (0 a 1) es cuánto del glande tapa la piel: floja lo cubre casi todo, dura nada.
  */
-export function vergaDeLado(largo: number, grueso: number, piel: string, borde: string, huevos = true): string {
+export function vergaDeLado(largo: number, grueso: number, piel: string, borde: string, huevos = true, prepucio = 0): string {
   const r = grueso / 2;
   const cab = Math.min(largo * 0.24, grueso * 1.25); // largo del glande
   const xc = largo - cab; // la corona
   const tronco =
-    `M0 ${f(-r)} C${f(largo * 0.3)} ${f(-r * 1.04)} ${f(xc * 0.75)} ${f(-r * 0.96)} ${f(xc)} ${f(-r * 0.9)} ` +
-    `L${f(xc)} ${f(r * 0.9)} C${f(xc * 0.75)} ${f(r * 0.96)} ${f(largo * 0.3)} ${f(r * 1.04)} 0 ${f(r)} Z`;
+    `M0 ${f(-r * 1.14)} C${f(largo * 0.18)} ${f(-r * 1.02)} ${f(xc * 0.5)} ${f(-r * 1.06)} ${f(xc * 0.76)} ${f(-r * 0.98)} ` +
+    `C${f(xc * 0.9)} ${f(-r * 0.94)} ${f(xc * 0.97)} ${f(-r * 0.86)} ${f(xc)} ${f(-r * 0.86)} ` +
+    `L${f(xc)} ${f(r * 0.86)} C${f(xc * 0.97)} ${f(r * 0.9)} ${f(xc * 0.9)} ${f(r * 0.98)} ${f(xc * 0.76)} ${f(r * 1.0)} ` +
+    `C${f(xc * 0.5)} ${f(r * 1.08)} ${f(largo * 0.18)} ${f(r * 1.02)} 0 ${f(r * 1.14)} Z`;
+  // la panza del tronco, más oscura, y la línea que corre por abajo hasta el frenillo
+  const panza =
+    `M0 ${f(r * 0.42)} C${f(largo * 0.3)} ${f(r * 0.56)} ${f(xc * 0.65)} ${f(r * 0.5)} ${f(xc)} ${f(r * 0.4)} ` +
+    `L${f(xc)} ${f(r * 0.86)} C${f(xc * 0.9)} ${f(r * 0.98)} ${f(xc * 0.5)} ${f(r * 1.08)} 0 ${f(r * 1.14)} Z`;
+  const rafe = `M${f(largo * 0.04)} ${f(r * 0.78)} C${f(largo * 0.35)} ${f(r * 0.86)} ${f(xc * 0.75)} ${f(r * 0.8)} ${f(xc + cab * 0.15)} ${f(r * 0.62)}`;
   const glande =
     `M${f(xc - cab * 0.12)} ${f(-r * 1.08)} C${f(xc + cab * 0.55)} ${f(-r * 1.22)} ${f(largo)} ${f(-r * 0.62)} ${f(largo)} 0 ` +
     `C${f(largo)} ${f(r * 0.62)} ${f(xc + cab * 0.55)} ${f(r * 1.22)} ${f(xc - cab * 0.12)} ${f(r * 1.08)} ` +
     `C${f(xc + cab * 0.12)} ${f(r * 0.4)} ${f(xc + cab * 0.12)} ${f(-r * 0.4)} ${f(xc - cab * 0.12)} ${f(-r * 1.08)} Z`;
-  const vena = `M${f(largo * 0.08)} ${f(-r * 0.25)} C${f(largo * 0.25)} ${f(-r * 0.7)} ${f(largo * 0.4)} ${f(r * 0.1)} ${f(largo * 0.55)} ${f(-r * 0.45)} S${f(xc * 0.9)} ${f(-r * 0.2)} ${f(xc - 1)} ${f(-r * 0.5)}`;
-  const brillo = `M${f(largo * 0.1)} ${f(-r * 0.62)} L${f(xc * 0.85)} ${f(-r * 0.6)}`;
+  // dos venas: una larga que serpentea por el lomo y una rama más corta
+  const vena = `M${f(largo * 0.06)} ${f(-r * 0.3)} C${f(largo * 0.25)} ${f(-r * 0.78)} ${f(largo * 0.4)} ${f(r * 0.05)} ${f(largo * 0.55)} ${f(-r * 0.5)} S${f(xc * 0.9)} ${f(-r * 0.2)} ${f(xc - 1)} ${f(-r * 0.55)}`;
+  const rama = `M${f(largo * 0.33)} ${f(-r * 0.32)} C${f(largo * 0.4)} ${f(r * 0.2)} ${f(largo * 0.48)} ${f(r * 0.05)} ${f(xc * 0.72)} ${f(r * 0.3)}`;
+  const brillo = `M${f(largo * 0.1)} ${f(-r * 0.66)} C${f(largo * 0.35)} ${f(-r * 0.74)} ${f(xc * 0.6)} ${f(-r * 0.7)} ${f(xc * 0.88)} ${f(-r * 0.62)}`;
   const glandeColor = colorGlande(piel);
+  const anchoVena = Math.max(0.5, r * 0.15);
   const bolsa = huevos
     ? `<ellipse cx="${f(-r * 0.2)}" cy="${f(r * 1.7)}" rx="${f(r * 1.25)}" ry="${f(r * 1.05)}" fill="${mezclar(piel, '#7a4a44', 0.18)}" stroke="${borde}" stroke-width="0.8"/>` +
       `<path d="M${f(-r * 0.2)} ${f(r * 0.9)} L${f(-r * 0.2)} ${f(r * 2.5)}" stroke="${borde}" stroke-width="0.6" opacity="0.6"/>`
     : '';
+  // la piel que cubre el glande cuando no está dura: una funda con la orilla arrugada
+  const p = Math.max(0, Math.min(1, prepucio));
+  const hasta = xc + cab * 0.95 * p;
+  const funda = p > 0.04
+    ? `<path d="M${f(xc - 1)} ${f(-r * 0.92)} C${f(xc + cab * 0.4 * p)} ${f(-r * 1.0)} ${f(hasta - cab * 0.15)} ${f(-r * 0.86)} ${f(hasta)} ${f(-r * 0.52)} ` +
+      `C${f(hasta + cab * 0.14)} ${f(-r * 0.22)} ${f(hasta + cab * 0.14)} ${f(r * 0.22)} ${f(hasta)} ${f(r * 0.52)} ` +
+      `C${f(hasta - cab * 0.15)} ${f(r * 0.86)} ${f(xc + cab * 0.4 * p)} ${f(r * 1.0)} ${f(xc - 1)} ${f(r * 0.92)} Z" fill="${piel}" stroke="${borde}" stroke-width="0.8" stroke-linejoin="round"/>` +
+      // las arrugas de la orilla y, si lo tapa todo, la abertura asomando
+      `<path d="M${f(hasta - cab * 0.12)} ${f(-r * 0.42)} q${f(-cab * 0.1)} ${f(r * 0.2)} ${f(-cab * 0.02)} ${f(r * 0.4)} M${f(hasta - cab * 0.16)} ${f(r * 0.1)} q${f(-cab * 0.08)} ${f(r * 0.18)} 0 ${f(r * 0.34)}" fill="none" stroke="${borde}" stroke-width="0.5" opacity="0.5"/>` +
+      (p > 0.6 ? `<ellipse cx="${f(hasta + cab * 0.08)}" cy="0" rx="${f(Math.max(0.5, cab * 0.05))}" ry="${f(r * 0.2)}" fill="${mezclar(glandeColor, '#5a2030', 0.3)}"/>` : '')
+    : '';
   return (
     bolsa +
     `<path d="${tronco}" fill="${piel}" stroke="${borde}" stroke-width="0.9" stroke-linejoin="round"/>` +
-    `<path d="${vena}" fill="none" stroke="${mezclar(piel, '#6a4a6a', 0.35)}" stroke-width="${f(Math.max(0.6, r * 0.16))}" stroke-linecap="round" opacity="0.8"/>` +
-    `<path d="${brillo}" stroke="#fff" stroke-opacity="0.35" stroke-width="${f(Math.max(0.6, r * 0.22))}" stroke-linecap="round"/>` +
+    `<path d="${panza}" fill="${mezclar(piel, '#5a3030', 0.3)}" fill-opacity="0.45"/>` +
+    `<path d="${rafe}" fill="none" stroke="${mezclar(piel, '#5a3030', 0.4)}" stroke-width="${f(Math.max(0.4, r * 0.1))}" stroke-linecap="round" opacity="0.6"/>` +
+    `<path d="${vena}" fill="none" stroke="${mezclar(piel, '#6a4a6a', 0.38)}" stroke-width="${f(anchoVena)}" stroke-linecap="round" opacity="0.8"/>` +
+    `<path d="${rama}" fill="none" stroke="${mezclar(piel, '#6a4a6a', 0.32)}" stroke-width="${f(anchoVena * 0.75)}" stroke-linecap="round" opacity="0.65"/>` +
+    `<path d="${brillo}" fill="none" stroke="#fff" stroke-opacity="0.32" stroke-width="${f(Math.max(0.6, r * 0.24))}" stroke-linecap="round"/>` +
     `<path d="${glande}" fill="${glandeColor}" stroke="${borde}" stroke-width="0.9" stroke-linejoin="round"/>` +
-    `<path d="M${f(largo - cab * 0.08)} ${f(-r * 0.22)} Q${f(largo - cab * 0.2)} 0 ${f(largo - cab * 0.08)} ${f(r * 0.22)}" stroke="${mezclar(glandeColor, '#5a2030', 0.5)}" stroke-width="0.8" fill="none" stroke-linecap="round"/>`
+    // la orilla de la corona, más oscura, y el brillo del glande
+    `<path d="M${f(xc - cab * 0.12)} ${f(-r * 1.08)} C${f(xc + cab * 0.12)} ${f(-r * 0.4)} ${f(xc + cab * 0.12)} ${f(r * 0.4)} ${f(xc - cab * 0.12)} ${f(r * 1.08)}" fill="none" stroke="${mezclar(glandeColor, '#5a2030', 0.45)}" stroke-width="${f(Math.max(0.6, r * 0.16))}" stroke-linecap="round" opacity="0.7"/>` +
+    `<ellipse cx="${f(xc + cab * 0.5)}" cy="${f(-r * 0.55)}" rx="${f(cab * 0.22)}" ry="${f(r * 0.18)}" fill="#fff" fill-opacity="0.38"/>` +
+    `<path d="M${f(largo - cab * 0.08)} ${f(-r * 0.22)} Q${f(largo - cab * 0.2)} 0 ${f(largo - cab * 0.08)} ${f(r * 0.22)}" stroke="${mezclar(glandeColor, '#5a2030', 0.5)}" stroke-width="0.8" fill="none" stroke-linecap="round"/>` +
+    funda
   );
+}
+
+/**
+ * La verga en el cuerpo, ya proyectada en la escena: de `raiz` a `punta`. `ereccion` de 0 a 1:
+ * floja es más corta, más delgada y con el glande tapado. El lomo siempre queda del lado de la
+ * panza de él. Si apunta hacia la cámara (casi sin largo en pantalla) se ve el glande de frente.
+ */
+export function vergaEnCuerpo(raiz: P2, punta: P2, grueso: number, piel: string, borde: string, ereccion: number): string {
+  const e = Math.max(0, Math.min(1, ereccion));
+  const dx = punta[0] - raiz[0], dy = punta[1] - raiz[1];
+  const L0 = Math.hypot(dx, dy);
+  const g = grueso * (0.94 + 0.06 * e);
+  const largo = L0 * (0.62 + 0.38 * e);
+  const prep = Math.max(0, 1 - e * 1.6);
+  if (largo < g * 1.35) {
+    // de frente: el tronco es un círculo y encima el glande con su abertura
+    const k = largo / (L0 || 1);
+    const cx = raiz[0] + dx * k, cy = raiz[1] + dy * k, r = g / 2;
+    const glandeColor = colorGlande(piel);
+    return (
+      `<ellipse cx="${f((raiz[0] + cx) / 2)}" cy="${f((raiz[1] + cy) / 2)}" rx="${f(r * 1.08)}" ry="${f(r * 1.08)}" fill="${piel}" stroke="${borde}" stroke-width="0.9"/>` +
+      `<circle cx="${f(cx)}" cy="${f(cy)}" r="${f(r * 1.02)}" fill="${prep > 0.5 ? piel : glandeColor}" stroke="${borde}" stroke-width="0.9"/>` +
+      (prep > 0.5 ? `<circle cx="${f(cx)}" cy="${f(cy)}" r="${f(r * 0.4)}" fill="${glandeColor}" stroke="${borde}" stroke-width="0.6"/>` : '') +
+      `<ellipse cx="${f(cx - r * 0.35)}" cy="${f(cy - r * 0.4)}" rx="${f(r * 0.3)}" ry="${f(r * 0.18)}" fill="#fff" fill-opacity="0.35"/>` +
+      `<path d="M${f(cx)} ${f(cy - r * 0.28)} L${f(cx)} ${f(cy + r * 0.28)}" stroke="${mezclar(glandeColor, '#5a2030', 0.55)}" stroke-width="0.9" stroke-linecap="round"/>`
+    );
+  }
+  const ang = (Math.atan2(dy, dx) * 180) / Math.PI;
+  // que el lomo quede arriba (hacia la panza) aunque apunte a la izquierda
+  const voltear = dx < -0.01 ? ' scale(1 -1)' : '';
+  return `<g transform="translate(${f(raiz[0])} ${f(raiz[1])}) rotate(${f(ang)})${voltear}">${vergaDeLado(largo, g, piel, borde, false, prep)}</g>`;
+}
+
+/**
+ * Los huevos colgando bajo la raíz: dos bolas dentro de la bolsa (una cuelga un poco más), la costura
+ * al centro y unas arrugas. `centro` es dónde cuelgan, `lado` el vector de la cadera derecha en la
+ * escena (de perfil casi se enciman; de frente se ven los dos), `r` el radio de cada uno.
+ */
+export function huevosEnCuerpo(centro: P2, lado: P2, r: number, piel: string, borde: string): string {
+  const bolsa = mezclar(piel, '#7a4a44', 0.2);
+  const sombra = mezclar(piel, '#4a2a2a', 0.35);
+  const frente = Math.min(1, Math.hypot(lado[0], lado[1]));
+  const bola = (s: number, baja: number): string => {
+    const x = centro[0] + lado[0] * r * 0.62 * s, y = centro[1] + lado[1] * r * 0.62 * s + r * (0.35 + baja);
+    return `<ellipse cx="${f(x)}" cy="${f(y)}" rx="${f(r * 0.72)}" ry="${f(r * 0.86)}" fill="${bolsa}" stroke="${borde}" stroke-width="0.9"/>` +
+      `<path d="M${f(x - r * 0.45)} ${f(y + r * 0.35)} Q${f(x)} ${f(y + r * 0.85)} ${f(x + r * 0.45)} ${f(y + r * 0.35)}" fill="none" stroke="${sombra}" stroke-width="${f(r * 0.28)}" stroke-linecap="round" opacity="0.35"/>`;
+  };
+  // atrás la que cuelga más; el cuello de la bolsa sale de la raíz
+  return (
+    `<ellipse cx="${f(centro[0])}" cy="${f(centro[1] + r * 0.05)}" rx="${f(r * 0.7)}" ry="${f(r * 0.55)}" fill="${bolsa}"/>` +
+    bola(-1, 0.18) +
+    bola(1, 0) +
+    `<path d="M${f(centro[0])} ${f(centro[1] - r * 0.1)} C${f(centro[0] - r * 0.08)} ${f(centro[1] + r * 0.5)} ${f(centro[0] + r * 0.08)} ${f(centro[1] + r * 0.9)} ${f(centro[0])} ${f(centro[1] + r * 1.35)}" fill="none" stroke="${borde}" stroke-width="0.6" opacity="${f(0.55 * frente)}"/>` +
+    [-0.5, -0.15, 0.25].map((o) => `<path d="M${f(centro[0] + r * o)} ${f(centro[1] + r * 0.45)} q${f(r * 0.12)} ${f(r * 0.18)} ${f(r * 0.04)} ${f(r * 0.38)}" fill="none" stroke="${borde}" stroke-width="0.45" opacity="0.4"/>`).join('')
+  );
+}
+
+/**
+ * El vello encima de la raíz: un triángulo suave del color de su pelo (`contorno`, ancho arriba y con
+ * la punta en la raíz) y pelitos cortos y rizados en `puntos`. Todo ya proyectado; `k` es su escala.
+ */
+export function velloPubico(contorno: readonly P2[], puntos: readonly P2[], color: string, k: number): string {
+  const forma = contorno.map(([x, y]) => `${f(x)} ${f(y)}`).join(' L');
+  const pelitos = puntos
+    .map(([x, y], i) => {
+      const s = i % 2 ? 1 : -1;
+      const a = k * (1.2 + ((i * 7) % 5) * 0.22);
+      return `M${f(x)} ${f(y)} q${f(s * a * 0.6)} ${f(-a * 0.3)} ${f(s * a * 0.25)} ${f(-a * 0.8)} q${f(-s * a * 0.3)} ${f(-a * 0.3)} ${f(s * a * 0.1)} ${f(-a * 0.6)}`;
+    })
+    .join(' ');
+  return `<path d="M${forma}Z" fill="${color}" fill-opacity="0.32" stroke="${color}" stroke-opacity="0.22" stroke-width="${f(2.4 * k)}" stroke-linejoin="round"/>` +
+    `<path d="${pelitos}" fill="none" stroke="${color}" stroke-width="${f(0.42 * k)}" stroke-linecap="round" opacity="0.6"/>`;
 }
 
 /**

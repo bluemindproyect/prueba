@@ -6,19 +6,14 @@ import type { Estado } from './reacciones-del-mundo';
 import { elAqui, etapaDe, fmt, tramoActual, tramoEl } from './reacciones-del-mundo';
 import { encolar } from './cola-de-eventos';
 import { certeza, registrar } from './tablero';
-import { acumular, ahora, ajustar, anotar, azar, clamp, contar, nuevoId } from './sistemas-estado';
+import { acumular, ahora, ajustar, anotar, azar, contar, nuevoId } from './sistemas-estado';
 import type { Animo, Foto, Mensaje, Rng, TipoFoto } from './sistemas-estado';
 
 /**
- * El teléfono como centro: la batería manda sobre todo lo demás.
- * ≥ 40 normal · ≤ 20 burbuja gris y chat bloqueado · ≤ 10 cámara bloqueada · 0 apagado y los
- * mensajes de él se quedan en fila (al cargar llegan juntos y cada uno cuenta como silencio).
- * Sin teléfono (sin batería, o lo dejaste cargando en otro lado) no hay burbuja, ni fotos, ni
- * calendario, ni contactos; la puerta y el medallón siguen.
- * Cada foto gasta 6, cada mensaje 1 y cada minuto con la pantalla abierta 0.5.
+ * El teléfono como centro. Nunca se queda sin batería y siempre lo traes contigo: todo se
+ * maneja desde aquí (chat, llamadas, fotos, compras). Las consultas de batería se quedan para
+ * las partidas viejas, que al cargar vuelven a 100.
  */
-
-export const GASTO = { foto: 6, mensaje: 1, pantalla: 0.5, reposo: 0.04, carga: 1.5 } as const;
 
 /** Lo traes contigo (no se quedó cargando en otro lado). */
 export const conTelefono = (e: Estado): boolean => e.cargandoEn === null || e.cargandoEn === e.lugar;
@@ -77,14 +72,10 @@ export const enSuHueco = (e: Estado): boolean => (!!e.pendiente || e.enActo) && 
 export function pasoTelefono(e: Estado, rng: Rng = Math.random): Estado {
   let s = e;
   const t = ahora(e);
-  const antes = e.bateria;
-  let bat = e.bateria;
-  if (e.cargandoEn) bat += GASTO.carga;
-  else bat -= GASTO.reposo + (e.telefonoAbierto ? GASTO.pantalla : 0);
-  bat = clamp(bat);
-  s = { ...s, bateria: bat };
-  // Al cargar, lo que estaba en fila llega todo junto y cuenta como silencio.
-  if (antes <= 0 && bat > 0 && conTelefono(s) && s.encolados.length) {
+  // El teléfono nunca se queda sin batería y siempre lo traes contigo.
+  if (s.bateria !== 100 || s.cargandoEn) s = { ...s, bateria: 100, cargandoEn: null };
+  // Lo que quedó en fila de una partida vieja llega todo junto y cuenta como silencio.
+  if (s.encolados.length) {
     const k = s.encolados.length;
     s = { ...s, chat: [...s.chat, ...s.encolados].slice(-60), encolados: [] };
     s = acumular(s, { sospecha: k });
@@ -131,7 +122,7 @@ export function mandarMensaje(e: Estado, id: string): Estado {
   if (!chatAbierto(e)) return anotar(e, RESPUESTAS.bateria);
   const m = PREDEFINIDOS.find((x) => x.id === id) ?? PREDEFINIDOS[0];
   let s = meter(e, { de: 'yo', texto: m.texto, en: ahora(e), leido: true });
-  s = { ...s, bateria: clamp(s.bateria - 1), chat: s.chat.map((x) => ({ ...x, leido: true })) };
+  s = { ...s, chat: s.chat.map((x) => ({ ...x, leido: true })) };
   if (m.tono === 'carino') s = ajustar(s, { confianza: 2, tierno: 3, sospecha: -1 });
   if (m.tono === 'mentira') s = contar(ajustar(s, { sospecha: 1, intriga: 1 }), 'mentiras');
   if (m.tono === 'carino' && Math.random() < 0.5) s = encolar(s, 'mensaje', ahora(s) + 1, null, { texto: azar(RESPUESTAS.amor), de: 'el' });
@@ -145,7 +136,7 @@ export function mandarMensaje(e: Estado, id: string): Estado {
 export function mandarTexto(e: Estado, texto: string, tono: TonoEl, rng: Rng = Math.random): Estado {
   if (!chatAbierto(e)) return anotar(e, RESPUESTAS.bateria);
   let s = meter(e, { de: 'yo', texto, en: ahora(e), leido: true });
-  s = { ...s, bateria: clamp(s.bateria - 1), chat: s.chat.map((x) => ({ ...x, leido: true })) };
+  s = { ...s, chat: s.chat.map((x) => ({ ...x, leido: true })) };
   const t = ahora(s);
   switch (tono) {
     case 'carino':
@@ -181,7 +172,7 @@ export function noMandar(e: Estado): Estado {
 export function guardarFoto(e: Estado, tipo: TipoFoto, con: string | null = null): [Estado, Foto] {
   const [s, id] = nuevoId(e, 'foto');
   const f: Foto = { id, tipo, en: ahora(e), lugar: e.lugar, con, desnuda: e.cuerpo.desnuda || e.enActo, mancha: e.cuerpo.manchas > 0 && (tipo === 'frontal' || tipo === 'conOtro'), donde: 'galeria' };
-  return [{ ...s, galeria: [f, ...s.galeria].slice(0, 40), bateria: clamp(s.bateria - GASTO.foto) }, f];
+  return [{ ...s, galeria: [f, ...s.galeria].slice(0, 40) }, f];
 }
 
 /**
@@ -284,9 +275,4 @@ export function revisaTelefono(e: Estado, rng: Rng = Math.random): Estado {
   return anotar(s, peor.replaceAll('{n}', n));
 }
 
-/* ---------- cargar ---------- */
-
-/** Lo dejas cargando aquí (si te vas, se queda). */
-export const cargar = (e: Estado): Estado => anotar({ ...e, cargandoEn: e.lugar }, 'Dejas el teléfono cargando aquí.');
-export const desconectar = (e: Estado): Estado => (e.cargandoEn === e.lugar ? anotar({ ...e, cargandoEn: null }, 'Desconectas el teléfono y te lo llevas.') : e);
 export const abrirTelefono = (e: Estado, abierto: boolean): Estado => (e.telefonoAbierto === abierto ? e : { ...e, telefonoAbierto: abierto });

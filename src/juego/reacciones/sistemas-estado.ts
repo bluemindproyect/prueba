@@ -878,6 +878,9 @@ export function normalizarSistemas(raw: Record<string, unknown>): Sistemas {
     else if (base === null) out[k] = v;
     else out[k] = typeof v === typeof base ? v : base;
   }
+  // El teléfono ya no se descarga ni se deja cargando.
+  out.bateria = 100;
+  out.cargandoEn = null;
   return out as unknown as Sistemas;
 }
 
