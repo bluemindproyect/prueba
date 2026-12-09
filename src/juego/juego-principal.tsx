@@ -53,6 +53,7 @@ import {
 } from './reacciones/reacciones-del-mundo';
 import type { Aviso, Estado, Limpieza } from './reacciones/reacciones-del-mundo';
 import { abrirVisita, lugaresDelMapa, nivelSufrimiento } from './reacciones/encierro';
+import { abrirCartera, pedirGym, puedeAscensor, puedeCartera, puedeGym, subirAscensor } from './reacciones/salidas';
 import { velorioAbierto } from './reacciones/finales';
 import { anchoDe, luzDe, posiciones, puertasDe } from './escenario/escenario-cuartos-medidas';
 import { carasAbrazo } from './reacciones/reacciones-caras-abrazo';
@@ -833,6 +834,12 @@ export default function Paseo() {
     if (e.cuerpo.desnuda) acciones.push({ ...txt('vestirse'), hacer: () => hacer((s) => situacionVestir(s, !!sigue)), rosa: true });
     if (tieneEspejo(e) && e.cuerpo.errores.some((x) => x !== 'ajena')) acciones.push({ ...txt('corregir'), hacer: () => hacer(corregir) });
   }
+  // Las salidas: el gym como pretexto, su cartera en la mesa, el ascensor del hotel.
+  if (!personaCerca && !e.situacion && !e.final) {
+    if (puedeGym(e)) acciones.push({ ...txt('gym', { nombre: e.nombre }), hacer: () => hacer(pedirGym), rosa: true });
+    if (puedeCartera(e)) acciones.push({ ...txt('cartera', { nombre: e.nombre }), hacer: () => hacer(abrirCartera) });
+  }
+  if (puedeAscensor(e) && sigue) acciones.push({ ...txt('ascensor', { nombre: sigue.nombre }), hacer: () => hacer(subirAscensor), rosa: true });
   // El seguro de la puerta (en cualquier lugar privado).
   const seguroAqui = e.puerta.estado === 'seguro' && e.puerta.lugar === e.lugar;
   if (seguroAqui && !e.puerta.tocando) acciones.push({ ...txt('quitarSeguro'), hacer: () => hacer(quitarSeguro) });

@@ -21,6 +21,7 @@ import { elegirVisita, pasoEncierro, situacionVisita } from './encierro';
 import { pasoFinales } from './finales';
 import { elegirArma, pasoArma, recibir } from './arma-y-sotano';
 import { escribirDe } from './chats';
+import { ES_SALIDA, elegirSalida, llegasA, pasoSalidas } from './salidas';
 import { acumular, ahora, ajustar, anotar, aplicarAcumulados, cerrarSituacion, ponerSituacion } from './sistemas-estado';
 import type { Evento, Fuente, Rng } from './sistemas-estado';
 import type { DOS_OPCIONES, AMANTE_OPCIONES } from '../datos/textos-salidas';
@@ -112,7 +113,7 @@ export function resolverEvento(s: Estado, ev: Evento, rng: Rng = Math.random): E
 /** Acabas de llegar a un lugar: en el psiquiátrico se abre la visita. */
 function llegasteA(s: Estado): Estado {
   if (s.ultimoLugar === s.lugar) return s;
-  const x: Estado = { ...s, ultimoLugar: s.lugar };
+  const x: Estado = llegasA({ ...s, ultimoLugar: s.lugar }, s.ultimoLugar);
   if (s.lugar === 'psiquiatrico' || s.lugar === 'carcel') return situacionVisita(x);
   return x;
 }
@@ -148,6 +149,7 @@ export function minutoDeSistemas(antes: Estado, despues: Estado, rng: Rng = Math
     s = pasoEncierro(s, rng);
     s = pasoFinales(s, rng);
     s = pasoArma(s, rng);
+    s = pasoSalidas(s, rng);
     s = llegasteA(s);
     s = resolverCola(s, ahora(s), (x, ev) => resolverEvento(x, ev, rng));
     s = pasoTablero(s, rng);
@@ -183,6 +185,7 @@ export function elegirOpcion(e: Estado, opcion: string, rng: Rng = Math.random):
   if (!sit) return e;
   const d = sit.datos;
   let s = cerrarSituacion(e);
+  if (ES_SALIDA.includes(sit.tipo)) return elegirSalida(s, sit.tipo, opcion, d, rng);
   switch (sit.tipo) {
     case 'pagar': {
       if (opcion === 'cancelar') return s;
