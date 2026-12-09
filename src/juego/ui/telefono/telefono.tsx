@@ -25,6 +25,7 @@ import { AppMensajes } from './app-mensajes';
 import { AppLlamar } from './app-llamar';
 import { AppContactos } from './app-contactos';
 import { AppCalendario } from './app-calendario';
+import { AppMochila } from './app-mochila';
 import { AppAjustes, AppCamara, AppCartera, AppCaso, AppFotos } from './apps-sueltas';
 import styles from './telefono.module.css';
 
@@ -252,6 +253,7 @@ export function Telefono({ e, hacer, onCerrar, alto, appInicial, subInicial }: {
               {app === 'cartera' && <AppCartera {...props} />}
               {app === 'calendario' && <AppCalendario {...props} />}
               {app === 'caso' && <AppCaso {...props} />}
+              {app === 'mochila' && <AppMochila {...props} />}
               {app === 'ajustes' && <AppAjustes {...props} />}
             </div>
           )}

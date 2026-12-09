@@ -207,3 +207,41 @@ export const ETIQUETA = {
   atado: '{p} · atado',
   ropa: 'Bolsa de ropa',
 } as const;
+
+/** La llamada a R. desde el teléfono: qué le pides, con qué le pagas y dónde lo recoges. */
+export const LLAMADA_R = {
+  numero: 'número privado',
+  llamando: 'llamando…',
+  contesta: '«¿Qué ocupas?»',
+  quePides: 'Lo que le pides',
+  conQue: '¿Con qué le pagas?',
+  vozPago: '«{c}. Son {m}. ¿Cómo le hacemos?»',
+  vozLocker: '«Ya quedó. Locker catorce de la central; la clave te llega en un rato.»',
+  vozTienda: '«Te lo deja el chavo de la tienda de la esquina. Ya va pagado, tú ni preguntes.»',
+  vozYaTienes: '«Ya traes una, ¿para qué quieres dos?»',
+  vozSinPistola: '«¿Balas para qué, si no tienes con qué?»',
+  yaTienes: 'ya la traes',
+  sinPistola: 'primero la pistola',
+  otraCosa: 'Pedir otra cosa',
+  tienes: 'tienes {m}',
+  verMochila: 'Ver mochila',
+  atras: 'Atrás',
+  colgar: 'Colgar',
+  /** lo que trae cada pedido */
+  trae: { arma: '6 balas incluidas', balas: 'caja de 6', bolsas: 'rollo de 10', pastillas: 'frasco de 4' },
+} as const;
+
+/** La app «Mochila» del teléfono: lo que traes, en dibujos. */
+export const MOCHILA_UI = {
+  titulo: 'Mochila',
+  nombre: { arma: 'Pistola', balas: 'Balas', bolsas: 'Bolsas', pastillas: 'Pastillas' },
+  siempre: 'Siempre contigo',
+  telefono: 'Teléfono',
+  llaves: 'Llaves',
+  vacio: 'Pedir a R.',
+  mas: 'Pedir más',
+  vacia: 'vacía',
+  embolsar: 'Meter la ropa manchada en una bolsa',
+  embolsarDetalle: 'Deja de contar como rastro',
+  llamarR: 'Llamar a R.',
+} as const;

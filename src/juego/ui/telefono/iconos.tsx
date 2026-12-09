@@ -55,7 +55,8 @@ export type Glifo =
   | 'copa'
   | 'pasos'
   | 'sillon'
-  | 'llama';
+  | 'llama'
+  | 'mochila';
 
 /** Un dibujo de 24×24, de un solo color (los recortes quedan transparentes). */
 export function Glifo({ id, size = 22, color = '#fff' }: { id: Glifo; size?: number; color?: string }) {
@@ -288,6 +289,14 @@ export function Glifo({ id, size = 22, color = '#fff' }: { id: Glifo; size?: num
     case 'llama':
       d = <path {...p} d="M12 2c.6 3-1.4 4.6-2.8 6.2C7.6 10 6.4 12 6.4 14.6A5.6 5.6 0 0 0 12 20.4a5.6 5.6 0 0 0 5.6-5.8c0-2.4-1.2-4-2.2-5.2-.2 1.4-.8 2.4-1.8 3 .4-3.6-.6-7.6-1.6-10.4z" />;
       break;
+    case 'mochila':
+      d = (
+        <>
+          <path {...t} strokeWidth={1.8} d="M9.5 6V4.6a2.5 2.5 0 0 1 5 0V6" />
+          <path {...p} fillRule="evenodd" d="M8 6h8a4 4 0 0 1 4 4v9.5c0 .8-.7 1.5-1.5 1.5h-13C4.7 21 4 20.3 4 19.5V10a4 4 0 0 1 4-4zM7.5 13.2v4.5c0 .4.3.8.8.8h7.4c.4 0 .8-.4.8-.8v-4.5zM9 14.6h6v1.1H9z" />
+        </>
+      );
+      break;
     case 'sillon':
       d = <path {...p} d="M6 5h12c1.1 0 2 .9 2 2v3.2c-1.3.2-2.2 1.3-2.2 2.6v1H6.2v-1c0-1.3-.9-2.4-2.2-2.6V7c0-1.1.9-2 2-2zM2 12.8c0-.9.8-1.6 1.7-1.6.9 0 1.7.7 1.7 1.6v2.8h13.2v-2.8c0-.9.8-1.6 1.7-1.6s1.7.7 1.7 1.6V18c0 .6-.4 1-1 1h-1v2h-2.2v-2H6.2v2H4v-2H3c-.6 0-1-.4-1-1z" />;
       break;
@@ -309,6 +318,7 @@ const GLIFO_APP: Record<AppId, Glifo> = {
   cartera: 'tarjeta',
   calendario: 'reloj',
   caso: 'lupa',
+  mochila: 'mochila',
   ajustes: 'engrane',
 };
 

@@ -71,7 +71,7 @@ import { corregir, marcarEncuentro, situacionBano, situacionVestir, tieneEspejo 
 import { conjuntoDe, enArmario, lavar, marcarResiduo, puesta, quitarLenceria, recogerTodo, sinBano, situacionLenceria, tiradasAqui } from './reacciones/lenceria';
 import { metaDelMomento } from './reacciones/coartadas';
 import { verActo } from './reacciones/contactos';
-import { abrirMochila, arrastrar, atar, bultosAqui, caidosAqui, casquilloAqui, darAPreso, disparar, elTirado, embolsar, limpiarSangre, pedirSoltar, presosAqui, puedeDisparar, puedeSedar, quitarCinta, rastrosArma, recogerCasquillo, rematar, resumenMochila, sacarBolsas, sacarCuerpo, sangreAqui, sedar, taparBoca } from './reacciones/arma-y-sotano';
+import { arrastrar, atar, bultosAqui, caidosAqui, casquilloAqui, darAPreso, disparar, elTirado, embolsar, limpiarSangre, pedirSoltar, presosAqui, puedeDisparar, puedeSedar, quitarCinta, rastrosArma, recogerCasquillo, rematar, resumenMochila, sacarBolsas, sacarCuerpo, sangreAqui, sedar, taparBoca } from './reacciones/arma-y-sotano';
 import { ETIQUETA } from './datos/textos-arma-y-sotano';
 import { despuesDelMomento, probLlamada, rastrosEncuentro, temblando } from './reacciones/encuentro-extra';
 import { LLAMADA_ACTO } from './datos/textos-encuentro';
@@ -866,7 +866,7 @@ export default function Paseo() {
   if (!personaCerca && !juntoAEl) {
     if (sangreAqui(e)) acciones.push({ ...txt('limpiarSangre'), hacer: () => hacer(limpiarSangre) });
     if (casquilloAqui(e)) acciones.push({ ...txt('recogerCasquillo'), hacer: () => hacer(recogerCasquillo) });
-    acciones.push({ ...txt('mochila'), hacer: () => hacer(abrirMochila) });
+    acciones.push({ ...txt('mochila'), hacer: () => abrirTel('mochila') });
   }
   if (!personaCerca && !juntoAEl) {
     acciones.push({ ...txt('mapa'), hacer: () => setMapa(true) });

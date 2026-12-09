@@ -4,7 +4,7 @@
  * sigue en `textos-pantalla-sistemas.ts` y `textos-telefono-contactos-caso.ts`.
  */
 
-export type AppId = 'mensajes' | 'llamar' | 'contactos' | 'fotos' | 'camara' | 'cartera' | 'calendario' | 'caso' | 'ajustes';
+export type AppId = 'mensajes' | 'llamar' | 'contactos' | 'fotos' | 'camara' | 'cartera' | 'calendario' | 'caso' | 'mochila' | 'ajustes';
 
 /** Cada app: su nombre bajo el icono y los dos colores del degradado (el dibujo está en `ui/telefono/iconos.tsx`). */
 export const APPS_TEL: Record<AppId, { nombre: string; de: string; a: string }> = {
@@ -16,11 +16,12 @@ export const APPS_TEL: Record<AppId, { nombre: string; de: string; a: string }> 
   cartera: { nombre: 'Cartera', de: '#3a3a42', a: '#0c0c10' },
   calendario: { nombre: 'Calendario', de: '#ffffff', a: '#eceef2' },
   caso: { nombre: 'Su caso', de: '#ff7a6b', a: '#b8202a' },
+  mochila: { nombre: 'Mochila', de: '#c99a62', a: '#6e4520' },
   ajustes: { nombre: 'Ajustes', de: '#b4b9c2', a: '#5f646e' },
 };
 
 /** Lo que va en la cuadrícula y lo que va en la barra de abajo. */
-export const INICIO: readonly AppId[] = ['contactos', 'calendario', 'cartera', 'caso', 'ajustes'];
+export const INICIO: readonly AppId[] = ['contactos', 'calendario', 'cartera', 'caso', 'mochila', 'ajustes'];
 export const DOCK: readonly AppId[] = ['llamar', 'mensajes', 'camara', 'fotos'];
 
 export const TEL = {
