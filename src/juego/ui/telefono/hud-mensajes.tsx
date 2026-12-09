@@ -35,7 +35,7 @@ const LOOK: Record<CategoriaHud, { glifo: TipoGlifo; de: string; a: string }> = 
  * La barra de categorías sobre el chat: tocas un ícono y salen las frases de esa categoría.
  * Tocar una frase la manda; tocar otra vez el ícono cierra la lista.
  */
-export function HudMensajes({ grupos, onElegir, apagado }: { grupos: GrupoHud[]; onElegir: (cat: CategoriaHud, id: string) => void; apagado?: boolean }) {
+export function HudMensajes({ grupos, onElegir, apagado, aviso }: { grupos: GrupoHud[]; onElegir: (cat: CategoriaHud, id: string) => void; apagado?: boolean; aviso?: string }) {
   const [abierta, setAbierta] = useState<CategoriaHud | null>(null);
   const grupo = grupos.find((g) => g.cat === abierta);
   if (!grupos.length) return <p className={styles.hudNada}>{HUD.nadaQueDecir}</p>;
@@ -60,7 +60,7 @@ export function HudMensajes({ grupos, onElegir, apagado }: { grupos: GrupoHud[];
           ))}
         </div>
       )}
-      {apagado && <p className={styles.hudNada}>{HUD.apagado}</p>}
+      {apagado && <p className={styles.hudNada}>{aviso ?? HUD.apagado}</p>}
       <div className={styles.hudBarra}>
         {grupos.map((g) => {
           const l = LOOK[g.cat];

@@ -1,12 +1,12 @@
 'use client';
 
 import { useState } from 'react';
-import { FIJOS, LLAMADA, MADRE, NUMEROS, VOZ } from '../../datos/textos-encierro-locura-y-luto';
+import { FIJOS, LLAMADA, LLAMADA_DENTRO, MADRE, NUMEROS, VOZ } from '../../datos/textos-encierro-locura-y-luto';
 import type { Numero } from '../../datos/textos-encierro-locura-y-luto';
 import { LLAMAR_UI, TECLAS } from '../../datos/textos-telefono-iphone';
 import type { Estado } from '../../reacciones/reacciones-del-mundo';
 import { animoDe } from '../../reacciones/telefono';
-import { acusar, catalogo, cargoPorId, enPalabras, fijosArriba, firmar, maxHoras, minHoras, PASO_HORAS, puedeAcusar } from '../../reacciones/encierro';
+import { acusar, catalogo, cargoPorId, enPalabras, fijosArriba, firmar, llamarDentro, maxHoras, minHoras, opcionesDentro, PASO_HORAS, puedeAcusar, vozDentro } from '../../reacciones/encierro';
 import { cn } from '@/lib/cn';
 import { Cara, CaraEl, gestoContacto } from './comun';
 import type { Hacer, PropsApp } from './comun';
@@ -120,7 +120,9 @@ function Llamada({ n, e, hacer, onColgar }: { n: Numero; e: Estado; hacer: Hacer
   const conMama = e.contactos.some((c) => c.id === MADRE.id);
   const otros = e.contactos.filter((c) => !c.muerto && c.persona).slice(0, 4);
 
-  const textoVoz = !puede && paso !== 'fin' ? (e.encierro ? voz.ya : voz.nada) : (dicho ?? (paso === 'persona' ? `${voz.contesta} ${voz.persona}` : paso === 'cargo' ? voz.cargo : paso === 'tiempo' ? voz.tiempo : ''));
+  const dentro = !!e.encierro?.dentro;
+  const pedidos = dentro ? opcionesDentro(e, n) : [];
+  const textoVoz = dentro ? (dicho ?? vozDentro(e, n)) : !puede && paso !== 'fin' ? (e.encierro ? voz.ya : voz.nada) : (dicho ?? (paso === 'persona' ? `${voz.contesta} ${voz.persona}` : paso === 'cargo' ? voz.cargo : paso === 'tiempo' ? voz.tiempo : ''));
 
   const atras = () => {
     setDicho(null);
@@ -149,6 +151,30 @@ function Llamada({ n, e, hacer, onColgar }: { n: Numero; e: Estado; hacer: Hacer
         </div>
       )}
       <div className={styles.voz}>{textoVoz}</div>
+
+      {pedidos.length > 0 && (
+        <>
+          <span className={styles.nota}>{LLAMADA_DENTRO.pide}</span>
+          {pedidos.map((o) => (
+            <button
+              key={o.id}
+              type="button"
+              className={styles.opcion}
+              disabled={o.off}
+              style={o.off ? { opacity: 0.45 } : undefined}
+              onClick={() => {
+                setDicho(llamarDentro(e, n, o.id).ultima);
+                hacer((s) => llamarDentro(s, n, o.id));
+              }}
+            >
+              <span>
+                <b>{o.texto}</b>
+                {o.detalle && <small>{o.detalle}</small>}
+              </span>
+            </button>
+          ))}
+        </>
+      )}
 
       {puede && paso === 'persona' && (
         <>

@@ -480,7 +480,7 @@ const seCambia = (e: Estado): boolean => {
 };
 
 /** Está en la mesa y tú en la casa: la puedes revisar. */
-export const puedeCartera = (e: Estado): boolean => e.cartera.donde === 'mesa' && enCasa(e);
+export const puedeCartera = (e: Estado): boolean => e.cartera.donde === 'mesa' && enCasa(e) && libre(e) && seCambia(e);
 
 export function abrirCartera(e: Estado): Estado {
   if (!puedeCartera(e)) return e;

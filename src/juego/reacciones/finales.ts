@@ -1,5 +1,7 @@
 import { LOOK_EL } from '../datos/datos-lugares-personas-y-tiempos';
 import { MENSAJES_EL } from '../datos/textos-telefono-contactos-caso';
+import { INSISTE_MADRE, PREGUNTAS_MADRE } from '../datos/textos-mensajes-hud';
+import type { SituacionMadre } from '../datos/textos-mensajes-hud';
 import { FIJOS, LOCO, MADRE, MUERTE, TEXTO_QUEJA } from '../datos/textos-encierro-locura-y-luto';
 import type { Numero } from '../datos/textos-encierro-locura-y-luto';
 import type { Estado } from './reacciones-del-mundo';
@@ -239,15 +241,28 @@ export function contestarMadre(e: Estado, texto: string): Estado {
   return { ...escribirA(e, MADRE.id, e.enActo ? recortado(texto) : texto), carinoMadre: clamp(e.carinoMadre + 3) };
 }
 
+/** Cómo está él, visto por su mamá: decide de qué te pregunta. */
+function situacionMadre(e: Estado): SituacionMadre {
+  if (e.encierro?.dentro) return e.encierro.tipo;
+  if (e.final === 'coma') return 'coma';
+  if (e.final === 'loco') return 'loco';
+  return 'normal';
+}
+
 function pasoMadre(e: Estado, rng: Rng): Estado {
   if (elFuera(e) || !e.contactos.some((c) => c.id === MADRE.id)) return e;
   const t = ahora(e);
-  // Te escribe a mediodía o en la tarde, a veces.
-  if ((e.reloj === 780 || e.reloj === 1140) && rng() < 0.5) return escribirDe(e, MADRE.id, azar(MADRE.mensajes, rng));
-  // Si tardas una hora, insiste una vez y ya.
   const chat = chatDe(e, MADRE.id);
   const ult = chat[chat.length - 1];
-  if (ult && ult.de === 'el' && ult.texto !== MADRE.insiste && t - ult.en === 60) return escribirDe({ ...e, carinoMadre: clamp(e.carinoMadre - 2) }, MADRE.id, MADRE.insiste);
+  const sinContestar = !!ult && ult.de === 'el';
+  // Te escribe a mediodía o en la tarde, a veces: pregunta por lo que está pasando con él.
+  // Si ya te preguntó algo y no contestas, no te escribe otra cosa encima.
+  if ((e.reloj === 780 || e.reloj === 1140) && !sinContestar && rng() < 0.5) {
+    const p = azar(PREGUNTAS_MADRE[situacionMadre(e)], rng);
+    return escribirDe(e, MADRE.id, p.texto, p.tema);
+  }
+  // Si tardas una hora, insiste una vez y ya.
+  if (sinContestar && ult.tema !== INSISTE_MADRE.tema && t - ult.en === 60) return escribirDe({ ...e, carinoMadre: clamp(e.carinoMadre - 2) }, MADRE.id, INSISTE_MADRE.texto, INSISTE_MADRE.tema);
   return e;
 }
 

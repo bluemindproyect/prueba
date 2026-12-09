@@ -299,3 +299,39 @@ export const GANAR_TIEMPO = {
   noSePuede: 'Ahorita no se puede.',
   sinBateria: 'Sin batería.',
 } as const;
+
+/**
+ * Llamar cuando él ya está adentro: te dicen cuándo sale y puedes pedir cosas. `{n}` él, `{f}`
+ * cuándo sale ("el jueves 4 de junio a las 15:00").
+ */
+export const LLAMADA_DENTRO = {
+  contesta: {
+    psiquiatrico: '«San Rafael… ¿Es por {n}? Sigue aquí con nosotros. Sale {f}.»',
+    policia: '«Policía. ¿{n}? Sigue detenido. Sale {f}.»',
+  },
+  otroLado: {
+    psiquiatrico: '«Ese señor está detenido, señora. Aquí no lo tenemos.» Cuelga.',
+    policia: '«Ese señor está internado en San Rafael. Ahí no nos metemos.» Cuelga.',
+  },
+  pide: '¿Qué les pides?',
+  opciones: {
+    sedar: { texto: 'Que le suban la dosis', detalle: 'Duerme casi todo el día. Se le olvidan las cosas.' },
+    alterar: { texto: 'Que le cambien el medicamento', detalle: 'Lo pone inquieto y confundido.' },
+    quitar: { texto: 'Que le quiten el medicamento', detalle: 'Vuelve a estar lúcido. Y a acordarse.' },
+    alargar: { texto: 'Que lo tengan más tiempo', detalle: 'Tres días más.' },
+    alta: { texto: 'Que lo den de alta', detalle: 'Sale en una hora.' },
+    cargo: { texto: 'Agregar otro cargo', detalle: 'Tres días más.' },
+    retirar: { texto: 'Retirar la denuncia', detalle: 'Lo sueltan en una hora. Va a querer saber por qué.' },
+  },
+  tope: 'Sin la firma de su familia no pasa de 30 días.',
+  hecho: {
+    sedar: '«Ya le subimos la dosis, señora. Va a dormir mucho.»',
+    alterar: '«Le cambiamos el medicamento. Puede que ande inquieto unos días.»',
+    quitar: '«Le quitamos el medicamento. Va a estar más despierto.»',
+    alargar: '«Lo dejamos más tiempo. Sale {f}.»',
+    alta: '«Firmamos el alta. Sale {f}.»',
+    cargo: '«Se le suma el cargo. Sale {f}.»',
+    retirar: '«Retiramos la denuncia. Sale {f}.»',
+  },
+} as const;
+export type PideDentro = keyof typeof LLAMADA_DENTRO.opciones;

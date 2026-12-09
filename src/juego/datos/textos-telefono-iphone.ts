@@ -167,6 +167,16 @@ export const CALENDARIO_TEL = {
   cae: 'Cae en una salida de {n}',
   noCae: 'Ya no cae en una salida de {n}',
   sinNada: 'Nada en el día.',
+  mes: '{m} {a}',
+  anterior: 'Mes anterior',
+  siguiente: 'Mes siguiente',
+  hoyBoton: 'Hoy',
+  sale: '{n} sale',
+  internado: 'Internado en San Rafael',
+  preso: 'Preso',
+  saleDe: '{n} sale de {l}',
+  pasado: 'Ese día ya pasó.',
+  leyenda: { salida: 'Él fuera', plan: 'Tus planes', encierro: 'Encerrado', sale: 'Sale' },
 } as const;
 
 /** Los ajustes. */
@@ -191,4 +201,24 @@ export const CIRCULO = {
   fijo: 'Siempre igual',
   punto: 'Tócalo para volver a ver el círculo',
   burbuja: 'Chat con {n}',
+} as const;
+
+/** Las fechas: el día 1 del juego cae en esta fecha (un lunes). */
+export const INICIO_CALENDARIO = { anio: 2026, mes: 5, dia: 1 } as const;
+export const MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'] as const;
+/** En el orden de `getUTCDay` (domingo primero). */
+export const DIAS_SEMANA = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'] as const;
+/** Las columnas del calendario (lunes primero). */
+export const DIAS_CORTOS = ['L', 'M', 'M', 'J', 'V', 'S', 'D'] as const;
+export const FECHA = {
+  hoy: 'hoy a las {h}',
+  manana: 'mañana a las {h}',
+  otro: 'el {d} {k} de {m} a las {h}',
+} as const;
+
+/** Su chat cuando está encerrado: no tiene su teléfono. `{f}` la fecha en que sale. */
+export const CHAT_ENCERRADO = {
+  carcel: 'Preso · sale {f}',
+  psiquiatrico: 'Internado · sale {f}',
+  aviso: 'Le quitaron el teléfono. No le llega nada.',
 } as const;

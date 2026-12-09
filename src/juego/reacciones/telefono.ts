@@ -19,6 +19,8 @@ import type { Animo, Foto, Mensaje, Rng, TipoFoto } from './sistemas-estado';
 export const conTelefono = (e: Estado): boolean => e.cargandoEn === null || e.cargandoEn === e.lugar;
 export const encendido = (e: Estado): boolean => conTelefono(e) && e.bateria > 0;
 export const chatAbierto = (e: Estado): boolean => encendido(e) && e.bateria > 20;
+/** Está encerrado: le quitaron el teléfono y no escribe ni le llega nada. */
+export const incomunicado = (e: Pick<Estado, 'encierro'>): boolean => !!e.encierro?.dentro;
 export const camaraLista = (e: Estado): boolean => encendido(e) && e.bateria > 10;
 
 /** El color de su burbuja. */
@@ -59,6 +61,7 @@ const meter = (e: Estado, m: Omit<Mensaje, 'id'>): Estado => {
 
 /** Él te escribe: si no tienes teléfono, se queda en fila. */
 export function recibirDeEl(e: Estado, texto: string): Estado {
+  if (incomunicado(e)) return e;
   const [s, id] = nuevoId(e, 'm');
   const m: Mensaje = { id, de: 'el', texto: fmt(texto, e), en: ahora(e), leido: false };
   if (!encendido(s)) return { ...s, encolados: [...s.encolados, m].slice(-20) };
@@ -87,13 +90,13 @@ export function pasoTelefono(e: Estado, rng: Rng = Math.random): Estado {
   const hueco = enSuHueco(s);
   // Pegado al teléfono contigo (lo llamaste o le escribiste), deja de ver la hora.
   const ocupado = tramoActual(s)?.act === 'telefono';
-  const p = (s.noche && s.noche.fase === 'sola') || ocupado ? 0 : hueco ? 0.02 : lejos ? 0.003 * (1 + et) : 0;
+  const p = (s.noche && s.noche.fase === 'sola') || ocupado || incomunicado(s) ? 0 : hueco ? 0.02 : lejos ? 0.003 * (1 + et) : 0;
   if (p && rng() < p) {
     const texto = hueco ? azar(MENSAJES_HUECO, rng) : azar(MENSAJES_EL[animoDe(s)], rng);
     s = encolar(s, 'mensaje', t, null, { texto, de: 'el', aprieta: hueco });
   }
   // Te ve y trae mensajes tuyos sin contestar: te los reclama.
-  if (!lejos && sinContestar(s) >= 2 && rng() < 0.05) {
+  if (!lejos && !incomunicado(s) && sinContestar(s) >= 2 && rng() < 0.05) {
     const k = sinContestar(s);
     s = meter(s, { de: 'el', texto: azar(RESPUESTAS.reclamo, rng).replaceAll('{k}', String(k)), en: t, leido: true });
     s = meter(s, { de: 'yo', texto: '…', en: t, leido: true });
