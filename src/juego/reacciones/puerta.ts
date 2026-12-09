@@ -1,4 +1,5 @@
 import { CRUCE, ENTRA, ESCALONES_PUERTA, MENTIRA_GASTADA, MENTIRAS_PUERTA, OPCIONES_PUERTA, SACARLO } from '../datos/textos-rutina-puerta-cuerpo';
+import { LAVADO } from '../datos/textos-puerta-armario-bano';
 import type { Estado } from './reacciones-del-mundo';
 import { avanzar, lugarPorId, personas, tramoActual, tramoEl } from './reacciones-del-mundo';
 import { cancelar, encolar } from './cola-de-eventos';
@@ -35,6 +36,7 @@ export function rastrosActivos(e: Estado): string[] {
   if (e.rastros.despeinada) r.push('tu pelo revuelto');
   if (e.rastros.olor > 20) r.push('el olor');
   if (e.cuerpo.manchas > 0) r.push('manchas en tu piel');
+  if (e.cuerpo.adentro > 40 && e.cuerpo.desnuda) r.push(LAVADO.rastro);
   for (const x of e.cuerpo.errores) r.push(x);
   return r;
 }

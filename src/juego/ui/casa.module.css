@@ -1,0 +1,313 @@
+/* El baño dibujado y el primer plano de lavarte ahí abajo. Encima del cuarto, debajo de la puerta. */
+
+.bano,
+.lavado {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-width: 520px;
+  margin: 0 auto;
+  padding: calc(env(safe-area-inset-top, 0px) + 10px) 12px calc(env(safe-area-inset-bottom, 0px) + 12px);
+  background: rgba(18, 13, 26, 0.98);
+  color: #fff;
+  font-family: system-ui, -apple-system, 'Segoe UI', sans-serif;
+  overflow-y: auto;
+}
+
+.banoCab {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.banoCab h2 {
+  margin: 0;
+  font-size: 1.15rem;
+  font-weight: 700;
+}
+.salir {
+  border: 0;
+  border-radius: 999px;
+  padding: 7px 16px;
+  background: rgba(255, 255, 255, 0.14);
+  color: #fff;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.estados {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.estado {
+  font-size: 0.72rem;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.1);
+}
+.estadoAviso {
+  background: rgba(255, 59, 48, 0.25);
+  color: #ffb3ad;
+}
+.estadoBien {
+  background: rgba(52, 199, 89, 0.22);
+  color: #a6f0bb;
+}
+
+.banoEscena {
+  border-radius: 16px;
+  overflow: hidden;
+  background: #cfe2e8;
+}
+.banoEscena svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-height: 52vh;
+}
+.tocable {
+  cursor: pointer;
+}
+.tocable:hover {
+  filter: brightness(1.08);
+}
+
+.chorro {
+  animation: cae 0.5s linear infinite;
+}
+@keyframes cae {
+  to {
+    stroke-dashoffset: -24;
+  }
+}
+
+.puntoRosa {
+  cursor: pointer;
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: late 1.1s ease-in-out infinite;
+}
+@keyframes late {
+  50% {
+    transform: scale(1.35);
+  }
+}
+
+.vapor {
+  animation: sube 6s ease-in-out infinite alternate;
+}
+@keyframes sube {
+  to {
+    transform: translateY(-10px);
+  }
+}
+
+.controles {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 6px;
+}
+.control {
+  border: 0;
+  border-radius: 14px;
+  padding: 8px 2px 6px;
+  background: rgba(255, 255, 255, 0.08);
+  color: #fff;
+  font: inherit;
+  font-size: 0.72rem;
+  font-weight: 600;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  cursor: pointer;
+}
+.control small {
+  font-size: 0.6rem;
+  font-weight: 400;
+  opacity: 0.65;
+}
+.controlOn {
+  background: rgba(90, 183, 239, 0.25);
+  box-shadow: inset 0 0 0 1px rgba(90, 183, 239, 0.6);
+}
+.controlIco {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.1);
+}
+
+.accionesBano {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+.boton {
+  border: 0;
+  border-radius: 16px;
+  padding: 10px 12px;
+  background: rgba(255, 255, 255, 0.08);
+  color: #fff;
+  font: inherit;
+  font-size: 0.85rem;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  text-align: left;
+  cursor: pointer;
+}
+.boton span {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.boton small {
+  font-size: 0.66rem;
+  font-weight: 400;
+  opacity: 0.7;
+}
+.boton:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+.botonFuerte {
+  background: linear-gradient(135deg, rgba(90, 183, 239, 0.4), rgba(40, 110, 170, 0.45));
+}
+.botonOn {
+  background: linear-gradient(135deg, rgba(255, 79, 139, 0.42), rgba(150, 20, 70, 0.45));
+  box-shadow: inset 0 0 0 1px rgba(255, 140, 170, 0.45);
+}
+
+/* ---------- ahí abajo ---------- */
+
+.barras {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+.barra {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 0.72rem;
+  opacity: 0.9;
+}
+.barra b {
+  display: block;
+  height: 8px;
+  border-radius: 4px;
+  background: rgba(255, 255, 255, 0.12);
+  overflow: hidden;
+}
+.barra i {
+  display: block;
+  height: 100%;
+  border-radius: 4px;
+  transition: width 0.15s linear;
+}
+.lavadoLinea {
+  margin: 0;
+  min-height: 2.6em;
+  font-size: 0.86rem;
+  font-style: italic;
+  line-height: 1.3;
+}
+.lienzo {
+  position: relative;
+  border-radius: 16px;
+  overflow: hidden;
+  touch-action: none;
+}
+.lienzo svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-height: 60vh;
+  cursor: grab;
+}
+.gemido {
+  position: absolute;
+  top: 12%;
+  z-index: 2;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.9);
+  color: #b5174a;
+  font-size: 0.85rem;
+  font-weight: 700;
+  pointer-events: none;
+  animation: flota 1.4s ease-out forwards;
+}
+@keyframes flota {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  20% {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+    transform: translateY(-30px);
+  }
+}
+.temblor {
+  animation: tiembla 0.09s linear infinite;
+}
+@keyframes tiembla {
+  25% {
+    transform: translate(1.5px, -1px);
+  }
+  75% {
+    transform: translate(-1.5px, 1px);
+  }
+}
+.chorroSquirt {
+  stroke-dasharray: 40 220;
+  animation: chorro 0.55s ease-out 3 both;
+}
+@keyframes chorro {
+  from {
+    stroke-dashoffset: 40;
+    opacity: 1;
+  }
+  to {
+    stroke-dashoffset: -220;
+    opacity: 0.2;
+  }
+}
+.gota {
+  animation: salta 0.9s ease-out both;
+}
+@keyframes salta {
+  from {
+    transform: translate(0, 0);
+    opacity: 1;
+  }
+  to {
+    transform: translate(var(--dx), var(--dy));
+    opacity: 0;
+  }
+}
+.espuma {
+  animation: revienta 1.4s ease-out forwards;
+}
+@keyframes revienta {
+  to {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+}
+.cajonH {
+  margin: 0;
+  font-size: 0.72rem;
+  opacity: 0.7;
+}

@@ -49,6 +49,8 @@ export function creeExcusa(base: number, mancha: number, etapa: number, toca: bo
 
 /** Tuviste un encuentro hoy y no te has bañado. */
 export const sinBano = (e: Estado): boolean => !!e.residuoOtro && e.residuoOtro.dia === e.dia;
+/** Con quién estuviste (el del rastro o el del olor), para los textos del baño. */
+export const nombreDelOtro = (e: Estado): string => personas(e.ciclo).find((p) => p.id === (e.residuoOtro?.con ?? e.cuerpo.olorDe))?.nombre ?? 'el otro';
 /** Las que tienes en el cajón (la que se guardó él ya no cuenta). */
 export const enArmario = (e: Estado): Prenda[] => e.prendas.filter((p) => p.sitio === 'armario');
 /** Las que dejaste en el cuarto donde estás. */

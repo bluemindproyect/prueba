@@ -1,6 +1,8 @@
 import { BANO, BANO_NOTA, MIRADA_EL, MODOS_VESTIR, NOMBRE_ERROR, VESTIR_NOTA } from '../datos/textos-rutina-puerta-cuerpo';
 import type { Estado } from './reacciones-del-mundo';
-import { avanzar, elAqui, lugarPorId, personas, tramoEl, zonaDe } from './reacciones-del-mundo';
+import { avanzar, elAqui, elCerca, lugarPorId, personas, tramoEl, zonaDe } from './reacciones-del-mundo';
+import { LAVADO } from '../datos/textos-puerta-armario-bano';
+import { nombreDelOtro } from './lenceria';
 import { registrar } from './tablero';
 import { MENUS } from '../datos/textos-pantalla-sistemas';
 import { acumular, ahora, anotar, azar, ponerSituacion } from './sistemas-estado';
@@ -64,6 +66,11 @@ export function pasoRastros(e: Estado, rng: Rng = Math.random): Estado {
   // Afuera, sin espejo, los errores se te ven (y ya no hay cómo corregirlos).
   if (s.cuerpo.errores.length && !s.cuerpo.marcados && !lugarPorId(s.ciclo, s.lugar).privado) {
     s = anotar({ ...s, cuerpo: { ...s.cuerpo, marcados: true } }, VESTIR_NOTA.calle.replaceAll('{e}', s.cuerpo.errores.map((x) => NOMBRE_ERROR[x].toLowerCase()).join(', ')));
+  }
+  // Lo del otro se te va escurriendo poco a poco, y a ratos lo sientes bajar por el muslo.
+  if (s.cuerpo.adentro > 0) {
+    s = { ...s, cuerpo: { ...s.cuerpo, adentro: Math.max(0, s.cuerpo.adentro - 0.2) } };
+    if (!s.enActo && rng() < 0.012) s = anotar(s, LAVADO.escurre.replaceAll('{p}', nombreDelOtro(s)));
   }
   // Él a un paso: te mira.
   if (elAqui(s) && !s.enActo && rng() < 0.25) s = mirada(s, rng);
@@ -166,6 +173,40 @@ export function accionBano(e: Estado, a: AccionBano): Estado {
       return anotar(acumular(s, { intriga: 4 }), BANO_NOTA.decir);
     }
   }
+}
+
+/** Lo que dejó el primer plano de lavarte ahí abajo: qué tanto limpiaste y cuántas veces te viniste. */
+export interface Lavado {
+  limpio: number;
+  orgasmos: number;
+}
+
+/**
+ * Te lavaste ahí abajo: se va lo que limpiaste (todo, si el agua salió clara). Si te viniste y él
+ * anda cerca, la regadera con vapor y la puerta cerrada tapan el gemido; si no, lo oye.
+ */
+export function lavarseAdentro(e: Estado, r: Lavado): Estado {
+  const f = (t: string) => t.replaceAll('{n}', e.nombre).replaceAll('{p}', nombreDelOtro(e));
+  const limpia = r.limpio >= 0.98;
+  let s: Estado = {
+    ...e,
+    residuoOtro: limpia ? null : e.residuoOtro,
+    cuerpo: { ...e.cuerpo, adentro: limpia ? 0 : Math.round(e.cuerpo.adentro * (1 - r.limpio)) },
+  };
+  const lineas = [f(limpia ? LAVADO.notaLimpia : LAVADO.notaMedia)];
+  if (r.orgasmos > 0) {
+    s = { ...s, cuerpo: { ...s.cuerpo, temblorHasta: Math.max(s.cuerpo.temblorHasta, ahora(s) + 10) } };
+    lineas.push(f(LAVADO.notaVenida));
+    if (elCerca(s)) {
+      const tapado = s.bano.ducha && tapaRuido(s) >= 0.5 && !s.bano.entreabierta;
+      if (tapado) lineas.push(f(LAVADO.notaTapo));
+      else {
+        s = acumular(s, { sospecha: 6, intriga: 6 });
+        lineas.push(f(LAVADO.notaOyo));
+      }
+    }
+  }
+  return anotar(avanzar(s, 6), lineas.join(' '));
 }
 
 /** El vapor tapa los ruidos: de 0 a 1, cuánto ayuda a que no se oiga el momento. */

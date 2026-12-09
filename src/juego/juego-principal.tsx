@@ -64,12 +64,13 @@ import { useGuardado } from './guardado/guardado-partida';
 import { elegirOpcion } from './reacciones/motor-tick';
 import { PanelPuerta, PanelSituacion } from './ui/sistemas-hud';
 import { PanelYaViene } from './ui/panel-ya-viene';
+import { EscenaBano } from './ui/bano-dibujado';
 import { planSeguir, seguirCon } from './reacciones/te-cacha';
 import { BurbujaEl, Medallon } from './ui/medallon';
 import { BotonLlamarYa, BotonTelefono, Telefono } from './ui/telefono/telefono';
 import type { AppId } from './datos/textos-telefono-iphone';
 import { echarSeguro, puedeSeguro, quitarSeguro } from './reacciones/puerta';
-import { corregir, marcarEncuentro, situacionBano, situacionVestir, tieneEspejo } from './reacciones/cuerpo';
+import { corregir, marcarEncuentro, situacionVestir, tieneEspejo } from './reacciones/cuerpo';
 import { conjuntoDe, enArmario, lavar, marcarResiduo, puesta, quitarLenceria, recogerTodo, sinBano, situacionLenceria, tiradasAqui } from './reacciones/lenceria';
 import { metaDelMomento } from './reacciones/coartadas';
 import { verActo } from './reacciones/contactos';
@@ -241,6 +242,8 @@ export default function Paseo() {
   /** ventana para probar gestos, poses y acciones de ella */
   const [probador, setProbador] = useState(false);
   const [menu, setMenu] = useState(false);
+  // El baño dibujado (regadera, pestillo, espejo y lavarte ahí abajo).
+  const [banoAbierto, setBanoAbierto] = useState(false);
   const [pausa, setPausa] = useState(false);
   const [enCurso, setEnCurso] = useState<EnCurso | null>(null);
   const [resultado, setResultado] = useState<Resultado | null>(null);
@@ -369,6 +372,10 @@ export default function Paseo() {
   const todos = useMemo(() => lugaresDelMapa(e), [e.ciclo, e.final, velorio]); // eslint-disable-line react-hooks/exhaustive-deps
   const zonas = useMemo(() => [...new Set(todos.map((l) => l.zona))], [todos]);
   const lugarAct = lugarPorId(e.ciclo, e.lugar);
+  // Si sales del baño (o te mueven), el baño dibujado se cierra solo.
+  useEffect(() => {
+    if (lugarAct.escena !== 'bano') setBanoAbierto(false);
+  }, [lugarAct.escena]);
   const lugarEl = lugarPorId(e.ciclo, el.lugar);
   const ancho = anchoDe(lugarAct.escena);
   const luz = luzDe(e.reloj);
@@ -425,9 +432,9 @@ export default function Paseo() {
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [conQuienEstuvo, aquiEl]);
-  const bloqueado = mapa || probador || menu || tel || !!e.aviso || !!e.situacion || e.puerta.tocando || !!enCurso || abrazando;
+  const bloqueado = mapa || probador || menu || banoAbierto || tel || !!e.aviso || !!e.situacion || e.puerta.tocando || !!enCurso || abrazando;
   // Los botones de abajo siguen vivos durante el acto (el seguro, esperar…): solo se apagan con un panel encima.
-  const dockApagado = mapa || probador || menu || tel || !!e.aviso || !!e.situacion || e.puerta.tocando || abrazando;
+  const dockApagado = mapa || probador || menu || banoAbierto || tel || !!e.aviso || !!e.situacion || e.puerta.tocando || abrazando;
 
   // Si él llega al cuarto mientras estás con otro (y no hay seguro), entra: no hay reloj que lo decida.
   const elEntraAqui = !!enCurso?.con && aquiEl && !(e.puerta.estado === 'seguro' && e.puerta.lugar === e.lugar);
@@ -869,7 +876,10 @@ export default function Paseo() {
   } else {
     const r = e.rastros;
     if (lugarAct.id === 'casa-habitacion' && r.sabanas) acciones.push({ ...txt('sabanas'), hacer: () => limpiarYa('sabanas') });
-    if ((lugarAct.escena === 'bano' || lugarAct.escena === 'vestidor') && (r.olor > 5 || e.cuerpo.manchas > 0 || sinBano(e))) acciones.push({ ...txt('banar'), hacer: () => limpiarYa('banar') });
+    // En el baño, «Bañarte» abre el baño dibujado; en el vestidor, te bañas de una vez.
+    const sucia = r.olor > 5 || e.cuerpo.manchas > 0 || e.cuerpo.cara || sinBano(e) || e.cuerpo.adentro > 0;
+    if (lugarAct.escena === 'bano' && lugarAct.privado && sucia) acciones.push({ ...txt('banar'), hacer: () => setBanoAbierto(true), rosa: e.cuerpo.adentro > 0 });
+    else if (lugarAct.escena === 'vestidor' && sucia) acciones.push({ ...txt('banar'), hacer: () => limpiarYa('banar') });
     if (r.despeinada && lugarAct.privado) acciones.push({ ...txt('peinar'), hacer: () => limpiarYa('peinar') });
     if (lugarAct.zona === 'casa' && r.ropa) acciones.push({ ...txt('ropa-tirada'), hacer: () => limpiarYa('ropa') });
     if (lugarAct.escena === 'sotano' && (r.sabanas || r.ropa)) acciones.push({ ...txt('caja'), hacer: () => limpiarYa('esconder') });
@@ -881,7 +891,7 @@ export default function Paseo() {
     }
     if (tiradasAqui(e).length > 0) acciones.push({ ...txt('recoger'), hacer: () => hacer(recogerTodo) });
     if (lugarAct.zona === 'casa' && lugarAct.escena === 'bano' && e.prendas.some((p) => p.mancha > 0 && p.sitio !== 'guardadaPorEl')) acciones.push({ ...txt('lavar'), hacer: () => hacer(lavar) });
-    if (lugarAct.escena === 'bano' && lugarAct.privado) acciones.push({ ...txt('menuBano'), hacer: () => hacer(situacionBano) });
+    if (lugarAct.escena === 'bano' && lugarAct.privado && !sucia) acciones.push({ ...txt('menuBano'), hacer: () => setBanoAbierto(true) });
     if (e.cuerpo.desnuda) acciones.push({ ...txt('vestirse'), hacer: () => hacer((s) => situacionVestir(s, !!sigue)), rosa: true });
     if (tieneEspejo(e) && e.cuerpo.errores.some((x) => x !== 'ajena')) acciones.push({ ...txt('corregir'), hacer: () => hacer(corregir) });
   }
@@ -1151,6 +1161,7 @@ export default function Paseo() {
       )}
 
       {/* La puerta: él toca y tú decides (también encima del momento) */}
+      {banoAbierto && <EscenaBano e={e} hacer={hacer} onCerrar={() => setBanoAbierto(false)} />}
       <PanelPuerta e={e} hacer={hacer} enActo={!!enCurso} />
 
       {/* ¡Ya viene!: él camina hacia tu cuarto y tienes unos segundos */}

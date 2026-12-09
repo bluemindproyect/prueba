@@ -119,6 +119,8 @@ export interface Cuerpo {
   temblorHasta: number;
   /** traes lo de él seco en la cara o el pelo (se quita bañándote) */
   cara: boolean;
+  /** cuánto de lo del otro traes adentro (0 a 100): bañarte no lo quita, hay que lavarse ahí abajo */
+  adentro: number;
 }
 
 export interface Bano {
@@ -809,7 +811,7 @@ export function sistemasFrescos(): Sistemas {
     escondido: null,
     alerta: null,
     ultimaAlerta: -10000,
-    cuerpo: { manchas: 0, desnuda: false, errores: [], marcados: false, sudorReal: 0, sudorFalso: 0, cansancio: 0, olorDe: null, vistos: [], temblorHasta: 0, cara: false },
+    cuerpo: { manchas: 0, desnuda: false, errores: [], marcados: false, sudorReal: 0, sudorFalso: 0, cansancio: 0, olorDe: null, vistos: [], temblorHasta: 0, cara: false, adentro: 0 },
     bano: { ducha: false, vapor: 0, hueco: false, entreabierta: false },
     contactos: [],
     sicario: { objetivo: null, plazo: null, precio: 0, pago: null, pagado: 0 },

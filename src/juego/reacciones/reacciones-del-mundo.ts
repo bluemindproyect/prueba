@@ -3,6 +3,7 @@ import type { Lugar, Persona, Tramo } from '../datos/datos-lugares-personas-y-ti
 import { lineasDe } from '../datos/frases-tuyas';
 import { HACE_ESPERA } from '../datos/textos-rutina-puerta-cuerpo';
 import { ENCIERRO } from '../datos/textos-encierro-locura-y-luto';
+import { LAVADO } from '../datos/textos-puerta-armario-bano';
 import { rutinaEfectiva, tramoEn } from './rutina-efectiva';
 import type { TramoEf } from './rutina-efectiva';
 import { normalizarSistemas, sistemasFrescos } from './sistemas-estado';
@@ -526,7 +527,10 @@ export function limpiar(e: Estado, que: Limpieza): Estado {
     r.olor = 0;
     r.despeinada = false;
     t = 'Te bañas hasta no oler a nadie. Te peinas frente al espejo: ya no se nota nada.';
-    e = { ...e, residuoOtro: null, cuerpo: { ...e.cuerpo, manchas: 0, errores: [], marcados: false, sudorReal: 0, sudorFalso: 0, olorDe: null, vistos: [] } };
+    // Lo de adentro no se va con el agua: hay que lavarse ahí abajo (y mientras, sigue el rastro).
+    const adentro = e.cuerpo.adentro > 0;
+    if (adentro) t = `${t} ${LAVADO.sigueAdentro.replaceAll('{p}', personas(e.ciclo).find((p) => p.id === (e.residuoOtro?.con ?? e.cuerpo.olorDe))?.nombre ?? 'el otro')}`;
+    e = { ...e, residuoOtro: adentro ? e.residuoOtro : null, cuerpo: { ...e.cuerpo, manchas: 0, errores: [], marcados: false, sudorReal: 0, sudorFalso: 0, olorDe: null, vistos: [], cara: false } };
   } else {
     r.escondido = true;
     r.sabanas = false;

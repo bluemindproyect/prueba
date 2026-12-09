@@ -129,6 +129,7 @@ export function despuesDelMomento(e: Estado, x: ExtraMomento, otro: string, rng:
       ...e.cuerpo,
       manchas: e.cuerpo.manchas + afuera,
       cara: e.cuerpo.cara || x.donde.cara > 0,
+      adentro: Math.min(100, e.cuerpo.adentro + x.donde.adentro * 35),
       temblorHasta: min > 0 ? Math.max(e.cuerpo.temblorHasta, ahora(e) + min) : e.cuerpo.temblorHasta,
     },
   };
