@@ -37,6 +37,14 @@ export interface Figura {
   pose?: PoseChico;
   /** encerrado: tras las rejas (cárcel) o con la camisa de fuerza (psiquiátrico) */
   encierro?: 'carcel' | 'camisa';
+  /** tirado en el piso (herido, dormido o muerto), atado a la tubería, o ya en bolsas */
+  tirado?: 'piso' | 'atado' | 'bolsas' | 'ropa';
+  /** la cinta en la boca (atado) */
+  cinta?: boolean;
+  /** un charco de sangre debajo */
+  sangre?: boolean;
+  /** quieto del todo: no respira */
+  quieto?: boolean;
 }
 
 export interface Burbuja {
@@ -126,8 +134,84 @@ function RejasDelante({ x }: { x: number }) {
   );
 }
 
+/** Alguien tirado, atado o en bolsas: algo del cuarto, no alguien con quien hablar. */
+function TiradoFig({ fig, mira, cerca }: { fig: Figura; mira: 1 | -1; cerca: boolean }) {
+  const x = fig.x;
+  if (fig.tirado === 'bolsas' || fig.tirado === 'ropa') {
+    const largo = fig.tirado === 'bolsas';
+    return (
+      <g>
+        {cerca && <ellipse cx={x} cy={PISO + 5} rx={largo ? 96 : 44} ry="9" className={styles.anillo} />}
+        {largo ? (
+          <>
+            <path d={`M${x - 92} ${PISO} Q${x - 96} ${PISO - 34} ${x - 52} ${PISO - 40} Q${x - 10} ${PISO - 44} ${x - 4} ${PISO - 22} L${x - 4} ${PISO} Z`} fill="#141416" />
+            <path d={`M${x - 8} ${PISO} Q${x - 10} ${PISO - 30} ${x + 30} ${PISO - 34} Q${x + 84} ${PISO - 36} ${x + 92} ${PISO - 12} L${x + 92} ${PISO} Z`} fill="#1b1b1f" />
+            <rect x={x - 12} y={PISO - 34} width="14" height="34" fill="#8a8a8a" opacity="0.8" />
+            <path d={`M${x - 60} ${PISO - 36} q8 -6 16 -2 M${x + 40} ${PISO - 31} q10 -4 18 0`} stroke="#3a3a40" strokeWidth="2" fill="none" />
+          </>
+        ) : (
+          <>
+            <path d={`M${x - 30} ${PISO} Q${x - 34} ${PISO - 40} ${x} ${PISO - 46} Q${x + 34} ${PISO - 40} ${x + 30} ${PISO} Z`} fill="#17171a" />
+            <path d={`M${x - 6} ${PISO - 46} l6 -10 l6 10`} stroke="#17171a" strokeWidth="5" fill="none" />
+          </>
+        )}
+        <text x={x} y={PISO - 226} className={styles.nombre}>
+          {fig.nombre}
+        </text>
+      </g>
+    );
+  }
+  if (fig.tirado === 'atado') {
+    // de pie contra la tubería, amarrado del pecho, la cintura y las rodillas; la cinta en la boca
+    const cab = fig.pose?.cab ?? 0;
+    return (
+      <g>
+        {cerca && <ellipse cx={x} cy={PISO + 5} rx="40" ry="8" className={styles.anillo} />}
+        <rect x={x - 5} y={PISO - 300} width="10" height="300" fill="#6d6a62" />
+        <rect x={x - 9} y={PISO - 300} width="18" height="8" fill="#55524b" />
+        <g className={fig.quieto ? undefined : styles.respira} style={{ transformOrigin: `${x}px ${PISO}px` }}>
+          <g transform={poner(x, mira, SC)}>
+            <CuerpoChico look={fig.look} g={fig.g} pose={fig.pose} giro={0} />
+          </g>
+        </g>
+        {[PISO - 132, PISO - 102, PISO - 44].map((y, i) => (
+          <g key={i}>
+            <rect x={x - 25} y={y} width="50" height="6" rx="3" fill="#b08a55" />
+            <path d={`M${x - 25} ${y + 3} h50`} stroke="#7a5c33" strokeWidth="1" strokeDasharray="4 3" />
+          </g>
+        ))}
+        {fig.cinta && <rect x={x - 10 + cab * 0.2} y={PISO - 172 + Math.abs(cab) * 0.15} width="21" height="8" rx="2" fill="#c8c8c2" transform={`rotate(${mira * -6} ${x} ${PISO - 168})`} />}
+        <text x={x} y={PISO - 244} className={styles.nombre}>
+          {fig.nombre}
+        </text>
+      </g>
+    );
+  }
+  // en el piso: el cuerpo de lado, la cabeza hacia donde mira
+  return (
+    <g>
+      {cerca && <ellipse cx={x} cy={PISO + 5} rx="96" ry="9" className={styles.anillo} />}
+      {fig.sangre && <ellipse cx={x + mira * 40} cy={PISO + 4} rx="64" ry="9" fill="#6e0f16" opacity="0.85" />}
+      {/* centrado en x: los pies a un lado, la cabeza al otro */}
+      <g transform={`translate(${-mira * 96} ${-18}) rotate(${mira * 90} ${x} ${PISO})`}>
+        <g className={fig.quieto ? undefined : styles.respira} style={{ transformOrigin: `${x}px ${PISO}px` }}>
+          <g transform={poner(x, mira, SC)}>
+            <CuerpoChico look={fig.look} g={fig.g} pose={fig.pose} giro={10} />
+          </g>
+        </g>
+      </g>
+      {/* el nombre arriba, a la altura de los demás: abajo ella lo tapa */}
+      <text x={x} y={PISO - 226} className={styles.nombre}>
+        {fig.nombre}
+      </text>
+    </g>
+  );
+}
+
 const PersonaFig = memo(function PersonaFig({ fig, mira, cerca }: { fig: Figura; mira: 1 | -1; cerca: boolean }) {
   const top = PISO - 206;
+  // tirado en el piso no se voltea cuando pasas: se queda como cayó
+  if (fig.tirado) return <TiradoFig fig={fig} mira={fig.tirado === 'piso' ? 1 : mira} cerca={cerca} />;
   return (
     <g>
       {cerca && <ellipse cx={fig.x} cy={PISO + 5} rx="40" ry="8" className={fig.esEl ? styles.anilloEl : styles.anillo} />}
@@ -562,7 +646,8 @@ export function Escenario(props: Props) {
     bolita && figCerca && !bloqueado && !h
       ? {
           x: Math.max(34, Math.min(tam.w - 34, ((figCerca.x - camX) / vw) * tam.w)),
-          y: Math.max(MARGEN_BOLITA, ((PISO - 206 - 62 - camY.current) / ALTO) * tam.h),
+          // atado: la bolita baja un poco para no quedar bajo el medallón
+          y: Math.max(MARGEN_BOLITA, ((PISO - (figCerca.tirado === 'atado' ? 150 : 206) - 62 - camY.current) / ALTO) * tam.h),
         }
       : null;
   const quienHabla = burbuja ? (burbuja.id === 'ella' ? p.x : burbuja.id === 'sigue' ? p.fx : gente.find((g) => g.id === burbuja.id)?.x ?? p.x) : 0;

@@ -70,6 +70,8 @@ import { corregir, marcarEncuentro, situacionBano, situacionVestir, tieneEspejo 
 import { conjuntoDe, enArmario, lavar, marcarResiduo, puesta, quitarLenceria, recogerTodo, sinBano, situacionLenceria, tiradasAqui } from './reacciones/lenceria';
 import { metaDelMomento } from './reacciones/coartadas';
 import { verActo } from './reacciones/contactos';
+import { abrirMochila, arrastrar, atar, bultosAqui, caidosAqui, casquilloAqui, darAPreso, disparar, elTirado, embolsar, limpiarSangre, pedirSoltar, presosAqui, puedeDisparar, puedeSedar, quitarCinta, rastrosArma, recogerCasquillo, rematar, resumenMochila, sacarBolsas, sacarCuerpo, sangreAqui, sedar, taparBoca } from './reacciones/arma-y-sotano';
+import { ETIQUETA } from './datos/textos-arma-y-sotano';
 import { CON_EL, FIN_TOAST } from './datos/textos-pantalla-sistemas';
 import { usePersistentState } from '@/lib/use-persistent-state';
 import { cn } from '@/lib/cn';
@@ -168,6 +170,8 @@ const txt = (id: string, vars: Record<string, string | number> = {}) => {
 };
 
 const gesto = (id: string): Gesto => gestoPorId(id) ?? (gestoPorId('neutra') as Gesto);
+/** Ojos cerrados: dormido con pastillas o muerto. */
+const OJOS_CERRADOS = (): Gesto => ({ ...gesto('cansado'), id: 'ojosCerrados', abre: 0.02, open: 0.06 });
 
 /** Su cara encerrado: cada encierro más roto; sedado, con los ojos a media asta. */
 const CARA_PRESO: readonly (readonly string[])[] = [
@@ -251,6 +255,11 @@ export default function Paseo() {
   const [fs, setFs] = useState(false);
   /** dónde está ella en el cuarto y la capa donde se dibuja el acto (en el mismo cuarto) */
   const xElla = useRef(0);
+  // Dónde quedó tirado cada quien: donde estaba cuando cayó (junto a ella).
+  const xTirado = useRef<Record<string, { lugar: string; x: number }>>({});
+  const caeAqui = (id: string) => {
+    xTirado.current[id] = { lugar: eRef.current.lugar, x: xElla.current + 24 };
+  };
   const [capaActo, setCapaActo] = useState<SVGGElement | null>(null);
   // dónde empieza el panel del acto: el cuarto sube para que la pareja no quede debajo
   const [tapaActo, setTapaActo] = useState<number | null>(null);
@@ -331,7 +340,7 @@ export default function Paseo() {
 
   // Si pasa junto a alguien con el pelo revuelto, lo nota (una vez por persona hasta que se bañe).
   useEffect(() => {
-    if (!cerca || !e.rastros.despeinada || (e.notaron ?? []).includes(cerca)) return;
+    if (!cerca || cerca.includes(':') || !e.rastros.despeinada || (e.notaron ?? []).includes(cerca)) return;
     const quien = cerca === 'el' ? undefined : personas(e.ciclo).find((p) => p.id === cerca);
     const r = percibir(e, cerca, quien);
     if (!r) return;
@@ -353,7 +362,8 @@ export default function Paseo() {
   const ancho = anchoDe(lugarAct.escena);
   const luz = luzDe(e.reloj);
   const puertas = puertasDe(todos, lugarAct);
-  const aquiEl = elAqui(e);
+  // herido en el piso ya no está de pie: se dibuja tirado
+  const aquiEl = elAqui(e) && !elTirado(e);
   const sigue = seguidor(e);
   const aqui = presentes(e).filter(({ p }) => p.id !== e.pendiente);
   const xs = posiciones(
@@ -445,6 +455,38 @@ export default function Paseo() {
       pose: preso ? { ...CHICO_PARADO, izq: [150, -40], der: [150, -40] } : { ...CHICO_PARADO, izq: [6, -115], der: [6, -115], cab: sedado ? 16 : 6, inc: sedado ? 4 : 0 },
     });
   } else if (aquiEl) gente.unshift({ id: 'el', nombre: e.nombre, x: xs.el, look: LOOK_EL, g: elCeloso ? gesto('receloso') : gestoEl, corazones: null, esEl: true });
+
+  // Lo que quedó en el cuarto: tirados, atados, bolsas. Son cosas del cuarto, no gente con quien hablar.
+  const lookDe = (id: string) => (id === 'el' ? LOOK_EL : (personas(e.ciclo).find((p) => p.id === id)?.look ?? LOOK_EL));
+  caidosAqui(e).forEach((c, i) => {
+    const enBolsas = c.estado === 'muerto' && c.bolsas >= 2;
+    gente.push({
+      id: `caido:${c.id}`,
+      nombre: (enBolsas ? ETIQUETA.bolsas : ETIQUETA[c.estado]).replaceAll('{p}', c.nombre),
+      x: Math.max(120, Math.min(ancho - 120, xTirado.current[c.id]?.lugar === c.lugar ? xTirado.current[c.id].x : Math.round(ancho * (0.46 + 0.16 * i)))),
+      look: lookDe(c.id),
+      g: c.estado === 'herido' ? gesto('suplica') : OJOS_CERRADOS(),
+      corazones: null,
+      tirado: enBolsas ? 'bolsas' : 'piso',
+      sangre: c.estado !== 'sedado',
+      quieto: c.estado === 'muerto',
+    });
+  });
+  presosAqui(e).forEach((p, i) => {
+    const debil = Math.max(p.hambre, p.sed);
+    gente.push({
+      id: `preso:${p.id}`,
+      nombre: ETIQUETA.atado.replaceAll('{p}', p.nombre),
+      x: Math.round(ancho * (0.36 + 0.1 * i)),
+      look: lookDe(p.id),
+      g: !p.despierto ? OJOS_CERRADOS() : debil >= 60 ? gesto('derrumbado') : gesto(p.cinta ? 'suplica' : 'llanto'),
+      corazones: null,
+      tirado: 'atado',
+      cinta: p.cinta,
+      pose: { ...CHICO_PARADO, cab: !p.despierto || debil >= 60 ? 18 : 4, inc: debil >= 60 ? 4 : 0 },
+    });
+  });
+  bultosAqui(e).forEach((b, i) => gente.push({ id: `bulto:${b.id}`, nombre: ETIQUETA.ropa, x: Math.round(ancho * (0.7 - 0.08 * i)), look: LOOK_EL, g: gesto('neutra'), corazones: null, tirado: 'ropa' }));
 
   // Encerrado, se queja en voz alta: globo encima de él cada vez que suelta una.
   const quejas = e.senal.queja;
@@ -712,6 +754,42 @@ export default function Paseo() {
   /* ---------- botones de abajo ---------- */
 
   const acciones: Accion[] = [];
+  // Cerca de algo del cuarto (alguien tirado, atado, una bolsa): `tipo:id`.
+  const [tipoCerca, idCerca] = cerca && cerca.includes(':') ? (cerca.split(':') as [string, string]) : [null, ''];
+  const accionesDeObjeto = (tipo: string, id: string) => {
+    if (tipo === 'bulto') {
+      acciones.push({ ...txt('sacarBolsa'), hacer: () => hacer(sacarBolsas), bolita: true });
+      return;
+    }
+    if (tipo === 'preso') {
+      const p = e.presos.find((x) => x.id === id);
+      if (!p) return;
+      const n = { nombre: p.nombre };
+      acciones.push({ ...txt('darAgua', n), hacer: () => hacer((s) => darAPreso(s, id, 'agua')), bolita: true });
+      acciones.push({ ...txt('darComida', n), hacer: () => hacer((s) => darAPreso(s, id, 'comida')), bolita: true });
+      if (e.mochila.pastillas > 0) acciones.push({ ...txt('aguaPastillas', n), hacer: () => hacer((s) => darAPreso(s, id, 'pastillas')), bolita: true });
+      if (e.mochila.pastillas > 1) acciones.push({ ...txt('todasPastillas', n), hacer: () => hacer((s) => darAPreso(s, id, 'todas')), bolita: true });
+      acciones.push(p.cinta ? { ...txt('quitarCinta', n), hacer: () => hacer((s) => quitarCinta(s, id)), bolita: true } : { ...txt('taparBoca', n), hacer: () => hacer((s) => taparBoca(s, id)), bolita: true });
+      acciones.push({ ...txt('soltarPreso', n), hacer: () => hacer((s) => pedirSoltar(s, id)), bolita: true });
+      if (puedeDisparar(e)) acciones.push({ ...txt('disparar', n), hacer: () => hacer((s) => disparar(s, id)), bolita: true });
+      return;
+    }
+    const c = e.caidos.find((x) => x.id === id);
+    if (!c) return;
+    const n = { nombre: c.nombre };
+    const enCasaAqui = lugarAct.zona === 'casa';
+    if (c.estado === 'herido') acciones.push({ ...txt('rematar', n), hacer: () => hacer((s) => rematar(s, id)), rosa: true, bolita: true, off: !e.mochila.arma || e.mochila.balas < 1 });
+    if (c.estado === 'sedado') {
+      if (e.lugar === 'casa-sotano') acciones.push({ ...txt('atar', n), hacer: () => hacer((s) => atar(s, id)), rosa: true, bolita: true });
+      else if (enCasaAqui) acciones.push({ ...txt('arrastrar', n), hacer: () => hacer((s) => arrastrar(s, id)), rosa: true, bolita: true });
+      if (puedeDisparar(e)) acciones.push({ ...txt('disparar', n), hacer: () => hacer((s) => disparar(s, id)), bolita: true });
+    }
+    if (c.estado === 'muerto') {
+      if (c.bolsas < 2) acciones.push({ ...txt('embolsar', n), hacer: () => hacer((s) => embolsar(s, id)), rosa: true, bolita: true, off: e.mochila.bolsas < 1 });
+      if (enCasaAqui && e.lugar !== 'casa-sotano') acciones.push({ ...txt('bajarCuerpo', n), hacer: () => hacer((s) => arrastrar(s, id)), bolita: true });
+      if (c.bolsas >= 2) acciones.push({ ...txt('sacarCuerpo', n), hacer: () => hacer((s) => sacarCuerpo(s, id)), rosa: true, bolita: true });
+    }
+  };
   if (puedeCerrarAhora && sigue) {
     acciones.push({ ...txt('cerrar', { nombre: sigue.nombre }), hacer: cerrarPuerta, rosa: true, tour: 'cerrar' });
   }
@@ -723,6 +801,11 @@ export default function Paseo() {
     if (sigue) acciones.push({ ...txt('ocupada', { nombre: sigue.nombre }), hacer: () => undefined, off: true, bolita: true });
     else acciones.push({ ...txt('invitar', { nombre: p.nombre }), hacer: () => invitarA(p), rosa: true, bolita: true });
     acciones.push({ ...txt('bajarle', { nombre: p.nombre }), hacer: () => hacerloAqui(p), rosa: true, bolita: true });
+    if (puedeSedar(e) && !aquiEl) acciones.push({ ...txt('pastillas', { nombre: p.nombre }), hacer: () => (caeAqui(p.id), hacer((s) => sedar(s, p.id))), bolita: true });
+    if (puedeDisparar(e)) acciones.push({ ...txt('disparar', { nombre: p.nombre }), hacer: () => (caeAqui(p.id), hacer((s) => disparar(s, p.id))), bolita: true });
+  } else if (tipoCerca) {
+    // Algo del cuarto: alguien tirado, atado o una bolsa. Solo lo que se le puede hacer a eso.
+    accionesDeObjeto(tipoCerca, idCerca);
   } else if (juntoAEl && encerradoAqui) {
     // Encerrado no hay ternura ni nada más: solo la visita.
     acciones.push({ ...txt('visitarlo', { nombre: e.nombre }), hacer: () => hacer(abrirVisita), rosa: true, bolita: true });
@@ -730,6 +813,7 @@ export default function Paseo() {
     acciones.push({ ...txt('tierna'), hacer: serTierna, bolita: true });
     acciones.push({ ...txt('fria'), hacer: serFria, bolita: true });
     if (lugarAct.privado && !sigue && !e.final) acciones.push({ ...txt('conEl', { nombre: e.nombre }), hacer: conEl, rosa: true, bolita: true });
+    if (puedeDisparar(e)) acciones.push({ ...txt('disparar', { nombre: e.nombre }), hacer: () => (caeAqui('el'), hacer((s) => disparar(s, 'el'))), bolita: true });
   } else {
     const r = e.rastros;
     if (lugarAct.id === 'casa-habitacion' && r.sabanas) acciones.push({ ...txt('sabanas'), hacer: () => limpiarYa('sabanas') });
@@ -754,6 +838,17 @@ export default function Paseo() {
   if (seguroAqui && !e.puerta.tocando) acciones.push({ ...txt('quitarSeguro'), hacer: () => hacer(quitarSeguro) });
   else if (!seguroAqui && puedeSeguro(e) && !personaCerca && !juntoAEl) acciones.push({ ...txt('seguro'), hacer: () => hacer(echarSeguro) });
   if (sigue && !personaCerca) acciones.push({ ...txt('soltar', { nombre: sigue.nombre }), hacer: despedir });
+  // Al que te sigue: el vaso con pastillas en tu casa, o un tiro donde se puede.
+  if (sigue && !personaCerca && !tipoCerca) {
+    const id = sigue.id;
+    if (puedeSedar(e) && !aquiEl) acciones.push({ ...txt('pastillasSigue', { nombre: sigue.nombre }), hacer: () => (caeAqui(id), hacer((s) => sedar(s, id))) });
+    if (puedeDisparar(e)) acciones.push({ ...txt('dispararSigue', { nombre: sigue.nombre }), hacer: () => (caeAqui(id), hacer((s) => disparar(s, id))) });
+  }
+  if (!personaCerca && !juntoAEl) {
+    if (sangreAqui(e)) acciones.push({ ...txt('limpiarSangre'), hacer: () => hacer(limpiarSangre) });
+    if (casquilloAqui(e)) acciones.push({ ...txt('recogerCasquillo'), hacer: () => hacer(recogerCasquillo) });
+    acciones.push({ ...txt('mochila'), hacer: () => hacer(abrirMochila) });
+  }
   if (!personaCerca && !juntoAEl) {
     acciones.push({ ...txt('mapa'), hacer: () => setMapa(true) });
     acciones.push({ ...txt('esperar'), hacer: () => hacer((s) => avanzar(s, AJUSTES.acciones.esperar?.minutos ?? 15)) });
@@ -764,7 +859,7 @@ export default function Paseo() {
   const enBolita = visibles.filter((a) => a.bolita);
   const enDock = visibles.filter((a) => !a.bolita);
   // Durante el acto siguen las mismas opciones (menos irte a otro lado), arriba del panel del momento.
-  const dockVisible = enCurso ? enDock.filter((a) => a.id !== 'mapa' && a.id !== 'soltar' && a.id !== 'cerrar' && a.id !== 'conEl') : enDock;
+  const dockVisible = enCurso ? enDock.filter((a) => !['mapa', 'soltar', 'cerrar', 'conEl', 'mochila', 'dispararSigue', 'pastillasSigue'].includes(a.id)) : enDock;
   const botonesDock = dockVisible.map((a) => (
     <button
       key={a.id}
@@ -783,7 +878,7 @@ export default function Paseo() {
   ));
   const bolita: BolitaDatos | null =
     enBolita.length > 0 && cerca
-      ? { id: cerca, ico: juntoAEl ? '🤍' : '💗', titulo: juntoAEl ? e.nombre : (personaCerca?.p.nombre ?? ''), acciones: enBolita }
+      ? { id: cerca, ico: juntoAEl ? '🤍' : tipoCerca ? '⚠️' : '💗', titulo: juntoAEl ? e.nombre : tipoCerca ? (gente.find((g) => g.id === cerca)?.nombre ?? '') : (personaCerca?.p.nombre ?? ''), acciones: enBolita }
       : null;
 
   // La primera vez que sale una bolita, se explica cómo usarla.
@@ -855,6 +950,9 @@ export default function Paseo() {
   if (e.rastros.despeinada) rastros.push('Traes el pelo revuelto: si pasas junto a alguien lo va a notar. Arréglatelo en un lugar privado o báñate.');
   if (e.rastros.olor > 5) rastros.push(`Hueles a otro perfume (${Math.round(e.rastros.olor)}%): báñate.`);
   if (e.rastros.escondido) rastros.push('Hay una caja escondida en el sótano. Si él baja, puede encontrarla.');
+  rastros.push(...rastrosArma(e));
+  const enMochila = resumenMochila(e);
+  if (enMochila && (e.mochila.arma || e.mochila.pastillas)) rastros.push(`🎒 ${enMochila}`);
 
   return (
     <div className={styles.root}>

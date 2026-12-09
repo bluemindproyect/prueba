@@ -183,6 +183,8 @@ export function tramoEl(e: Estado): { lugar: string; hace: string } {
 
 export function dondeEsta(p: Persona, e: Estado): { lugar: string; hace: string } | null {
   if (e.muertos.includes(p.id)) return null;
+  // tirado, dormido o atado: no anda por ahí (se dibuja aparte, como algo del cuarto)
+  if (e.caidos.some((c) => c.id === p.id) || e.presos.some((c) => c.id === p.id)) return null;
   const abs = e.dia * 1440 + e.reloj;
   // Un plan o un escondite lo ponen donde no diría su rutina.
   const inst = e.instanciadas.find((i) => i.persona === p.id && abs < i.hasta);

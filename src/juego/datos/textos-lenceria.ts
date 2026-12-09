@@ -35,8 +35,9 @@ export const SITIOS_PRENDA: Record<SitioLibre, { texto: string; detalle: string 
 };
 
 /** El sitio en una frase corta. */
-export const NOMBRE_SITIO: Record<SitioLibre | 'puesta' | 'guardadaPorEl', string> = {
+export const NOMBRE_SITIO: Record<SitioLibre | 'puesta' | 'guardadaPorEl' | 'bolsa', string> = {
   puesta: 'puesta',
+  bolsa: 'una bolsa negra',
   armario: 'el cajón',
   piso: 'el piso',
   cama: 'la cama',

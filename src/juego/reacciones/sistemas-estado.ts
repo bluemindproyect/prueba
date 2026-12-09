@@ -340,7 +340,13 @@ export type TipoSituacion =
   | 'acusacion'
   | 'aviso'
   | 'prenda'
-  | 'vestir';
+  | 'vestir'
+  | 'mochila'
+  | 'bolsa'
+  | 'preso'
+  | 'soltar'
+  | 'explicar'
+  | 'cateo';
 export interface Situacion {
   id: string;
   tipo: TipoSituacion;
@@ -510,7 +516,7 @@ export interface Luto {
 }
 
 /** Dónde está una prenda de lencería. */
-export type SitioPrenda = 'armario' | 'puesta' | 'piso' | 'cama' | 'buro' | 'bano' | 'guardadaPorEl';
+export type SitioPrenda = 'armario' | 'puesta' | 'piso' | 'cama' | 'buro' | 'bano' | 'guardadaPorEl' | 'bolsa';
 export interface Prenda {
   id: string;
   /** id del conjunto (`CONJUNTOS`) */
@@ -528,6 +534,58 @@ export interface Prenda {
   dejadaEn: number;
   /** ya atravesó a la ropa de encima */
   atraveso: boolean;
+}
+
+/** Lo que traes en la mochila. */
+export interface Mochila {
+  arma: boolean;
+  balas: number;
+  bolsas: number;
+  pastillas: number;
+}
+
+/** Alguien tirado en un cuarto: herido (hay que rematarlo), dormido con pastillas o muerto. */
+export interface Caido {
+  /** id de la persona, o 'el' */
+  id: string;
+  nombre: string;
+  estado: 'herido' | 'sedado' | 'muerto';
+  lugar: string;
+  desde: number;
+  /** herido: cuándo se escapa; dormido: cuándo despierta */
+  hasta: number;
+  /** cuántas bolsas lleva encima (con dos ya no se ve qué es) */
+  bolsas: number;
+  /** él ya preguntó por estas bolsas */
+  preguntado: boolean;
+}
+
+/** Alguien atado a la tubería del sótano. Ya no es testigo: es algo de la casa. */
+export interface Preso {
+  id: string;
+  nombre: string;
+  desde: number;
+  /** hasta cuándo le dura la pastilla */
+  duerme: number;
+  despierto: boolean;
+  cinta: boolean;
+  /** hasta qué minuto forcejea (hace ruido) */
+  forcejea: number;
+  /** 0 a 100: a los 100 se muere */
+  hambre: number;
+  sed: number;
+  /** el último aviso de hambre o sed que viste (60, 85) */
+  aviso: number;
+  /** el último día en que él preguntó por él */
+  pregunto: number;
+  reporte: boolean;
+}
+
+/** Una bolsa de ropa manchada que dejaste en un cuarto. */
+export interface Bulto {
+  id: string;
+  lugar: string;
+  preguntado: boolean;
 }
 
 export interface Sistemas {
@@ -644,6 +702,24 @@ export interface Sistemas {
   carinoMadre: number;
   /** el último color de su burbuja (para sacudirla y acortar su aura cuando se pone celoso) */
   animoPrevio: Animo;
+  /** el arma, las bolsas y las pastillas */
+  mochila: Mochila;
+  /** los que quedaron tirados: heridos, dormidos, muertos */
+  caidos: Caido[];
+  /** los que están atados en el sótano */
+  presos: Preso[];
+  /** bolsas de ropa que dejaste por ahí */
+  bultos: Bulto[];
+  /** los cuartos con un casquillo en el piso */
+  casquillos: string[];
+  /** los cuartos con sangre (y si él ya la vio) */
+  sangre: { lugar: string; vista: boolean }[];
+  /** lo que sospecha el barrio (0 a 100): a los 100 viene la policía */
+  barrio: number;
+  /** hasta qué minuto anda una patrulla cerca */
+  patrulla: number;
+  /** el último aviso del barrio (60 o 100) */
+  barrioAviso: number;
 }
 
 export const PRIORIDAD: Record<TipoEvento, number> = {
@@ -748,6 +824,15 @@ export function sistemasFrescos(): Sistemas {
     calmaHasta: 0,
     carinoMadre: 60,
     animoPrevio: 'azul',
+    mochila: { arma: false, balas: 0, bolsas: 3, pastillas: 0 },
+    caidos: [],
+    presos: [],
+    bultos: [],
+    casquillos: [],
+    sangre: [],
+    barrio: 0,
+    patrulla: 0,
+    barrioAviso: 0,
   };
 }
 

@@ -19,6 +19,7 @@ import { dejarPrenda, pasoLenceria, ponerLenceria, reponerLenceria } from './len
 import { pasoHueco } from './distracciones';
 import { elegirVisita, pasoEncierro, situacionVisita } from './encierro';
 import { pasoFinales } from './finales';
+import { elegirArma, pasoArma, recibir } from './arma-y-sotano';
 import { escribirDe } from './chats';
 import { acumular, ahora, ajustar, anotar, aplicarAcumulados, cerrarSituacion, ponerSituacion } from './sistemas-estado';
 import type { Evento, Fuente, Rng } from './sistemas-estado';
@@ -146,6 +147,7 @@ export function minutoDeSistemas(antes: Estado, despues: Estado, rng: Rng = Math
     s = pasoHueco(s);
     s = pasoEncierro(s, rng);
     s = pasoFinales(s, rng);
+    s = pasoArma(s, rng);
     s = llegasteA(s);
     s = resolverCola(s, ahora(s), (x, ev) => resolverEvento(x, ev, rng));
     s = pasoTablero(s, rng);
@@ -171,6 +173,7 @@ function trasPagar(s: Estado, tras: string, fuente: Fuente, monto: number): Esta
   const [que, id] = tras.split(':');
   if (que === 'lenceria' && id) return reponerLenceria(s, id);
   if (que === 'sicario' && id) return contratar(s, id, fuente, monto);
+  if (que === 'mochila' && id) return recibir(s, id);
   return s;
 }
 
@@ -228,6 +231,13 @@ export function elegirOpcion(e: Estado, opcion: string, rng: Rng = Math.random):
       return elegirVisita(s, opcion, rng);
     case 'aviso':
       return s;
+    case 'mochila':
+    case 'bolsa':
+    case 'preso':
+    case 'soltar':
+    case 'explicar':
+    case 'cateo':
+      return elegirArma(s, sit, opcion, rng);
     default:
       return acumular(s, {});
   }

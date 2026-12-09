@@ -21,6 +21,7 @@ const COLORES: Record<Escena, { pared: string; piso: string }> = {
   psiquiatrico: { pared: '#d9dccf', piso: '#a8ab9c' },
   hospital: { pared: '#cfe0e3', piso: '#9fb3b6' },
   velorio: { pared: '#2a2226', piso: '#1a1417' },
+  callejon: { pared: '#3a2420', piso: '#1b1716' },
 };
 
 const MADERA = '#5e4233';
@@ -483,8 +484,52 @@ function Muebles({ escena, ancho, luz }: { escena: Escena; ancho: number; luz: 0
         ))}
       </>
     ),
+    callejon: <Callejon ancho={ancho} luz={luz} />,
   };
   return <g>{piezas[escena]}</g>;
+}
+
+/** El callejón: ladrillo, un farol, el contenedor, un charco y la escalera de emergencia. */
+function Callejon({ ancho, luz }: { ancho: number; luz: 0 | 1 | 2 }) {
+  const w = (k: number) => Math.round(ancho * k);
+  const filas = Math.floor((PISO - 20) / 22);
+  return (
+    <>
+      {/* el ladrillo */}
+      {Array.from({ length: filas }, (_, i) => (
+        <g key={i} opacity="0.28">
+          <rect x="0" y={20 + i * 22} width={ancho} height="1.5" fill="#000" />
+          {Array.from({ length: Math.ceil(ancho / 56) + 1 }, (_, j) => (
+            <rect key={j} x={j * 56 + (i % 2 ? 28 : 0)} y={20 + i * 22} width="1.5" height="22" fill="#000" />
+          ))}
+        </g>
+      ))}
+      {/* la escalera de emergencia */}
+      <g stroke="#1a1414" strokeWidth="4" fill="none">
+        <path d={`M${w(0.18)} 60 H${w(0.42)} M${w(0.18)} 150 H${w(0.42)}`} />
+        <path d={`M${w(0.22)} 60 L${w(0.38)} 150`} />
+        {[0, 1, 2, 3, 4, 5].map((k) => (
+          <path key={k} d={`M${w(0.22) + k * 13} ${60 + k * 15} h14`} strokeWidth="3" />
+        ))}
+      </g>
+      {/* el farol */}
+      <rect x={w(0.62) - 3} y={PISO - 250} width="6" height="250" fill="#141414" />
+      <path d={`M${w(0.62)} ${PISO - 250} q30 -10 40 6`} stroke="#141414" strokeWidth="6" fill="none" />
+      <rect x={w(0.62) + 30} y={PISO - 248} width="22" height="12" rx="3" fill={luz === 0 ? '#5a5444' : '#ffd98a'} />
+      {luz > 0 && <path d={`M${w(0.62) + 30} ${PISO - 236} L${w(0.62) - 40} ${PISO} H${w(0.62) + 120} L${w(0.62) + 52} ${PISO - 236}Z`} fill="#ffd98a" opacity="0.08" />}
+      {/* el contenedor */}
+      <rect x={w(0.8) - 70} y={PISO - 92} width="140" height="92" rx="4" fill="#2f5a3a" />
+      <rect x={w(0.8) - 76} y={PISO - 100} width="152" height="12" rx="3" fill="#24462d" />
+      <rect x={w(0.8) - 54} y={PISO - 70} width="108" height="4" fill="#24462d" />
+      <circle cx={w(0.8) - 54} cy={PISO + 2} r="6" fill="#111" />
+      <circle cx={w(0.8) + 54} cy={PISO + 2} r="6" fill="#111" />
+      {/* el charco */}
+      <ellipse cx={w(0.45)} cy={PISO + 18} rx="70" ry="7" fill="#7f8fa6" opacity="0.18" />
+      {/* cajas mojadas */}
+      <rect x={w(0.1)} y={PISO - 40} width="52" height="40" fill="#6a5238" />
+      <rect x={w(0.1) + 30} y={PISO - 66} width="40" height="28" fill="#7a5f42" />
+    </>
+  );
 }
 
 function Puerta({ x, destino, lado }: { x: number; destino: Destino; lado: 'izq' | 'der' }) {

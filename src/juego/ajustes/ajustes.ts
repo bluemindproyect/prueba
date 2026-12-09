@@ -100,6 +100,16 @@ export interface Economia {
   cineEntrada: number;
   outfit: number;
   sicario: number;
+  /** la pistola de R., con seis balas */
+  arma: number;
+  /** otra caja de seis balas */
+  balas: number;
+  /** diez bolsas negras */
+  bolsas: number;
+  /** cuatro pastillas para dormir */
+  pastillas: number;
+  /** lo que piden los policías por no ver nada */
+  mordida: number;
   /** cuánto de deuda salda un favor */
   favorVale: number;
   /** lo más que presta un contacto: lealtad × esto */
@@ -158,6 +168,11 @@ const ECONOMIA_BASE: Economia = {
   cineEntrada: 100,
   outfit: 700,
   sicario: 20000,
+  arma: 15000,
+  balas: 1500,
+  bolsas: 60,
+  pastillas: 380,
+  mordida: 25000,
   favorVale: 10000,
   prestamoMaxPorLealtad: 200,
   graciaDias: 7,

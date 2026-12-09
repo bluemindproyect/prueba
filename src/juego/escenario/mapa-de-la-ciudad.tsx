@@ -53,6 +53,7 @@ const ICONO_CUARTO: Record<Escena, string> = {
   psiquiatrico: '✚',
   hospital: '🏥',
   velorio: '🕯️',
+  callejon: '🗑️',
 };
 
 /** Edificio y color de cada zona. Las casas de los demás usan `casa-otro`. */
@@ -67,6 +68,7 @@ const ESTILO_ZONA: Record<string, { ico: string; color: string }> = {
   psiquiatrico: { ico: '✚', color: '#7fd1c4' },
   hospital: { ico: '🏥', color: '#a8d8f0' },
   velorio: { ico: '🕯️', color: '#b9a3c9' },
+  callejon: { ico: '🧱', color: '#b07a5a' },
 };
 
 const estiloDe = (zona: string) => ESTILO_ZONA[zona] ?? ESTILO_ZONA['casa-otro'];

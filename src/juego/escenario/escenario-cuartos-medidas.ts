@@ -29,6 +29,7 @@ const ANCHO: Record<Escena, number> = {
   psiquiatrico: 980,
   hospital: 820,
   velorio: 1000,
+  callejon: 880,
 };
 
 /** Dónde se esconde el otro si él entra, como fracción del ancho, y cómo se llama. */
@@ -47,6 +48,7 @@ const ESCONDITE: Record<Escena, { x: number; nombre: string }> = {
   psiquiatrico: { x: 0.88, nombre: 'la puerta del pasillo' },
   hospital: { x: 0.86, nombre: 'la cortina' },
   velorio: { x: 0.9, nombre: 'las coronas' },
+  callejon: { x: 0.8, nombre: 'el contenedor' },
 };
 
 export const anchoDe = (escena: Escena): number => ANCHO[escena];

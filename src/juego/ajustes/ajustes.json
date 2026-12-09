@@ -1901,6 +1901,132 @@
       "texto": "Llevarte a {nombre} a la cama",
       "corto": "A la cama",
       "activa": true
+    },
+    "disparar": {
+      "ico": "🔫",
+      "texto": "Dispararle a {nombre}",
+      "corto": "Disparar",
+      "activa": true
+    },
+    "dispararSigue": {
+      "ico": "🔫",
+      "texto": "Dispararle a {nombre}",
+      "corto": "Disparar",
+      "activa": true
+    },
+    "pastillas": {
+      "ico": "💊",
+      "texto": "Darle a {nombre} un vaso con pastillas",
+      "corto": "Pastillas",
+      "activa": true
+    },
+    "pastillasSigue": {
+      "ico": "💊",
+      "texto": "Darle a {nombre} un vaso con pastillas",
+      "corto": "Pastillas",
+      "activa": true
+    },
+    "rematar": {
+      "ico": "🔫",
+      "texto": "Rematar a {nombre}",
+      "corto": "Rematar",
+      "activa": true
+    },
+    "arrastrar": {
+      "ico": "🦶",
+      "texto": "Arrastrar a {nombre} al sótano por los tobillos",
+      "corto": "Al sótano",
+      "activa": true
+    },
+    "atar": {
+      "ico": "🪢",
+      "texto": "Atar a {nombre} a la tubería y taparle la boca",
+      "corto": "Atarlo",
+      "activa": true
+    },
+    "embolsar": {
+      "ico": "🗑️",
+      "texto": "Meter a {nombre} en una bolsa",
+      "corto": "Bolsa",
+      "activa": true
+    },
+    "bajarCuerpo": {
+      "ico": "⬇️",
+      "texto": "Bajar el cuerpo al sótano",
+      "corto": "Al sótano",
+      "activa": true
+    },
+    "sacarCuerpo": {
+      "ico": "🚮",
+      "texto": "Sacar las bolsas a la calle",
+      "corto": "Sacarlas",
+      "activa": true
+    },
+    "darAgua": {
+      "ico": "💧",
+      "texto": "Darle agua a {nombre}",
+      "corto": "Agua",
+      "activa": true
+    },
+    "darComida": {
+      "ico": "🍞",
+      "texto": "Darle de comer a {nombre}",
+      "corto": "Comida",
+      "activa": true
+    },
+    "aguaPastillas": {
+      "ico": "💊",
+      "texto": "Agua con pastillas: que se duerma",
+      "corto": "Dormirlo",
+      "activa": true
+    },
+    "todasPastillas": {
+      "ico": "☠️",
+      "texto": "Todo el frasco en el agua",
+      "corto": "Todo el frasco",
+      "activa": true
+    },
+    "quitarCinta": {
+      "ico": "🩹",
+      "texto": "Quitarle la cinta de la boca",
+      "corto": "Quitar cinta",
+      "activa": true
+    },
+    "taparBoca": {
+      "ico": "🩹",
+      "texto": "Taparle la boca",
+      "corto": "Cinta",
+      "activa": true
+    },
+    "soltarPreso": {
+      "ico": "🔓",
+      "texto": "Soltar a {nombre}",
+      "corto": "Soltarlo",
+      "activa": true
+    },
+    "sacarBolsa": {
+      "ico": "🚮",
+      "texto": "Sacar la bolsa a la calle",
+      "corto": "Sacarla",
+      "activa": true
+    },
+    "mochila": {
+      "ico": "🎒",
+      "texto": "Abrir tu mochila",
+      "corto": "Mochila",
+      "activa": true
+    },
+    "limpiarSangre": {
+      "ico": "🧽",
+      "texto": "Limpiar la sangre con cloro",
+      "corto": "Limpiar sangre",
+      "activa": true
+    },
+    "recogerCasquillo": {
+      "ico": "🔩",
+      "texto": "Recoger el casquillo",
+      "corto": "Casquillo",
+      "activa": true
     }
   },
   "probador": [
@@ -2124,6 +2250,11 @@
     "cineEntrada": 100,
     "outfit": 700,
     "sicario": 20000,
+    "arma": 15000,
+    "balas": 1500,
+    "bolsas": 60,
+    "pastillas": 380,
+    "mordida": 25000,
     "favorVale": 10000,
     "prestamoMaxPorLealtad": 200,
     "graciaDias": 7,

@@ -3,7 +3,7 @@
  * Todos los personajes son adultos e inventados.
  */
 
-export type Escena = 'cama' | 'bano' | 'sotano' | 'oficina' | 'archivo' | 'gym' | 'vestidor' | 'hotel' | 'bar' | 'coche' | 'carcel' | 'psiquiatrico' | 'hospital' | 'velorio';
+export type Escena = 'cama' | 'bano' | 'sotano' | 'oficina' | 'archivo' | 'gym' | 'vestidor' | 'hotel' | 'bar' | 'coche' | 'carcel' | 'psiquiatrico' | 'hospital' | 'velorio' | 'callejon';
 
 export interface Lugar {
   id: string;
@@ -88,6 +88,7 @@ export const ZONAS: Record<string, string> = {
   psiquiatrico: 'El psiquiátrico',
   hospital: 'El hospital',
   velorio: 'El velorio',
+  callejon: 'El callejón',
 };
 
 export const LUGARES_BASE: readonly Lugar[] = [
@@ -101,6 +102,7 @@ export const LUGARES_BASE: readonly Lugar[] = [
   { id: 'hotel-bar', zona: 'hotel', nombre: 'El bar del hotel', privado: false, escena: 'bar' },
   { id: 'hotel-cuarto', zona: 'hotel', nombre: 'Un cuarto de hotel', privado: true, escena: 'hotel' },
   { id: 'coche', zona: 'coche', nombre: 'Tu coche', privado: true, escena: 'coche' },
+  { id: 'callejon', zona: 'callejon', nombre: 'El callejón', privado: false, escena: 'callejon' },
 ];
 
 /**
