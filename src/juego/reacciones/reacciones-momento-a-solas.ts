@@ -253,16 +253,20 @@ export interface ResiduoConEl {
   visto: boolean;
   respuestas: readonly ('mentir' | 'detener' | 'gaslight' | 'confundir' | 'ignorar')[];
   mentiraOk: boolean | null;
+  /** qué tan blanca le quedó la verga con lo del otro (0 a 1) */
+  mancha?: number;
 }
 
 /**
  * Termina el acto con él. Le sube la ternura y le baja la sospecha… salvo que traigas el rastro
  * del otro y lo haya visto: entonces depende de lo que le respondiste.
- * - mentir: si te tocó, se cae (+15 y ficha); si no, se lo cree.
+ * - mentir: según la excusa y lo blanca que la trae; si no te cree, +15 y ficha; si te cree, se calma (−8).
  * - detener: lo dejas sin venirse (quiebre +10) y se queda con la duda.
  * - gaslight: se lo cree (sospecha −20, quiebre −5).
  * - confundir: −5; la mancha sigue.
  * - ignorar (o no responder): +15 y te pregunta al final.
+ * Entre más blanca le quedó la verga (`mancha`), más le pega: sube la sospecha y, si no se cerró,
+ * el quiebre; aunque te crea, si la trae muy blanca se queda pensando.
  */
 export function terminarConEl(e: Estado, final: Final, alcanzado: number, segundos: number, residuo: ResiduoConEl | undefined, nombreOtro: string, rng: Rng = Math.random): Resultado {
   const n = e.nombre;
@@ -282,7 +286,12 @@ export function terminarConEl(e: Estado, final: Final, alcanzado: number, segund
       s = { ...s, sabe: [...s.sabe, sabe].slice(-12) };
     }
     if (r.includes('mentir')) {
-      if (residuo.mentiraOk) motivos.push({ icono: '🤥', texto: 'Se creyó tu mentira' });
+      if (residuo.mentiraOk) {
+        // te creyó: se calmó y siguió; le baja la sospecha
+        sospecha -= 8;
+        quiebre -= 2;
+        motivos.push({ icono: '🤥', texto: 'Se creyó tu mentira' });
+      }
       else {
         sospecha += 15;
         s = { ...s, sabe: [...s.sabe, sabe].slice(-12) };
@@ -295,12 +304,17 @@ export function terminarConEl(e: Estado, final: Final, alcanzado: number, segund
       motivos.push({ icono: '🌀', texto: 'Le hiciste creer que lo imaginó' });
     }
     if (r.includes('confundir')) sospecha -= 5;
+    const mancha = Math.max(0, Math.min(1, residuo.mancha ?? 0));
     const cerro = r.includes('gaslight') || r.includes('detener') || (r.includes('mentir') && residuo.mentiraOk);
+    // lo blanca que la trae: aunque se cierre, le queda la imagen
+    sospecha += Math.round(mancha * (cerro ? 6 : 14));
+    if (!cerro) quiebre += Math.round(mancha * 8);
+    if (mancha >= 0.5) motivos.push({ icono: '🤍', texto: 'Se le quedó blanca la verga' });
     if (!cerro) {
       sospecha += 15;
       frase = LINEAS_RESIDUO.pregunta;
       s = { ...s, chat: [...s.chat, { id: `m${s.n + 1}`, de: 'el', texto: LINEAS_RESIDUO.pregunta.replaceAll('{n}', n).replace(/^«([^»]+)».*$/, '$1'), en: s.dia * 1440 + s.reloj, leido: false }], n: s.n + 1 };
-    } else if (final !== 'parado' && !r.includes('gaslight')) frase = FIN_CON_EL.conRastro;
+    } else if (final !== 'parado' && !r.includes('gaslight')) frase = mancha >= 0.6 ? FIN_CON_EL.embarrado : FIN_CON_EL.conRastro;
     tierno = Math.min(tierno, 6);
     s = { ...s, cuenta: { ...s.cuenta, vistos: s.cuenta.vistos + 1 } };
   }

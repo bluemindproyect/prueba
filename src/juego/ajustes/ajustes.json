@@ -1019,6 +1019,527 @@
           "sep": 0,
           "baja": 0
         }
+      },
+      "posturas": {
+        "perrito": {
+          "ella": {
+            "id": "perro",
+            "nombre": "En cuatro, arqueada",
+            "cara": "ojoscerrados",
+            "di": 8,
+            "fi": 8,
+            "dd": 8,
+            "fd": 8,
+            "pi": 88,
+            "pfi": 88,
+            "pd": 88,
+            "pfd": 88,
+            "cadera": 90,
+            "rodilla": 92,
+            "pie": 90,
+            "dobla": -16,
+            "cabF": -30,
+            "inc": 0,
+            "cab": 0,
+            "sep": 14,
+            "rod": 0,
+            "baja": 0,
+            "flex": 0,
+            "inclinar": 86,
+            "ladear": 0
+          },
+          "el": {
+            "nombre": "Arrodillado detrás",
+            "izq": [
+              10,
+              10
+            ],
+            "der": [
+              10,
+              10
+            ],
+            "pi": 55,
+            "pfi": 35,
+            "pd": 55,
+            "pfd": 35,
+            "cab": 0,
+            "cabF": 12,
+            "inc": 0,
+            "dobla": 8,
+            "flex": 0,
+            "cadera": 8,
+            "rodilla": 92,
+            "pie": 90,
+            "sep": 16,
+            "baja": 0,
+            "pene": 92
+          },
+          "deEspaldas": true,
+          "apoyo": 1,
+          "mueve": "el",
+          "reparto": 0.3,
+          "hondo": [
+            0.25,
+            0.9
+          ],
+          "xElla": -11,
+          "xEl": 11,
+          "brazosEncima": true,
+          "donde": "espalda",
+          "vista": {
+            "giro": 172,
+            "inclinar": 45
+          }
+        },
+        "misionero": {
+          "ella": {
+            "id": "misionero",
+            "nombre": "Boca arriba, abierta",
+            "cara": "gemido",
+            "di": 40,
+            "fi": 30,
+            "dd": 40,
+            "fd": 30,
+            "inc": 0,
+            "cab": 0,
+            "sep": 50,
+            "rod": 0,
+            "baja": 0,
+            "flex": 0,
+            "inclinar": -90,
+            "cadera": 80,
+            "rodilla": 80,
+            "pie": 10,
+            "cabF": 15
+          },
+          "el": {
+            "nombre": "Arrodillado entre sus piernas",
+            "izq": [
+              10,
+              10
+            ],
+            "der": [
+              10,
+              10
+            ],
+            "cab": 0,
+            "inc": 0,
+            "flex": 0,
+            "sep": 16,
+            "baja": 0,
+            "pi": 55,
+            "pfi": 35,
+            "pd": 55,
+            "pfd": 35,
+            "cabF": 22,
+            "dobla": 40,
+            "cadera": 74,
+            "rodilla": 164,
+            "pie": 90,
+            "pene": 80
+          },
+          "deEspaldas": false,
+          "apoyo": 0,
+          "mueve": "el",
+          "reparto": 0.0,
+          "hondo": [
+            0.3,
+            0.95
+          ],
+          "xElla": -8,
+          "xEl": 14,
+          "brazosEncima": true,
+          "donde": "pecho",
+          "vista": {
+            "giro": 8,
+            "inclinar": -25
+          }
+        },
+        "piernas": {
+          "ella": {
+            "id": "piernas",
+            "nombre": "Piernas arriba",
+            "cara": "jadeo",
+            "di": 40,
+            "fi": 30,
+            "dd": 40,
+            "fd": 30,
+            "inc": 0,
+            "cab": 0,
+            "sep": 10,
+            "rod": 0,
+            "baja": 0,
+            "flex": 0,
+            "inclinar": -90,
+            "cadera": 105,
+            "rodilla": 0,
+            "pie": 20,
+            "cabF": 15
+          },
+          "el": {
+            "nombre": "De rodillas, le agarra los tobillos",
+            "izq": [
+              10,
+              10
+            ],
+            "der": [
+              10,
+              10
+            ],
+            "cab": 0,
+            "inc": 0,
+            "flex": 0,
+            "sep": 16,
+            "baja": 0,
+            "pi": 70,
+            "pfi": 110,
+            "pd": 70,
+            "pfd": 110,
+            "cabF": 10,
+            "cadera": 74,
+            "rodilla": 164,
+            "pie": 90,
+            "pene": 80,
+            "dobla": 0
+          },
+          "deEspaldas": false,
+          "apoyo": 0,
+          "mueve": "el",
+          "reparto": 0.0,
+          "hondo": [
+            0.35,
+            1.0
+          ],
+          "xElla": -10,
+          "xEl": 12,
+          "brazosEncima": true,
+          "donde": "pecho",
+          "vista": {
+            "giro": 6,
+            "inclinar": -35
+          }
+        },
+        "encima": {
+          "ella": {
+            "id": "encima",
+            "nombre": "Encima de él",
+            "cara": "gemido",
+            "di": 8,
+            "fi": 4,
+            "dd": 8,
+            "fd": 4,
+            "inc": 0,
+            "cab": 0,
+            "sep": 48,
+            "rod": 0,
+            "baja": 0,
+            "flex": 100,
+            "dobla": 20,
+            "pi": 55,
+            "pfi": 55,
+            "pd": 55,
+            "pfd": 55,
+            "cabF": 15
+          },
+          "el": {
+            "nombre": "Acostado boca arriba",
+            "izq": [
+              40,
+              90
+            ],
+            "der": [
+              40,
+              90
+            ],
+            "cab": 0,
+            "inc": 0,
+            "flex": 0,
+            "sep": 0,
+            "baja": 0,
+            "inclinar": -90,
+            "cadera": 0,
+            "rodilla": 0,
+            "pie": 0,
+            "cabF": 15,
+            "pene": 90
+          },
+          "deEspaldas": false,
+          "apoyo": 0,
+          "mueve": "ella",
+          "reparto": 0,
+          "hondo": [
+            0.3,
+            1.0
+          ],
+          "xElla": -4,
+          "xEl": -14,
+          "brazosEncima": false,
+          "donde": "pecho",
+          "vista": {
+            "giro": 4,
+            "inclinar": -20
+          }
+        },
+        "reves": {
+          "ella": {
+            "id": "reves",
+            "nombre": "Encima, de espaldas",
+            "cara": "ojoscerrados",
+            "di": 20,
+            "fi": 20,
+            "dd": 20,
+            "fd": 20,
+            "inc": 0,
+            "cab": 0,
+            "sep": 48,
+            "rod": 0,
+            "baja": 0,
+            "flex": 100,
+            "dobla": -12,
+            "pi": -30,
+            "pfi": -20,
+            "pd": -30,
+            "pfd": -20,
+            "cabF": -15
+          },
+          "el": {
+            "nombre": "Acostado, la agarra de la cadera",
+            "izq": [
+              12,
+              12
+            ],
+            "der": [
+              12,
+              12
+            ],
+            "cab": 0,
+            "inc": 0,
+            "flex": 0,
+            "sep": 0,
+            "baja": 0,
+            "pi": 40,
+            "pfi": 40,
+            "pd": 40,
+            "pfd": 40,
+            "inclinar": -90,
+            "cadera": 0,
+            "rodilla": 0,
+            "pie": 0,
+            "cabF": 15,
+            "pene": 90
+          },
+          "deEspaldas": true,
+          "apoyo": 0,
+          "mueve": "ella",
+          "reparto": 0,
+          "hondo": [
+            0.3,
+            1.0
+          ],
+          "xElla": 4,
+          "xEl": -14,
+          "brazosEncima": false,
+          "donde": "espalda",
+          "vista": {
+            "giro": 176,
+            "inclinar": -18
+          }
+        },
+        "agachada": {
+          "ella": {
+            "id": "agachada",
+            "nombre": "Agachada, manos en las rodillas",
+            "cara": "gemido",
+            "di": 10,
+            "fi": 10,
+            "dd": 10,
+            "fd": 10,
+            "inc": 0,
+            "cab": 0,
+            "sep": 14,
+            "rod": 0,
+            "baja": 0,
+            "flex": 0,
+            "inclinar": 80,
+            "cadera": 80,
+            "rodilla": 6,
+            "pi": 70,
+            "pfi": 0,
+            "pd": 70,
+            "pfd": 0,
+            "cabF": -40
+          },
+          "el": {
+            "nombre": "De pie detrás",
+            "izq": [
+              14,
+              14
+            ],
+            "der": [
+              14,
+              14
+            ],
+            "cab": -6,
+            "inc": 0,
+            "flex": 25,
+            "sep": 0,
+            "baja": 0,
+            "pi": 50,
+            "pfi": 20,
+            "pd": 50,
+            "pfd": 20,
+            "dobla": 10,
+            "pene": 95
+          },
+          "deEspaldas": true,
+          "apoyo": 0,
+          "mueve": "el",
+          "reparto": 0.25,
+          "hondo": [
+            0.25,
+            0.95
+          ],
+          "xElla": -16,
+          "xEl": 14,
+          "brazosEncima": true,
+          "donde": "espalda",
+          "vista": {
+            "giro": 172,
+            "inclinar": 40
+          }
+        },
+        "sentada": {
+          "ella": {
+            "id": "sentada",
+            "nombre": "En sus piernas, de frente",
+            "cara": "deseoella",
+            "di": 30,
+            "fi": 30,
+            "dd": 30,
+            "fd": 30,
+            "inc": 0,
+            "cab": 8,
+            "sep": 52,
+            "rod": 0,
+            "baja": 0,
+            "flex": 0,
+            "cadera": 88,
+            "rodilla": 12,
+            "pie": 0,
+            "pi": 55,
+            "pd": 55,
+            "pfi": 150,
+            "pfd": 150,
+            "inclinar": -4
+          },
+          "el": {
+            "nombre": "Sentado en el piso",
+            "izq": [
+              8,
+              8
+            ],
+            "der": [
+              8,
+              8
+            ],
+            "cab": 0,
+            "inc": 0,
+            "flex": 0,
+            "sep": 20,
+            "baja": 0,
+            "pi": 45,
+            "pfi": 30,
+            "pd": 45,
+            "pfd": 30,
+            "cadera": 90,
+            "rodilla": 10,
+            "pie": 0,
+            "inclinar": -12,
+            "pene": 140
+          },
+          "deEspaldas": false,
+          "apoyo": 0,
+          "mueve": "ella",
+          "reparto": 0,
+          "hondo": [
+            0.4,
+            1.0
+          ],
+          "xElla": -12,
+          "xEl": 12,
+          "brazosEncima": false,
+          "donde": "pecho",
+          "vista": {
+            "giro": 6,
+            "inclinar": -6
+          }
+        },
+        "cargada": {
+          "ella": {
+            "id": "cargada",
+            "nombre": "Cargada, piernas en su cintura",
+            "cara": "gemido",
+            "di": 40,
+            "fi": 30,
+            "dd": 40,
+            "fd": 30,
+            "inc": 0,
+            "cab": 10,
+            "sep": 46,
+            "rod": 0,
+            "baja": 0,
+            "flex": 0,
+            "cadera": 85,
+            "rodilla": 105,
+            "pie": 20,
+            "pi": 55,
+            "pd": 55,
+            "pfi": 150,
+            "pfd": 150
+          },
+          "el": {
+            "nombre": "De pie, la carga",
+            "izq": [
+              10,
+              10
+            ],
+            "der": [
+              10,
+              10
+            ],
+            "cab": -15,
+            "inc": -6,
+            "flex": 0,
+            "sep": 0,
+            "baja": 0,
+            "pi": 15,
+            "pfi": 55,
+            "pd": 15,
+            "pfd": 55,
+            "inclinar": -6,
+            "pene": 110
+          },
+          "deEspaldas": false,
+          "apoyo": 0,
+          "mueve": "ella",
+          "reparto": 0,
+          "hondo": [
+            0.35,
+            1.0
+          ],
+          "xElla": -8,
+          "xEl": 12,
+          "brazosEncima": false,
+          "donde": "pecho",
+          "vista": {
+            "giro": 6,
+            "inclinar": 0
+          }
+        }
+      },
+      "vistaMamada": {
+        "giro": 4,
+        "inclinar": -30
       }
     },
     "minijuego": {

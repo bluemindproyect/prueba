@@ -39,6 +39,31 @@ export interface Acto {
   el: Record<string, PoseChicoAjuste>;
 }
 
+/** Una postura con penetración: las dos poses, cómo se miran y quién se mueve para que embonen. */
+export interface PosturaAjuste {
+  ella: Pose;
+  el: PoseChicoAjuste;
+  /** ella le da la espalda */
+  deEspaldas: boolean;
+  /** 0 a 1: se apoya sola en manos y rodillas */
+  apoyo: number;
+  /** quién se acomoda al punto de contacto: él (se acerca y apunta) o ella (se sube y baja) */
+  mueve: 'el' | 'ella';
+  /** 0 a 1: cuánto del empuje de él lo absorbe ella (se mece hacia él) */
+  reparto: number;
+  /** qué tanto entra (0 la punta, 1 hasta el fondo) en lo más afuera y lo más adentro del vaivén */
+  hondo: [number, number];
+  /** dónde se paran respecto al centro (px) */
+  xElla: number;
+  xEl: number;
+  /** las manos de él se ven encima de ella (en su cadera o sus piernas) */
+  brazosEncima: boolean;
+  /** dónde le deja las manchas si no termina adentro */
+  donde: 'cara' | 'espalda' | 'pecho';
+  /** la vista de él: cómo se ve ella desde sus ojos (giro e inclinación de todo el cuerpo) */
+  vista: { giro: number; inclinar: number };
+}
+
 export interface AccionAjuste {
   ico: string;
   /** puede llevar `{nombre}` o `{minutos}` */
@@ -112,6 +137,8 @@ export interface Ajustes {
       poseCerca: string;
       poseComoSiNada: string;
       reaccionesEl: Record<'seVa' | 'seQueda' | 'grita' | 'seEnoja' | 'llora', PoseChicoAjuste>;
+      posturas: Record<'perrito' | 'misionero' | 'piernas' | 'encima' | 'reves' | 'agachada' | 'sentada' | 'cargada', PosturaAjuste>;
+      vistaMamada: { giro: number; inclinar: number };
     };
     minijuego: Acto;
   };

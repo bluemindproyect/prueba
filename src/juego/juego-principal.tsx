@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import { Escenario } from './escenario/escenario-caminar';
+import type { Camara } from './escenario/escenario-caminar';
 import type { Burbuja, Figura } from './escenario/escenario-caminar';
 import { Momento } from './escenas/escena-momento-intimo';
 import type { ResiduoFin } from './escenas/escena-momento-intimo';
@@ -34,6 +35,7 @@ import {
   ir,
   limpiar,
   lugarPorId,
+  MIN_POR_SEG,
   percibir,
   lugares,
   nuevoCiclo,
@@ -69,7 +71,7 @@ import { corregir, marcarEncuentro, situacionBano, situacionVestir, tieneEspejo 
 import { conjuntoDe, enArmario, lavar, marcarResiduo, puesta, quitarLenceria, recogerTodo, sinBano, situacionLenceria, tiradasAqui } from './reacciones/lenceria';
 import { metaDelMomento } from './reacciones/coartadas';
 import { verActo } from './reacciones/contactos';
-import { CON_EL } from './datos/textos-pantalla-sistemas';
+import { CON_EL, FIN_TOAST } from './datos/textos-pantalla-sistemas';
 import { usePersistentState } from '@/lib/use-persistent-state';
 import { cn } from '@/lib/cn';
 import styles from './juego-principal.module.css';
@@ -124,7 +126,7 @@ const GUIA_INICIO: readonly PasoGuia[] = [
   {
     el: '[data-tour="reloj"]',
     titulo: 'El reloj',
-    texto: 'Cada segundo es un minuto del juego. Él sigue su rutina: a ciertas horas está en casa, en el trabajo o en el gym.',
+    texto: 'El tiempo corre despacio: cuatro segundos son un minuto del juego. Él sigue su rutina: a ciertas horas está en casa, en el trabajo o en el gym.',
   },
   {
     el: '[data-tour="menu"]',
@@ -203,6 +205,13 @@ function zonaNombre(z: string, ciclo: number): string {
   return z;
 }
 
+/** Cada vez de más que terminó él suma a tu satisfacción. */
+function conVeces<R extends { estado: Estado; ganado: number }>(r: R, veces: number): R {
+  const extra = Math.max(0, veces - 1) * 4;
+  if (!extra) return r;
+  return { ...r, ganado: r.ganado + extra, estado: { ...r.estado, sat: Math.min(100, r.estado.sat + extra) } };
+}
+
 export default function Paseo() {
   const [e, setE, listo] = usePersistentState<Estado>(CLAVE, fresco, revivir);
   const eRef = useRef(e);
@@ -241,6 +250,15 @@ export default function Paseo() {
     setTel(true);
   };
   const [fs, setFs] = useState(false);
+  /** dónde está ella en el cuarto y la capa donde se dibuja el acto (en el mismo cuarto) */
+  const xElla = useRef(0);
+  const [capaActo, setCapaActo] = useState<SVGGElement | null>(null);
+  // dónde empieza el panel del acto: el cuarto sube para que la pareja no quede debajo
+  const [tapaActo, setTapaActo] = useState<number | null>(null);
+  // la cámara del cuarto, para que las burbujas del acto queden sobre las cabezas
+  const camaraActo = useRef<Camara | null>(null);
+  /** sube cuando él (Daniel) llega al cuarto mientras estás con otro: entra */
+  const [llegaEl, setLlegaEl] = useState(0);
 
   /** Aplica una jugada sobre el estado más reciente y devuelve cómo quedó. */
   const hacer = (f: (s: Estado) => Estado): Estado => {
@@ -260,10 +278,10 @@ export default function Paseo() {
     });
   }, [listo, e.escena, setE]);
 
-  // El reloj: un segundo real es un minuto del juego. Se detiene en pausa y en el resultado. En
-  // el momento va más lento (4 segundos por minuto): él sigue su rutina, escribe y toca la puerta.
-  const quieto = pausa || probador || !!resultado;
-  const ritmo = enCurso ? 0.25 : 1;
+  // El reloj: cuatro segundos reales son un minuto del juego, también durante el acto (que pasa en
+  // el mismo cuarto): él sigue su rutina, escribe y toca la puerta. Solo se detiene en pausa.
+  const quieto = pausa || probador;
+  const ritmo = MIN_POR_SEG;
   useEffect(() => {
     if (!listo || quieto) return;
     setE((s) => ({ ...s, ultimo: Date.now() }));
@@ -379,7 +397,22 @@ export default function Paseo() {
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [conQuienEstuvo, aquiEl]);
-  const bloqueado = mapa || probador || menu || tel || !!e.aviso || !!e.situacion || e.puerta.tocando || !!enCurso || !!resultado || abrazando;
+  const bloqueado = mapa || probador || menu || tel || !!e.aviso || !!e.situacion || e.puerta.tocando || !!enCurso || abrazando;
+  // Los botones de abajo siguen vivos durante el acto (el seguro, esperar…): solo se apagan con un panel encima.
+  const dockApagado = mapa || probador || menu || tel || !!e.aviso || !!e.situacion || e.puerta.tocando || abrazando;
+
+  // Si él llega al cuarto mientras estás con otro (y no hay seguro), entra: no hay reloj que lo decida.
+  const elEntraAqui = !!enCurso?.con && aquiEl && !(e.puerta.estado === 'seguro' && e.puerta.lugar === e.lugar);
+  useEffect(() => {
+    if (elEntraAqui) setLlegaEl((n) => n + 1);
+  }, [elEntraAqui]);
+
+  // Cómo terminó: una tarjeta chica que se va sola (no detiene el juego).
+  useEffect(() => {
+    if (!resultado) return;
+    const id = window.setTimeout(() => setResultado(null), 6500);
+    return () => window.clearTimeout(id);
+  }, [resultado]);
 
   const gente: Figura[] = aqui.map(({ p }) => {
     const n = corazones(e, p);
@@ -605,12 +638,13 @@ export default function Paseo() {
     guardado.registrar('con-el', { lugar: s.lugar, rastro: !!otro });
   };
 
-  const alTerminar = (final: Final, alcanzado: number, reaccion?: Reaccion, mamada?: MamadaResultado, segundos = 0, residuo?: ResiduoFin) => {
+  const alTerminar = (final: Final, alcanzado: number, reaccion?: Reaccion, mamada?: MamadaResultado, segundos = 0, residuo?: ResiduoFin, veces = 0, vecesElla = 0) => {
     const m = enCurso;
     if (!m) return;
     if (!m.con) {
-      const r = terminarConEl(eRef.current, final, alcanzado, segundos, residuo, m.residuo?.nombre ?? '');
-      const s: Estado = { ...r.estado, enActo: false, ultimo: Date.now() };
+      const r0 = terminarConEl(eRef.current, final, alcanzado, segundos, residuo, m.residuo?.nombre ?? '');
+      const r = conVeces(r0, veces);
+      const s: Estado = { ...r.estado, enActo: false };
       eRef.current = s;
       setE(s);
       setEnCurso(null);
@@ -622,8 +656,8 @@ export default function Paseo() {
       return;
     }
     const con = m.con;
-    const r = terminarMomento(eRef.current, con, m.plan, final, alcanzado, Math.random, reaccion, mamada, segundos);
-    let s: Estado = { ...r.estado, enActo: false, ultimo: Date.now() };
+    const r = conVeces(terminarMomento(eRef.current, con, m.plan, final, alcanzado, Math.random, reaccion, mamada, segundos), veces);
+    let s: Estado = { ...r.estado, enActo: false };
     // Ahí mismo: los que miraban lo van a contar.
     if (m.plan.publico && m.plan.testigos) {
       s = cercaniaVista(s, 2, m.plan.testigos, false);
@@ -633,9 +667,11 @@ export default function Paseo() {
     if (final !== 'visto' || alcanzado >= 30) {
       s = marcarEncuentro(s, con.id);
       s = marcarResiduo(s, con.id);
-      s = metaDelMomento(s, con.id, final === 'completo' ? Math.max(1, mamada?.orgasmos ?? 1) : 0);
+      s = metaDelMomento(s, con.id, Math.max(veces, mamada?.orgasmos ?? 0, final === 'completo' ? 1 : 0));
       // Quedaste sin ropa: ¿cómo te vistes?
       if (final !== 'visto') s = situacionVestir(s, true);
+      // Te viniste en tu cama: lo que soltaste deja la mancha en las sábanas.
+      if (vecesElla > 0 && s.lugar === 'casa-habitacion') s = { ...s, rastros: { ...s.rastros, sabanas: true } };
     }
     eRef.current = s;
     setE(s);
@@ -734,6 +770,24 @@ export default function Paseo() {
   const visibles = acciones.filter((a) => AJUSTES.acciones[a.id]?.activa !== false);
   const enBolita = visibles.filter((a) => a.bolita);
   const enDock = visibles.filter((a) => !a.bolita);
+  // Durante el acto siguen las mismas opciones (menos irte a otro lado), arriba del panel del momento.
+  const dockVisible = enCurso ? enDock.filter((a) => a.id !== 'mapa' && a.id !== 'soltar' && a.id !== 'cerrar' && a.id !== 'conEl') : enDock;
+  const botonesDock = dockVisible.map((a) => (
+    <button
+      key={a.id}
+      type="button"
+      className={cn(styles.dockBtn, a.rosa && styles.dockRosa)}
+      onClick={a.hacer}
+      disabled={a.off || dockApagado}
+      aria-label={a.texto}
+      data-tour={a.tour}
+    >
+      <span className={styles.dockIco} aria-hidden>
+        {a.ico}
+      </span>
+      {a.corto}
+    </button>
+  ));
   const bolita: BolitaDatos | null =
     enBolita.length > 0 && cerca
       ? { id: cerca, ico: juntoAEl ? '🤍' : '💗', titulo: juntoAEl ? e.nombre : (personaCerca?.p.nombre ?? ''), acciones: enBolita }
@@ -854,6 +908,11 @@ export default function Paseo() {
         seguidorDesde={desde}
         entrada={entrada}
         bloqueado={bloqueado}
+        acto={enCurso ? { ocultar: enCurso.con ? ['sigue', enCurso.con.id, 'el'] : ['el'] } : null}
+        xElla={xElla}
+        onCapa={setCapaActo}
+        tapaDesde={enCurso ? tapaActo : null}
+        camara={camaraActo}
         burbuja={burbuja}
         bolita={bolita}
         efecto={efecto}
@@ -863,9 +922,9 @@ export default function Paseo() {
       />
 
       {/* Dónde está él (el medallón) */}
-      {!enCurso && <Medallon e={e} hacer={hacer} />}
-      {/* Su burbuja de chat: su cara del color de su ánimo; tocarla abre su chat */}
-      {!enCurso && !tel && <BurbujaEl e={e} onAbrir={() => abrirTel('mensajes', 'el')} />}
+      <Medallon e={e} hacer={hacer} />
+      {/* Su burbuja de chat: su cara del color de su ánimo; tocarla abre su chat (también durante el acto) */}
+      {!tel && <BurbujaEl e={e} onAbrir={() => abrirTel('mensajes', 'el')} />}
 
       {/* Mientras alguien habla, este texto se esconde: el globo es lo que importa. */}
       {!burbuja && (
@@ -884,26 +943,7 @@ export default function Paseo() {
         </div>
       )}
 
-      {enDock.length > 0 && (
-        <div className={styles.dock} data-tour="acciones">
-          {enDock.map((a) => (
-            <button
-              key={a.id}
-              type="button"
-              className={cn(styles.dockBtn, a.rosa && styles.dockRosa)}
-              onClick={a.hacer}
-              disabled={a.off || bloqueado}
-              aria-label={a.texto}
-              data-tour={a.tour}
-            >
-              <span className={styles.dockIco} aria-hidden>
-                {a.ico}
-              </span>
-              {a.corto}
-            </button>
-          ))}
-        </div>
-      )}
+      {dockVisible.length > 0 && !enCurso && <div className={styles.dock} data-tour="acciones">{botonesDock}</div>}
 
       {/* Mapa: a dónde vas al salir a la calle */}
       {mapa && (
@@ -961,10 +1001,9 @@ export default function Paseo() {
       {/* La puerta: él toca y tú decides (también encima del momento) */}
       <PanelPuerta e={e} hacer={hacer} enActo={!!enCurso} />
 
-      {/* El teléfono (en el momento, el botón flota encima) */}
-      {enCurso && !tel && <BotonTelefono e={e} onAbrir={() => abrirTel()} flotante />}
+      {/* El teléfono (la barra de arriba sigue a la vista durante el acto) */}
       {/* Cuando él ya no está bien: el botón rojo para llamar, siempre a la vista */}
-      {!enCurso && !tel && <BotonLlamarYa e={e} onAbrir={() => abrirTel('llamar')} />}
+      {!tel && <BotonLlamarYa e={e} onAbrir={() => abrirTel('llamar')} />}
       {tel && <Telefono e={e} hacer={hacer} onCerrar={() => setTel(false)} alto={!!enCurso} appInicial={telApp} subInicial={telSub} />}
 
       {/* Menú */}
@@ -1097,7 +1136,8 @@ export default function Paseo() {
         <Momento
           escena={lugarAct.escena}
           ancho={ancho}
-          luz={luz}
+          capa={capaActo}
+          x={xElla.current}
           lugar={lugarAct.nombre}
           otro={enCurso.con ? { nombre: enCurso.con.nombre, look: enCurso.con.look } : { nombre: e.nombre, look: LOOK_EL }}
           nombreEl={e.nombre}
@@ -1107,33 +1147,20 @@ export default function Paseo() {
           conEl={!enCurso.con}
           residuo={enCurso.residuo ?? null}
           lenceria={lenceriaVista}
-          entra={e.senal.entra}
+          entra={e.senal.entra + llegaEl}
+          extra={dockVisible.length > 0 ? <div className={styles.dockActo}>{botonesDock}</div> : null}
+          onTapa={setTapaActo}
+          camara={camaraActo}
           onFin={alTerminar}
         />
       )}
 
       {/* Cómo terminó */}
       {resultado && (
-        <div className={styles.final} role="dialog" aria-label="Cómo terminó">
-          <h2 className={styles.finalTit}>{resultadoEl ? CON_EL.titulo[resultado.final].replaceAll('{n}', e.nombre) : TITULO_FINAL[resultado.final]}</h2>
-          <p className={styles.finalGanado}>
-            +{resultado.ganado} <b>de satisfacción</b>
-          </p>
-          {resultado.motivos.length > 0 && (
-            <ul className={styles.finalMotivos}>
-              {resultado.motivos.map((m) => (
-                <li key={m.texto}>
-                  <span aria-hidden>{m.icono}</span>
-                  {m.texto}
-                </li>
-              ))}
-            </ul>
-          )}
-          <p className={styles.finalFrase}>{resultado.frase}</p>
-          <button type="button" className={styles.finalOk} onClick={() => setResultado(null)}>
-            Seguir jugando
-          </button>
-        </div>
+        <button type="button" className={styles.toastFin} onClick={() => setResultado(null)} aria-label={FIN_TOAST.cerrar}>
+          <b>{resultadoEl ? CON_EL.titulo[resultado.final].replaceAll('{n}', e.nombre) : TITULO_FINAL[resultado.final]}</b> · +{resultado.ganado} 💗
+          <p>{resultado.frase}</p>
+        </button>
       )}
     </div>
   );

@@ -74,7 +74,7 @@ export type RespuestaResiduo = 'mentir' | 'detener' | 'gaslight' | 'confundir' |
 
 /** Lo que puedes hacer cuando él ve el rastro del otro. */
 export const RESPUESTAS_RESIDUO: Record<RespuestaResiduo, { texto: string; detalle: string }> = {
-  mentir: { texto: '«Es mío, ya estaba así»', detalle: 'Funciona si no te toca. Si te toca, se cae.' },
+  mentir: { texto: 'Mentirle', detalle: 'Eliges la excusa. Entre más blanca la trae, menos te cree.' },
   detener: { texto: 'Enojarte y apartarte', detalle: 'Lo dejas sin venirse. Se queda con la duda.' },
   gaslight: { texto: 'Subirle y decir que se lo imaginó', detalle: 'Más intensidad. Se lo cree.' },
   confundir: { texto: 'Cambiar de postura', detalle: 'Que no lo vea. La mancha sigue ahí.' },
@@ -83,16 +83,136 @@ export const RESPUESTAS_RESIDUO: Record<RespuestaResiduo, { texto: string; detal
 
 /** Las líneas de la escena cuando él lo ve y cuando respondes. */
 export const LINEAS_RESIDUO = {
-  ve: '{n} se saca la verga y se la mira. Brilla de lado, con una película transparente y grumosa que no es tuya.',
-  mira: 'Cada vez que la saca, {n} mira hacia abajo. El brillo se le corre hacia la base.',
+  ve: '{n} se la saca y se la mira. La trae blanca, embarrada de una leche que no es suya.',
+  mira: 'Cada vez que la saca, {n} mira hacia abajo. Lo blanco ya le llega a la base.',
   mentirBien: 'Le dices «es mío, amor, ya estaba así». Él asiente y te la vuelve a meter despacio.',
   mentirMal: 'Te mete la mano entre las piernas y la saca pegajosa. «Esto no es tuyo.»',
   detener: 'Te apartas de un empujón. «¿Qué insinúas, cabrón?» Se queda con la verga dura y sin venirse.',
-  gaslight: 'Lo montas más rápido y le jadeas al oído: «Estás viendo cosas, papi.» Se le olvida en dos embestidas.',
+  gaslight: 'Le jalas la cara hacia la tuya y le jadeas en la boca: «Estás viendo cosas, papi. Cógeme.» Se le olvida en dos embestidas.',
   confundir: 'Te volteas en cuatro para que no se le vea al sacarla. Él te agarra de las caderas.',
-  ignorar: 'Sigues como si nada. Él se limpia con la mano y el brillo se le extiende por toda la verga.',
+  ignorar: 'Sigues como si nada. Él se limpia con la mano y lo blanco se le embarra en los dedos.',
   pregunta: '«¿Con quién estuviste hoy?» —te pregunta {n} al final, todavía jadeando.',
 } as const;
+
+/**
+ * Lo que dice y hace él mientras sabe (lo vio y no le has cerrado la boca): primero no entiende,
+ * luego le gana la tristeza o el enojo. Nada de calentura en su boca hasta que se calme.
+ */
+export const LINEAS_SABE = {
+  confusion: [
+    '{n} se queda quieto, con la verga blanca en la mano. «¿Qué… qué es esto?»',
+    'Se talla la punta con el pulgar y se queda viendo el hilo blanco. «Esto no es mío.»',
+    'Te mira a ti y luego a su verga. Abre la boca y no le sale nada.',
+  ],
+  tristeza: [
+    'Se le llenan los ojos de agua. «¿Con quién, eh? Dime nomás con quién.»',
+    'Te la vuelve a meter despacio, como si no quisiera saber. Le tiembla la barbilla.',
+    '«Yo pensé que…» No termina. Sigue empujando con la vista clavada en la almohada.',
+    'Se le corta la respiración en tu cuello y no es de gusto. «¿Por qué me haces esto?»',
+  ],
+  enojo: [
+    '«¿De quién es esta leche, cabrón?» Te aprieta la cadera hasta que te duele.',
+    'Te la mete de golpe, con rabia, sin verte a la cara. «Dime quién fue.»',
+    'Aprieta la mandíbula y te jala del pelo. «Ahorita me lo vas a decir todo.»',
+    '«Vienes llena de otro y te me abres así.» Sigue, más duro y más feo, sin besarte.',
+  ],
+  /** se viene sabiendo */
+  termina: [
+    'Se viene adentro con la mandíbula apretada, sin decir tu nombre.',
+    'Se vacía en ti y se aparta en seguida, mirándose la verga blanca.',
+    'Termina con un gemido que parece llanto y se queda con la frente en tu hombro.',
+  ],
+} as const;
+
+/** Una línea de él mientras sabe, que no sea la que ya está en pantalla. */
+export function lineaSabe(clave: keyof typeof LINEAS_SABE, rng: () => number = Math.random, evitar = ''): string {
+  const l = LINEAS_SABE[clave].filter((x) => !evitar.includes(x.slice(4, 30)));
+  return l[Math.floor(rng() * l.length) % l.length];
+}
+
+/** Las excusas para cuando él ve el rastro. `cree`: qué tanto se la traga de entrada (0 a 1). */
+export type IdExcusa = 'mio' | 'lubricante' | 'crema' | 'ovulo' | 'tuyo';
+
+export const EXCUSAS_RESIDUO: Record<IdExcusa, { texto: string; detalle: string; cree: number; bien: string; mal: string }> = {
+  mio: {
+    texto: '«Es mío, amor, así me pongo»',
+    detalle: 'Si casi no se ve, pasa.',
+    cree: 0.7,
+    bien: 'Le dices «es mío, amor, así me pongo contigo». Se le afloja la cara y te la mete de un empujón, hasta el fondo.',
+    mal: 'Se la talla con el pulgar y se queda viendo el hilo blanco. «Esto no es tuyo, no mames.»',
+  },
+  lubricante: {
+    texto: '«Es el lubricante nuevo»',
+    detalle: 'Creíble si no lo huele.',
+    cree: 0.62,
+    bien: '«Me puse del lubricante que compré, ¿te gusta?» Él se ríe y te agarra las nalgas para seguir.',
+    mal: 'Se lleva los dedos a la nariz. «Esto no huele a lubricante.» Se le baja la sonrisa.',
+  },
+  crema: {
+    texto: '«Es la crema de hace rato»',
+    detalle: 'La crema no se hace grumos.',
+    cree: 0.5,
+    bien: '«Me puse crema al salir de bañarme.» Él suelta el aire y vuelve a empujar, ya sin mirar, más rápido.',
+    mal: '«¿Crema?» Te abre con dos dedos y sale más. «La crema no se hace bolitas.»',
+  },
+  ovulo: {
+    texto: '«Es el óvulo de la gine»',
+    detalle: 'Suena médico; no sabe qué contestar.',
+    cree: 0.58,
+    bien: '«Es el óvulo que me mandó la ginecóloga, se deshace así.» Se pone rojo, te pide perdón y te coge más duro, como para compensar.',
+    mal: '«¿Desde cuándo vas a la gine?» Se queda quieto adentro de ti, contando con los dedos.',
+  },
+  tuyo: {
+    texto: '«Es tuyo, de anoche»',
+    detalle: 'Si anda celoso, se cae seguro.',
+    cree: 0.42,
+    bien: '«Es tuyo, de anoche, me dejaste llena.» Él se infla de orgullo y te embiste más duro.',
+    mal: '«Anoche no te toqué.» Te lo dice sin gritar, con la verga blanca todavía adentro.',
+  },
+};
+
+/** Lo que piensas tú mientras él se embarra de lo del otro: desprecio por él y gusto en el cuerpo. */
+export const PENSAMIENTOS_RESIDUO = {
+  /** se le va poniendo blanca y él no se da cuenta */
+  mancha: [
+    'Te estás embarrando la verga con la leche de {p} y ni cuenta te das, pendejo… Uf, qué rico.',
+    'Cada vez que la sacas sale más blanca. Es de {p}, mi amor, y me encanta.',
+    'Ahí va, empujándome adentro lo que dejó {p}. Me mojo nomás de pensarlo.',
+    'Ni la siente. {p} me dejó llena y tú nomás vienes a revolver.',
+    'Mírate, todo contento con la verga sucia de otro. Qué rico se siente así.',
+  ],
+  /** ya lo vio y aun así sigue */
+  lovio: [
+    'Lo viste y aun así no la sacas. Así de poquito eres, {n}. Y así me gusta.',
+    'Se le nota en la cara que sabe. Y sigue empujando, el muy pendejo… Ay, qué rico.',
+    'Ándale, cógeme con lo de {p} adentro. Es lo único que sabes hacer bien.',
+    'Te tiembla la boca y te tiembla la verga. Yo nomás me aprieto para sentirlo más.',
+  ],
+  /** se tragó la excusa */
+  cree: [
+    'Se la tragó entera. Qué fácil eres, {n}… y qué rico me coges cuando no sabes nada.',
+    'Me cree todo. Y yo con la leche de {p} chorreándome por dentro de los muslos.',
+    'Pobrecito. Le miento en la cara y me la mete más duro. Me encanta.',
+    'Ni lo dudó. Si supiera de quién es lo blanco que trae, se moría. Uf.',
+  ],
+  /** se vino adentro encima de lo del otro */
+  adentro: [
+    'Ahora traigo la de los dos adentro. La de {p} llegó primero, {n}.',
+    'Te viniste encima de lo de {p}. Ni para eso fuiste el primero, cabrón… y aun así me gustó.',
+    'Se me revuelven las dos leches. Siento cómo me escurre caliente y me río por dentro.',
+  ],
+} as const;
+
+export type MomentoPensamiento = keyof typeof PENSAMIENTOS_RESIDUO;
+
+/** Escoge un pensamiento que no sea el que ya está en pantalla. */
+export function pensamientoDe(clave: MomentoPensamiento, rng: () => number = Math.random, evitar = ''): string {
+  const l = PENSAMIENTOS_RESIDUO[clave].filter((x) => x !== evitar);
+  return l[Math.floor(rng() * l.length) % l.length];
+}
+
+/** Los rótulos del panel de excusas. */
+export const PANEL_EXCUSAS = { titulo: '¿Qué le dices?', volver: '← Otra cosa', cree: 'Se la creyó', noCree: 'No te creyó' } as const;
 
 /** Lo que queda en la nota al terminar con él. */
 export const FIN_CON_EL = {
@@ -101,4 +221,5 @@ export const FIN_CON_EL = {
   conRastro: '{n} se vino, pero no deja de mirarse la verga.',
   creyo: '{n} se ríe bajito y te besa el cuello. Se lo creyó.',
   sabe: 'Vio en su verga lo que dejó {p}',
+  embarrado: '{n} se limpia la verga con la sábana y se queda viendo la mancha blanca. No dice nada.',
 } as const;

@@ -168,3 +168,56 @@ export const EXTRA_TEL = {
   salidasEl: 'Lo de {n} (hoy y mañana)',
   sinSalidas: 'No sale a ningún lado.',
 } as const;
+
+/** El acto en el mismo cuarto: el panel de abajo (sin reloj; termina él cada vez que cruza el límite). */
+export const ACTO_EN_ESCENA = {
+  panel: 'El momento',
+  excitacion: 'Lo cerca que está él',
+  limite: 'Aquí termina él',
+  veces: 'Terminó {k} veces',
+  sostener: 'Mantén apretado',
+  apretando: 'No pares…',
+  sostenerDetalle: 'sube mientras lo sostienes; al cruzar la línea, se viene',
+  terminar: 'Terminar',
+  parar: 'Parar',
+  pararDetalle: 'lo escondes',
+  seguir: 'Seguir',
+  seguirDetalle: 'él los ve',
+  yaNo: 'ya no sigues',
+  seFue: 'Se fue',
+  loVio: 'Lo vio',
+  arrodillarte: '🙇 Arrodillarte',
+  levantarte: '⬆ Levantarte',
+  intensidad: 'Intensidad',
+  rayosX: '☢ Rayos X',
+  rayosXDetalle: 'ver por dentro',
+  suVista: '👁 Su vista',
+  suVistaDetalle: 'lo que ve él',
+  cerrarVista: 'Cerrar su vista',
+  etiquetaRayos: 'RAYOS X',
+  etiquetaVista: 'LO QUE VE ÉL',
+  deOtro: 'lo blanco es de {p}',
+  postura: 'Postura',
+  ritmo: 'Ritmo',
+  medidorEl: 'él',
+  medidorElla: 'tú',
+  excitacionElla: 'Lo cerca que estás tú',
+  vecesElla: 'Te viniste {k} veces',
+  loVioChip: '😳 {n} lo vio',
+  queHaces: '¿Qué le dices?',
+} as const;
+
+/** Las posturas del momento: icono y nombre del botón. Las poses viven en `ajustes.json` → `actos.momento.posturas`. */
+export const NOMBRE_POSTURA = {
+  perrito: ['🐾', 'Perrito'],
+  misionero: ['🛏️', 'Misionero'],
+  piernas: ['🦵', 'Piernas arriba'],
+  encima: ['🏇', 'Tú encima'],
+  reves: ['🔄', 'Al revés'],
+  agachada: ['🍑', 'Agachada'],
+  sentada: ['🪑', 'En sus piernas'],
+  cargada: ['💪', 'Cargada'],
+} as const;
+
+/** La tarjeta de cómo terminó (se va sola). */
+export const FIN_TOAST = { cerrar: 'Cerrar' } as const;

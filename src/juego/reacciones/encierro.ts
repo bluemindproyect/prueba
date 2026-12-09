@@ -32,7 +32,7 @@ import type { Encierro, OpcionS, Rng } from './sistemas-estado';
 /**
  * EL ENCIERRO
  * ===========
- * Con él loco (o en depresión) se puede llamar a la policía o al psiquiátrico y acusarlo, para
+ * Cuando quieras se puede llamar a la policía o al psiquiátrico y acusarlo, para
  * sacarlo de la casa por horas, días o meses. La llamada tiene tres pasos que no se saltan:
  * a quién, por qué (delito o motivo) y cuánto tiempo.
  *
@@ -111,8 +111,9 @@ export function lugaresDelMapa(e: Estado): Lugar[] {
   return [...lugares(e.ciclo), ...extra];
 }
 
-/** Se puede acusar: él está loco o deprimido, sigue vivo y no está encerrado ya. */
-export const puedeAcusar = (e: Estado): boolean => (e.final === 'loco' || e.final === 'depresion') && !elFuera(e) && !e.encierro;
+/** Se puede acusar cuando quieras: basta con que siga vivo y no esté encerrado ya. Si el cargo no
+ * cuadra con lo que él hace, lo sueltan antes (ver `cuadra`). */
+export const puedeAcusar = (e: Estado): boolean => !elFuera(e) && !e.encierro;
 
 /** Con él loco van clavados arriba y laten. */
 export const fijosArriba = (e: Estado): boolean => e.final === 'loco';

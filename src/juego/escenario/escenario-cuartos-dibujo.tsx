@@ -529,7 +529,8 @@ export const Cuarto = memo(function Cuarto({ escena, ancho, luz, puertas }: Cuar
         <rect key={i} x={i * 90 + 45} y="16" width="2" height={PISO - 30} fill="#fff" opacity="0.03" />
       ))}
       <rect x={0} y={PISO - 8} width={ancho} height="8" fill="#000" opacity="0.22" />
-      <rect x={0} y={PISO} width={ancho} height={ALTO - PISO} fill={c.piso} />
+      {/* el piso sigue hacia abajo: en el acto la cámara sube y se ve más piso */}
+      <rect x={0} y={PISO} width={ancho} height={ALTO - PISO + 320} fill={c.piso} />
       <path d={`M0 ${PISO + 14} H${ancho} M0 ${PISO + 32} H${ancho}`} stroke="#fff" strokeOpacity="0.04" strokeWidth="2" />
       <Muebles escena={escena} ancho={ancho} luz={luz} />
       {puertas && <Puerta x={6} destino={puertas.izq} lado="izq" />}
