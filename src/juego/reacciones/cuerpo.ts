@@ -187,13 +187,17 @@ export interface Lavado {
  */
 export function lavarseAdentro(e: Estado, r: Lavado): Estado {
   const f = (t: string) => t.replaceAll('{n}', e.nombre).replaceAll('{p}', nombreDelOtro(e));
+  // Sin nada adentro solo te lavas (y quizá te vienes): no hay restos de nadie que quitar.
+  const traiaAlgo = e.cuerpo.adentro > 0;
   const limpia = r.limpio >= 0.98;
-  let s: Estado = {
-    ...e,
-    residuoOtro: limpia ? null : e.residuoOtro,
-    cuerpo: { ...e.cuerpo, adentro: limpia ? 0 : Math.round(e.cuerpo.adentro * (1 - r.limpio)) },
-  };
-  const lineas = [f(limpia ? LAVADO.notaLimpia : LAVADO.notaMedia)];
+  let s: Estado = traiaAlgo
+    ? {
+        ...e,
+        residuoOtro: limpia ? null : e.residuoOtro,
+        cuerpo: { ...e.cuerpo, adentro: limpia ? 0 : Math.round(e.cuerpo.adentro * (1 - r.limpio)) },
+      }
+    : e;
+  const lineas = traiaAlgo ? [f(limpia ? LAVADO.notaLimpia : LAVADO.notaMedia)] : r.orgasmos > 0 ? [] : [LAVADO.notaSolo];
   if (r.orgasmos > 0) {
     s = { ...s, cuerpo: { ...s.cuerpo, temblorHasta: Math.max(s.cuerpo.temblorHasta, ahora(s) + 10) } };
     lineas.push(f(LAVADO.notaVenida));

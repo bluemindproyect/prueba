@@ -101,12 +101,14 @@ export function LavadoIntimo({
   const f = (t: string) => t.replaceAll('{p}', otro).replaceAll('{n}', nombreEl);
   const svgRef = useRef<SVGSVGElement>(null);
   const [, setCuadro] = useState(0);
-  const [linea, setLinea] = useState(() => f(azar(LAVADO.inicio, rng)));
+  // Sin nada adentro no hay restos que limpiar: queda el agua, el jabón y la calentura.
+  const traeAlgo = adentro > 0;
+  const [linea, setLinea] = useState(() => f(azar(traeAlgo ? LAVADO.inicio : LAVADO.inicioSolo, rng)));
   const [gemido, setGemido] = useState<{ id: number; x: number; t: string } | null>(null);
 
   // Todo lo que se mueve vive en refs y se dibuja en cada cuadro.
   const desp = useRef(Object.fromEntries(NOMBRES_PARTES.map((k) => [k, { x: 0, y: 0, vx: 0, vy: 0 }])) as Record<Parte, { x: number; y: number; vx: number; vy: number }>);
-  const restos = useRef<Resto[]>(SITIOS_RESTO.slice(0, Math.max(4, Math.min(SITIOS_RESTO.length, 4 + Math.round(adentro / 12)))).map((s) => ({ ...s, k: 1, gota: !!s.gota })));
+  const restos = useRef<Resto[]>(traeAlgo ? SITIOS_RESTO.slice(0, Math.max(4, Math.min(SITIOS_RESTO.length, 4 + Math.round(adentro / 12)))).map((s) => ({ ...s, k: 1, gota: !!s.gota })) : []);
   const total = useRef(restos.current.length);
   const reserva = useRef(Math.round(adentro / 25));
   const exc = useRef(0);
@@ -125,7 +127,8 @@ export function LavadoIntimo({
 
   const limpio = (): number => {
     const quedan = restos.current.reduce((a, r) => a + r.k, 0) + reserva.current;
-    return Math.max(0, 1 - quedan / (total.current + reserva.current));
+    const base = total.current + reserva.current;
+    return base > 0 ? Math.max(0, 1 - quedan / base) : 1;
   };
 
   const venirse = (t: number) => {
@@ -145,7 +148,7 @@ export function LavadoIntimo({
       restos.current.push({ x: ENTRADA.x + (rng() - 0.5) * 12, y: ENTRADA.y + 10 + rng() * 30, r: 6 + rng() * 3, k: 1, gota: true });
     }
     setLinea(f(azar(LAVADO.orgasmo, rng)));
-    window.setTimeout(() => setLinea(elCerca && !tapado ? f(LAVADO.elOye) : f(azar(LAVADO.despues, rng))), 2700);
+    window.setTimeout(() => setLinea(elCerca && !tapado ? f(LAVADO.elOye) : traeAlgo ? f(azar(LAVADO.despues, rng)) : LAVADO.despuesSolo), 2700);
   };
 
   // El cuadro: resortes, la calentura que baja sola y lo que se sigue escurriendo.
@@ -258,7 +261,7 @@ export function LavadoIntimo({
       marca.current.avance = tramo;
       setLinea(f(LAVADO.avance[tramo - 1]));
     }
-    if (l >= 0.999 && reserva.current === 0) setLinea(f(LAVADO.limpia));
+    if (traeAlgo && l >= 0.999 && reserva.current === 0) setLinea(f(LAVADO.limpia));
   };
 
   const empezar = (ev: ReactPointerEvent<SVGSVGElement>) => {
@@ -297,12 +300,12 @@ export function LavadoIntimo({
         </button>
       </div>
       <div className={styles.barras}>
-        <span className={styles.barra}>
+        {traeAlgo && <span className={styles.barra}>
           {f(LAVADO.restos)}
           <b>
             <i style={{ width: `${Math.round((1 - l) * 100)}%`, background: '#f2ede0' }} />
           </b>
-        </span>
+        </span>}
         <span className={styles.barra}>
           {LAVADO.calentura}
           <b>
@@ -326,7 +329,7 @@ export function LavadoIntimo({
           onPointerUp={soltar}
           onPointerCancel={soltar}
           role="img"
-          aria-label={LAVADO.instrucciones}
+          aria-label={traeAlgo ? LAVADO.instrucciones : LAVADO.instruccionesSolo}
         >
           <defs>
             <radialGradient id="lvPiel" cx="50%" cy="40%" r="75%">
@@ -472,7 +475,7 @@ export function LavadoIntimo({
         </svg>
       </div>
       <p className={styles.cajonH} style={{ textAlign: 'center' }}>
-        {LAVADO.instrucciones}
+        {traeAlgo ? LAVADO.instrucciones : LAVADO.instruccionesSolo}
       </p>
     </div>
   );

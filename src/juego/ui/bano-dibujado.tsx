@@ -161,15 +161,12 @@ export function EscenaBano({ e, hacer, onCerrar }: { e: Estado; hacer: Hacer; on
               <ellipse key={`${m.x}`} cx={m.x} cy={m.y} rx="6" ry="4" fill="#f6f1e4" opacity="0.85" />
             ))}
             {e.cuerpo.cara && <ellipse cx="114" cy="100" rx="5" ry="3" fill="#f6f1e4" opacity="0.85" />}
-            {adentro && (
-              <>
-                <path d="M118 268q-2 16 -4 32" stroke="#f6f1e4" strokeWidth="2.4" strokeLinecap="round" fill="none" opacity="0.9" />
-                <g className={styles.puntoRosa} onClick={() => setAbajo(true)} role="button" aria-label={BANO_DIBUJO.ahiAbajo}>
-                  <circle cx="120" cy="264" r="12" fill="#ff4f8b" opacity="0.6" />
-                  <circle cx="120" cy="264" r="5" fill="#ff4f8b" stroke="#fff" strokeWidth="1.5" />
-                </g>
-              </>
-            )}
+            {adentro && <path d="M118 268q-2 16 -4 32" stroke="#f6f1e4" strokeWidth="2.4" strokeLinecap="round" fill="none" opacity="0.9" />}
+            {/* El punto rosa siempre se puede tocar; late fuerte solo si traes algo adentro. */}
+            <g className={styles.puntoRosa} onClick={() => setAbajo(true)} role="button" aria-label={BANO_DIBUJO.ahiAbajo} opacity={adentro ? 1 : 0.55}>
+              <circle cx="120" cy="264" r="12" fill="#ff4f8b" opacity="0.6" />
+              <circle cx="120" cy="264" r="5" fill="#ff4f8b" stroke="#fff" strokeWidth="1.5" />
+            </g>
           </svg>
 
           {/* el vapor */}
@@ -203,11 +200,11 @@ export function EscenaBano({ e, hacer, onCerrar }: { e: Estado; hacer: Hacer; on
             {sucia && <small>{BANO_DIBUJO.banarteDetalle}</small>}
           </span>
         </button>
-        <button type="button" className={cn(styles.boton, adentro && styles.botonOn)} disabled={!adentro} onClick={() => setAbajo(true)}>
+        <button type="button" className={cn(styles.boton, adentro && styles.botonOn)} onClick={() => setAbajo(true)}>
           <GlifoCasa g="gotas" size={22} />
           <span>
             {BANO_DIBUJO.ahiAbajo}
-            <small>{adentro ? n(BANO_DIBUJO.ahiAbajoDetalle) : BANO_DIBUJO.yaLimpia}</small>
+            <small>{adentro ? n(BANO_DIBUJO.ahiAbajoDetalle) : BANO_DIBUJO.ahiAbajoSolo}</small>
           </span>
         </button>
       </div>

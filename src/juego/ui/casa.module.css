@@ -232,6 +232,7 @@
   height: auto;
   max-height: 60vh;
   cursor: grab;
+  touch-action: none;
 }
 .gemido {
   position: absolute;

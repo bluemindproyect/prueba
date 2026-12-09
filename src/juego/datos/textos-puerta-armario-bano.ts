@@ -83,6 +83,7 @@ export const BANO_DIBUJO = {
   yaLimpia: 'Ya no hueles a nadie.',
   ahiAbajo: 'Lavarte ahí abajo',
   ahiAbajoDetalle: 'Todavía traes lo de {p} adentro.',
+  ahiAbajoSolo: 'Solo tú y el jabón.',
   toca: 'Toca el punto rosa',
   elCerca: '{n} anda cerca',
   conVapor: 'El vapor tapa los ruidos',
@@ -94,6 +95,7 @@ export const BANO_DIBUJO = {
 export const LAVADO = {
   titulo: 'Ahí abajo',
   instrucciones: 'Arrastra el jabón. Limpia sin pasarte por el clítoris.',
+  instruccionesSolo: 'Arrastra el jabón. Por el clítoris te calientas.',
   restos: 'Lo de {p}',
   calentura: 'Calentura',
   gemidos: ['«Ah…»', '«Uf…»', '«Mmm…»', '«Ay…»'],
@@ -103,6 +105,13 @@ export const LAVADO = {
     'Te recargas en los azulejos y te miras: la leche de {p} te brilla entre los labios.',
     'Separas las rodillas. Al pujar tantito, sale otro hilo blanco de adentro.',
   ],
+  /** cuando no traes nada de nadie adentro */
+  inicioSolo: [
+    'Abres las piernas bajo el agua caliente. Nadie te dejó nada hoy: el jabón es todo tuyo.',
+    'Te recargas en los azulejos y te enjabonas los muslos. El agua te escurre entre los labios.',
+    'Separas las rodillas y te pasas el jabón despacio. Huele a coco y a ti.',
+  ],
+  despuesSolo: 'Te quedas temblando, con el jabón en el piso. Sigues palpitando ahí abajo.',
   /** al 25, 50 y 75 % de limpio */
   avance: [
     'El jabón arrastra los primeros grumos. El agua se los lleva a la coladera.',
@@ -141,6 +150,7 @@ export const LAVADO = {
   /* notas al salir */
   notaLimpia: 'Te lavaste ahí abajo hasta que el agua salió clara. De {p} ya no queda nada.',
   notaMedia: 'Te lavaste a medias. Todavía se te escurre algo de {p}.',
+  notaSolo: 'Te lavaste ahí abajo con calma, con el agua caliente.',
   notaVenida: 'Te viniste en la regadera, con el jabón entre las piernas. Te tiemblan las rodillas.',
   notaOyo: '{n} oyó algo desde el pasillo. Se queda parado frente a la puerta del baño.',
   notaTapo: 'La regadera tapó el gemido. Nadie oyó nada.',
