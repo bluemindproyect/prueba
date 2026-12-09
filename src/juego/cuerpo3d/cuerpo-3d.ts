@@ -414,7 +414,7 @@ function casco(pts: Pt[]): string {
 }
 /** Cada pieza en su propio <path>: juntas en uno, las que se enciman al revés dejarían huecos. */
 const partes = (d: string): string => d.split(/(?=M)/).filter((p) => p.trim()).map((p) => `<path d="${p}"/>`).join('');
-const unir = (d: string, relleno: string, borde: string, ancho = 2.2): string => !d ? '' :
+const unir = (d: string, relleno: string, borde: string, ancho = 1.7): string => !d ? '' :
   `<g fill="${borde}" stroke="${borde}" stroke-width="${ancho}" stroke-linejoin="round">${partes(d)}</g><g fill="${relleno}">${partes(d)}</g>`;
 const trazo = (d: string, ancho: number, o: number, color: string): string => `<path d="${d}" fill="none" stroke="${color}" stroke-width="${ancho}" stroke-opacity="${o}" stroke-linecap="round" stroke-linejoin="round"/>`;
 const dosLados = (svg: string): string => `${svg}<g transform="matrix(-1 0 0 1 240 0)">${svg}</g>`;
@@ -640,6 +640,10 @@ export function dibujarCuerpo3D(pj: Personaje3D, n: Pose3D, op: OpcionesCuerpo):
     s += `<ellipse cx="120" cy="-10.5" rx="2.4" ry="2" fill="#c98f80" fill-opacity="0.55" ${fs}/><ellipse cx="120" cy="-10.5" rx="0.9" ry="0.8" fill="#b5715f" fill-opacity="0.8"/>`;
     s += [0, 60, 120, 180, 240, 300].map((gg) => { const cs = Math.cos(rad(gg)), sn = Math.sin(rad(gg)); return tz(`M${f(120 + cs * 1.1)} ${f(-10.5 + sn)} L${f(120 + cs * 2.4)} ${f(-10.5 + sn * 2.1)}`, 0.5, 0.35, '#b5715f'); }).join('');
     s += `<path d="M120 ${v0} Q${f(120 - w)} ${f((v0 + v1) / 2)} 120 ${v1} Q${f(120 + w)} ${f((v0 + v1) / 2)} 120 ${v0}Z" fill="${S}" fill-opacity="${f(0.4 + a * 0.15)}" ${fs}/>`;
+    // los labios de afuera, gorditos, con su brillo
+    const labio = oscurecer(c.piel, 0.08), ym2 = (v0 + v1) / 2;
+    s += [-1, 1].map((sg) => `<ellipse cx="${f(120 + sg * (w * 0.55 + iw * 0.4))}" cy="${f(ym2)}" rx="${f(w * 0.62)}" ry="${f((v1 - v0) * 0.56)}" fill="${labio}" stroke="${c.contorno}" stroke-width="0.5" stroke-opacity="0.55"/>` +
+      `<ellipse cx="${f(120 + sg * (w * 0.75 + iw * 0.4))}" cy="${f(ym2 - 1.6)}" rx="${f(w * 0.2)}" ry="1.6" fill="#fff" fill-opacity="0.35"/>`).join('');
     s += iw < 0.35 ? tz(`M120 ${v0 + 1.5} L120 ${v1 - 1}`, 1.1, 0.6, '#c48776') : `<path d="M120 ${v0 + 1.5} Q${f(120 - iw)} ${f((v0 + v1) / 2)} 120 ${v1 - 1} Q${f(120 + iw)} ${f((v0 + v1) / 2)} 120 ${v0 + 1.5}Z" fill="#d98b86" fill-opacity="${f(0.45 + a * 0.3)}"/>`;
     return s;
   })()) : '';
@@ -652,7 +656,10 @@ export function dibujarCuerpo3D(pj: Personaje3D, n: Pose3D, op: OpcionesCuerpo):
       // Pezones de ella, sin top.
       (busto0 ? `<circle cx="${f(cx + s * rx * 0.08)}" cy="${f(cyB + ry * 0.12)}" r="4.4" fill="${S}" fill-opacity="0.6"/><circle cx="${f(cx + s * rx * 0.08)}" cy="${f(cyB + ry * 0.12)}" r="1.7" fill="#b5715f"/>` : '');
   }).join('') + `<path d="M120 ${f(cyB - ry * 0.05)}L120 ${f(cyB + ry * 0.5)}" stroke="${sombraTop}" stroke-width="1.4" stroke-opacity="0.55" stroke-linecap="round" ${fs}/>`);
-  const gluteos = pieza('pelvis', -16, 'espalda', [-1, 1].map((s) => `<ellipse cx="${f(120 + s * ca * 0.48)}" cy="258" rx="${f(ca * 0.5)}" ry="15" fill="url(#gb${uid}${s < 0 ? 'I' : 'D'})" ${fs}/>`).join(''), pj.femenino ? 0.8 : 0.45);
+  const gluteos = pieza('pelvis', -16, 'espalda', [-1, 1].map((s) => `<ellipse cx="${f(120 + s * ca * 0.48)}" cy="258" rx="${f(ca * 0.5)}" ry="15" fill="url(#gb${uid}${s < 0 ? 'I' : 'D'})" ${fs}/>` +
+    // el brillo de cada nalga, arriba y hacia afuera, y la sombra donde se juntan
+    `<ellipse cx="${f(120 + s * ca * 0.62)}" cy="252" rx="${f(ca * 0.2)}" ry="5.5" fill="#fff" fill-opacity="${pj.femenino ? 0.32 : 0.18}" ${fs}/>`).join('') +
+    `<path d="M120 246 Q118.5 262 120 276" stroke="${S}" stroke-width="3.4" stroke-opacity="0.45" fill="none" ${fs}/>`, pj.femenino ? 1 : 0.45);
 
   // Pene de él, sin ropa: en 3D para que se vea desde cualquier ángulo.
   let pene = '', peneAtras = false;

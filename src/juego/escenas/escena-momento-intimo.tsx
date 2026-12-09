@@ -49,10 +49,12 @@ import {
 } from '../reacciones/encuentro-extra';
 import type { ExtraMomento, LlamadaActo } from '../reacciones/encuentro-extra';
 import { Burbuja, Medidor, Pildora, partirLinea } from './hud-del-acto';
-import type { Camara } from '../escenario/escenario-caminar';
+import type { Camara, Foco } from '../escenario/escenario-caminar';
 import { RayosX, VistaDeEl } from './vista-rayos-x';
+import { Detalle } from './vista-detalle';
 import { vergaRayos } from '../cuerpo3d/verga-2d';
 import { manchasSvg } from '../cuerpo3d/manchas';
+import { charcoSvg, ondaSvg } from '../cuerpo3d/charco';
 import type { DondeManchas } from '../cuerpo3d/manchas';
 import { ACTOS, variable } from '../ajustes/ajustes';
 import { EXCUSAS_RESIDUO, LINEAS_RESIDUO, PANEL_EXCUSAS, RESPUESTAS_RESIDUO, lineaSabe, pensamientoDe } from '../datos/textos-lenceria';
@@ -219,6 +221,8 @@ interface Props {
   onTapa?: (y: number | null) => void;
   /** la cámara del cuarto, para poner las burbujas sobre las cabezas */
   camara?: { current: Camara | null };
+  /** a dónde se acerca la cámara (se escribe en cada cuadro) */
+  foco?: { current: Foco | null };
   /** cambia cuando él entra desde afuera (abriste la puerta o llegó el cerrajero) */
   entra?: number;
   /** qué tan probable es que {n} te llame a la mitad (0 = no llama) */
@@ -226,7 +230,7 @@ interface Props {
   onFin: (final: Final, alcanzado: number, reaccion?: Reaccion, mamada?: ResultadoM, segundos?: number, residuo?: ResiduoFin, veces?: number, vecesElla?: number, extra?: ExtraMomento) => void;
 }
 
-export function Momento({ escena, ancho, capa, x, lugar, otro, nombreEl, etapa, plan, conEl = false, residuo = null, lenceria = null, entra = 0, llamaEl = 0, extra = null, onTapa, camara, onFin }: Props) {
+export function Momento({ escena, ancho, capa, x, lugar, otro, nombreEl, etapa, plan, conEl = false, residuo = null, lenceria = null, entra = 0, llamaEl = 0, extra = null, onTapa, camara, foco, onFin }: Props) {
   const [t, setT] = useState(0);
   // Lo más alto que llegó (la ropa no regresa) y cuántas veces terminó él.
   const tope = useRef(0);
@@ -249,6 +253,8 @@ export function Momento({ escena, ancho, capa, x, lugar, otro, nombreEl, etapa, 
   // Los rayos X (ver por dentro) y su vista (lo que ve él).
   const [rayos, setRayos] = useState(true);
   const [vista, setVista] = useState(false);
+  const [cerca, setCerca] = useState(true);
+  const [detalle, setDetalle] = useState(true);
   // Hasta cuándo le escurre blanco de la boca (segundos de la escena).
   const escurreHasta = useRef(-1);
   // El botón de sostener: mientras está apretado, sube.
@@ -944,6 +950,17 @@ export function Momento({ escena, ancho, capa, x, lugar, otro, nombreEl, etapa, 
   const boca = aEscena(kElla.boca, ellaX, SE, ellaSube, PISO);
   // Por donde sale lo tuyo cuando te vienes (con él adentro, alrededor de su verga).
   const entradaElla: [number, number] = verga ? [verga.entrada[0], verga.entrada[1]] : aEscena(kElla.entrada, ellaX, SE, ellaSube, PISO);
+  // La cámara de cerca: sobre la entrada cuando la tiene adentro, sobre la boca en la mamada y, mientras
+  // tanto, sobre los dos. Al separarse se aleja.
+  if (foco) {
+    foco.current = !cerca || separados
+      ? null
+      : penetra || depie
+        ? { x: entradaElla[0], y: entradaElla[1] - 16, k: depie && !postura ? 1.45 : 1.75 }
+        : mamando
+          ? { x: (boca[0] + otroX) / 2, y: boca[1] + 6, k: 1.6 }
+          : { x: (ellaX + otroX) / 2, y: PISO - 118, k: 1.3 };
+  }
   const sueltas = segundos.current < sueltaHasta.current;
   // La cabeza de él (para su burbuja).
   const bocaOtro = aEscena(contacto3D(pjEl, poseOtro3D, otroGira, ELEV).boca, otroX, SC, 0, PISO);
@@ -1236,7 +1253,8 @@ export function Momento({ escena, ancho, capa, x, lugar, otro, nombreEl, etapa, 
           const color = leche > 0 ? '#fbfbf6' : '#eef3f6';
           return (
             <g pointerEvents="none">
-              <ellipse cx={gx + 2} cy={PISO - 2} rx={charco} ry={charco * 0.2} fill={color} opacity={leche > 0 ? 0.9 : 0.75} />
+              <g dangerouslySetInnerHTML={{ __html: charcoSvg(gx + 2, PISO - 2, charco, leche > 0 ? 'leche' : 'agua', 3) }} />
+              {charco > 4 && [0, 1].map((i) => <g key={`o${i}`} className={styles.ondaCharco} style={{ animationDelay: `${0.4 + i * 0.55}s` }} dangerouslySetInnerHTML={{ __html: ondaSvg(gx + 1, PISO - 2, Math.min(charco * 0.6, 10)) }} />)}
               {largo > 6 && (
                 <path
                   d={`M${gx.toFixed(1)} ${gy.toFixed(1)} q2.5 ${(largo / 4).toFixed(1)} -0.6 ${(largo / 2).toFixed(1)} q-3 ${(largo / 4).toFixed(1)} 1 ${(largo / 2).toFixed(1)}`}
@@ -1263,8 +1281,7 @@ export function Momento({ escena, ancho, capa, x, lugar, otro, nombreEl, etapa, 
             <g pointerEvents="none">
               {vecesElla > 0 && (
                 <>
-                  <ellipse cx={fx} cy={PISO - 2} rx={charcoE} ry={charcoE * 0.22} fill="#9cc6e6" opacity="0.32" />
-                  <ellipse cx={fx - 3} cy={PISO - 2.6} rx={charcoE * 0.5} ry="1.3" fill="#ffffff" opacity="0.4" />
+                  <g dangerouslySetInnerHTML={{ __html: charcoSvg(fx, PISO - 2, charcoE, 'agua', 7) }} />
                   {[-1, 1].map((sg) => (
                     <path key={sg} d={`M${(fx + sg * 4).toFixed(1)} ${(fy + 2).toFixed(1)} q${sg * 3} 8 ${sg} 18`} stroke="#d9eeff" strokeOpacity={Math.min(0.75, 0.3 + vecesElla * 0.15)} strokeWidth="1.6" fill="none" strokeLinecap="round" />
                   ))}
@@ -1293,7 +1310,7 @@ export function Momento({ escena, ancho, capa, x, lugar, otro, nombreEl, etapa, 
           );
         })()}
         {/* la mancha en el piso, si terminó afuera (lo que gotea va pegado a ella) */}
-        {manchas.current.length > 0 && <ellipse className={styles.mancha} cx={ellaX} cy={PISO - 2} rx={18 + manchas.current.length * 6} ry="5" fill="#efe7dc" pointerEvents="none" />}
+        {manchas.current.length > 0 && <g className={styles.mancha} pointerEvents="none" dangerouslySetInnerHTML={{ __html: charcoSvg(ellaX, PISO - 2, 18 + manchas.current.length * 6, 'leche', 11) }} />}
         {Array.from({ length: corazones }, (_, i) => (
           <path
             key={i}
@@ -1341,6 +1358,23 @@ export function Momento({ escena, ancho, capa, x, lugar, otro, nombreEl, etapa, 
               mojada={vecesElla}
             />
           </svg>
+        </div>
+      )}
+
+      {/* El detalle: la entrada de cerca, en una viñeta arriba a la izquierda. */}
+      {detalle && penetra && verga && (
+        <div className={styles.detalleEl}>
+          <Detalle
+            hondo={hondo}
+            piel={otro.look.piel}
+            pielElla={ELLA_3D.c.piel}
+            pelo={otro.look.pelo}
+            leche={leche}
+            espasmo={espasmo}
+            ellaViene={sueltas}
+            mojada={vecesElla}
+            embarra={residuoBr}
+          />
         </div>
       )}
 
@@ -1511,6 +1545,12 @@ export function Momento({ escena, ancho, capa, x, lugar, otro, nombreEl, etapa, 
             </button>
             <button type="button" className={cn(styles.hudRedondo, vista && styles.hudRedondoOn)} aria-pressed={vista} onClick={() => setVista((x) => !x)} title={ACTO_EN_ESCENA.suVistaDetalle} aria-label={ACTO_EN_ESCENA.suVista}>
               👁
+            </button>
+            <button type="button" className={cn(styles.hudRedondo, cerca && styles.hudRedondoOn)} aria-pressed={cerca} onClick={() => setCerca((x) => !x)} title={ACTO_EN_ESCENA.acercarDetalle} aria-label={ACTO_EN_ESCENA.acercar}>
+              🎥
+            </button>
+            <button type="button" className={cn(styles.hudRedondo, detalle && styles.hudRedondoOn)} aria-pressed={detalle} onClick={() => setDetalle((x) => !x)} title={ACTO_EN_ESCENA.detalleDetalle} aria-label={ACTO_EN_ESCENA.detalle}>
+              🔍
             </button>
           </div>
 

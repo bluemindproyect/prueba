@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import { Escenario } from './escenario/escenario-caminar';
-import type { Camara } from './escenario/escenario-caminar';
+import type { Camara, Foco } from './escenario/escenario-caminar';
 import type { Burbuja, Figura } from './escenario/escenario-caminar';
 import { Momento } from './escenas/escena-momento-intimo';
 import type { ResiduoFin } from './escenas/escena-momento-intimo';
@@ -271,6 +271,7 @@ export default function Paseo() {
   const [tapaActo, setTapaActo] = useState<number | null>(null);
   // la cámara del cuarto, para que las burbujas del acto queden sobre las cabezas
   const camaraActo = useRef<Camara | null>(null);
+  const focoActo = useRef<Foco | null>(null);
   /** sube cuando él (Daniel) llega al cuarto mientras estás con otro: entra */
   const [llegaEl, setLlegaEl] = useState(0);
 
@@ -1024,6 +1025,7 @@ export default function Paseo() {
         onCapa={setCapaActo}
         tapaDesde={enCurso ? tapaActo : null}
         camara={camaraActo}
+        foco={focoActo}
         burbuja={burbuja}
         bolita={bolita}
         efecto={efecto}
@@ -1263,6 +1265,7 @@ export default function Paseo() {
           extra={dockVisible.length > 0 ? <div className={styles.dockActo}>{botonesDock}</div> : null}
           onTapa={setTapaActo}
           camara={camaraActo}
+          foco={focoActo}
           onFin={alTerminar}
         />
       )}

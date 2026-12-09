@@ -272,6 +272,8 @@ interface Props {
   onCapa?: (g: SVGGElement | null) => void;
   /** en el acto: dónde empieza (en px de la ventana) el panel de abajo; la cámara sube para que el piso quede arriba de él */
   tapaDesde?: number | null;
+  /** en el acto: a dónde se acerca la cámara (lo escribe el momento en cada cuadro) */
+  foco?: { current: Foco | null };
   /** la cámara en cada fotograma, para poner cosas de pantalla (burbujas) sobre un punto del cuarto */
   camara?: { current: Camara | null };
 }
@@ -283,6 +285,13 @@ export interface Camara {
   escala: number;
   izq: number;
   arriba: number;
+}
+
+/** A dónde se acerca la cámara en el acto: el punto del cuarto que queda al centro y cuánto se acerca. */
+export interface Foco {
+  x: number;
+  y: number;
+  k: number;
 }
 
 type FaseAbrazo = 'ir' | 'abrir' | 'abrazar' | 'mantener' | 'soltar' | 'despues';
@@ -349,6 +358,8 @@ export function Escenario(props: Props) {
   // cuánto sube la cámara (en unidades del cuarto) y hasta dónde quiere llegar
   const camY = useRef(0);
   const camYMeta = useRef(0);
+  // lo cerca que está la cámara: `t` va de 0 (lejos, como al caminar) a 1 (encima de la pareja)
+  const zoom = useRef({ x: 0, y: 0, k: 1, t: 0 });
   const [lluvia, setLluvia] = useState<{ n: number; x: number } | null>(null);
 
   // Al entrar a otro cuarto: aparece junto a la puerta por la que entró.
@@ -558,6 +569,25 @@ export function Escenario(props: Props) {
         camY.current = Math.abs(dy) < 0.3 ? camYMeta.current : camY.current + dy * Math.min(1, dt * 5);
         cambio = true;
       }
+      // la cámara se acerca a la pareja (o se aleja) de a poco
+      const meta = v.acto && v.foco?.current ? v.foco.current : null;
+      const z = zoom.current;
+      if (meta && z.t < 0.001) {
+        z.x = meta.x;
+        z.y = meta.y;
+        z.k = meta.k;
+      }
+      const tMeta = meta ? 1 : 0;
+      const az = Math.min(1, dt * 2.6);
+      if (z.t !== tMeta || (meta && (Math.abs(meta.x - z.x) > 0.05 || Math.abs(meta.y - z.y) > 0.05 || Math.abs(meta.k - z.k) > 0.001))) {
+        z.t = Math.abs(tMeta - z.t) < 0.002 ? tMeta : z.t + (tMeta - z.t) * az;
+        if (meta) {
+          z.x += (meta.x - z.x) * az;
+          z.y += (meta.y - z.y) * az;
+          z.k += (meta.k - z.k) * az;
+        }
+        cambio = true;
+      }
       if (cambio) setFrame((n) => (n + 1) % 1000000);
       raf = requestAnimationFrame(paso);
     };
@@ -569,14 +599,32 @@ export function Escenario(props: Props) {
   const vw = vistaAncho(tam.w, tam.h);
   const camX = camara(p.x, vw, ancho);
   camYMeta.current = props.acto ? subida(props.tapaDesde ?? null, tam, vw, caja.current) : 0;
+  // Lo que se ve: el cuarto como al caminar o, en el acto, de cerca sobre la pareja (la pareja al
+  // centro del hueco entre la barra de arriba y el panel de abajo).
+  const escala0 = Math.max(tam.w / vw, tam.h / ALTO);
+  const z = zoom.current;
+  const kz = 1 + (z.k - 1) * z.t;
+  const vbW = vw / kz, vbH = ALTO / kz, escalaZ = escala0 * kz;
+  let vbX = camX, vbY = camY.current;
+  if (z.t > 0.001) {
+    const izq0 = (tam.w - vw * escala0) / 2, arriba0 = (tam.h - ALTO * escala0) / 2;
+    const r0 = caja.current?.getBoundingClientRect();
+    const piso = props.tapaDesde != null && r0 ? props.tapaDesde - r0.top - 10 : tam.h;
+    const yc = (TECHO_PX + piso) / 2;
+    let zX = z.x - (tam.w / 2 - izq0) / escalaZ;
+    let zY = z.y - (yc - arriba0) / escalaZ;
+    if (ancho > vbW) zX = Math.max(0, Math.min(ancho - vbW, zX));
+    zY = Math.max(-20, Math.min(ALTO - (piso - arriba0) / escalaZ, zY));
+    vbX = camX + (zX - camX) * z.t;
+    vbY = camY.current + (zY - camY.current) * z.t;
+  }
   if (props.camara) {
     // con `slice` se ve el centro del viewBox: esto es lo que de verdad queda en la ventana
-    const escala = Math.max(tam.w / vw, tam.h / ALTO);
     const r = caja.current?.getBoundingClientRect();
     props.camara.current = {
-      x: camX + (vw - tam.w / escala) / 2,
-      y: camY.current + (ALTO - tam.h / escala) / 2,
-      escala,
+      x: vbX + (vbW - tam.w / escalaZ) / 2,
+      y: vbY + (vbH - tam.h / escalaZ) / 2,
+      escala: escalaZ,
       izq: r?.left ?? 0,
       arriba: r?.top ?? 0,
     };
@@ -667,7 +715,7 @@ export function Escenario(props: Props) {
       data-tour="escena"
       aria-label="Escena. Toca o mantén el dedo para caminar."
     >
-      <svg className={styles.svg} viewBox={`${f1(camX)} ${f1(camY.current)} ${f1(vw)} ${ALTO}`} preserveAspectRatio="xMidYMid slice" role="img" aria-label="Tu lugar">
+      <svg className={styles.svg} viewBox={`${f1(vbX)} ${f1(vbY)} ${f1(vbW)} ${f1(vbH)}`} preserveAspectRatio="xMidYMid slice" role="img" aria-label="Tu lugar">
         <Cuarto escena={escena} ancho={ancho} luz={luz} puertas={puertas} />
         {/* La lencería que dejaste: en el piso con la mancha hacia arriba; con brillo si sigue húmeda. */}
         {(props.tiradas ?? []).map((t, i) => {
