@@ -1,7 +1,7 @@
 'use client';
 
 import { ELLA_3D, contacto3D, dibujarCuerpo3D, oscurecer } from '../cuerpo3d/cuerpo-3d';
-import { vergaDeLado, vergaDesdeArriba, vergaRayos } from '../cuerpo3d/verga-2d';
+import { embarrado, lecheDeOtro, vergaDeLado, vergaDesdeArriba, vergaRayos } from '../cuerpo3d/verga-2d';
 import type { Pose3D, RopaElla } from '../cuerpo3d/cuerpo-3d';
 import type { Gesto } from '../caras/caras-lista-de-gestos';
 import { ACTO_EN_ESCENA } from '../datos/textos-pantalla-sistemas';
@@ -33,9 +33,19 @@ interface PropsRayos {
   /** se está viniendo ahorita */
   espasmo: boolean;
   piel: string;
+  /** lo blanco de otro que todavía trae ella adentro (0 a 1) */
+  otro?: number;
+  /** qué tanto se le ha embarrado a él en la verga (0 a 1) */
+  embarra?: number;
+  /** de quién es lo blanco (ya con el nombre) */
+  deQuien?: string;
+  /** ella se está viniendo: lo suyo corre por el canal hacia afuera */
+  ellaViene?: boolean;
+  /** cuántas veces se vino ella (lo mojado que queda) */
+  mojada?: number;
 }
 
-export function RayosX({ x, y, angulo, hondo, leche, espasmo, piel }: PropsRayos) {
+export function RayosX({ x, y, angulo, hondo, leche, espasmo, piel, otro = 0, embarra = 0, deQuien = '', ellaViene = false, mojada = 0 }: PropsRayos) {
   const R = 40;
   const L = 58;
   const ent = -30; // la entrada, del lado de donde viene él
@@ -69,6 +79,31 @@ export function RayosX({ x, y, angulo, hondo, leche, espasmo, piel }: PropsRayos
           />
           {/* la verga */}
           <g transform={`translate(${f(raiz)} 0)`} dangerouslySetInnerHTML={{ __html: vergaDeLado(L - 2, 11, piel, borde) }} opacity="0.95" />
+          {/* lo de otro: al fondo, apretado contra la punta, y lo que se le va pegando en la verga */}
+          {otro > 0 && (
+            <>
+              <g dangerouslySetInnerHTML={{ __html: lecheDeOtro(Math.min(fondo - 3, punta + 3 + (fondo - punta) * 0.45), 0, Math.max(3.4, (fondo - punta) * 0.5), 3.6, otro) }} />
+              {/* empujado contra la punta: se abre en dos y se corre por los lados del glande */}
+              {[-1, 1].map((sg) => (
+                <ellipse key={sg} cx={f(punta - 2)} cy={f(sg * 5.6)} rx={f(2.4 + 2 * otro)} ry={f(1.3 + 0.6 * otro)} fill="#fbfaf3" opacity={f(0.55 + 0.4 * otro)} />
+              ))}
+              {/* gotas en las paredes, de las que salen con cada empujón */}
+              {[0.2, 0.45, 0.7].map((q, i) => (
+                <ellipse key={q} cx={f(ent + (punta - ent) * q)} cy={f((i % 2 ? -1 : 1) * 6.2)} rx="1.6" ry="1" fill="#fbfaf3" opacity={f(0.3 + 0.6 * embarra)} />
+              ))}
+            </>
+          )}
+          {embarra > 0 && <g dangerouslySetInnerHTML={{ __html: embarrado([punta - 1, 0], [raiz + 4, 0], 11, embarra) }} />}
+          {/* lo de ella: moja las paredes y, cuando se viene, corre hacia afuera alrededor de la verga */}
+          {mojada > 0 && (
+            <path d={`M${ent} -6.6 L${f(fondo)} -3.9 M${ent} 6.6 L${f(fondo)} 3.9`} stroke="#bfe3ff" strokeWidth={f(0.8 + Math.min(3, mojada) * 0.5)} opacity="0.75" strokeLinecap="round" />
+          )}
+          {ellaViene &&
+            [-1, 1].flatMap((sg) =>
+              [0, 1, 2].map((i) => (
+                <ellipse key={`${sg}${i}`} cx={f(fondo - 4 - i * 9)} cy={f(sg * (6 - i * 0.4))} rx="3.4" ry="1.5" fill="#dff1ff" className={styles.fluyeRx} style={{ animationDelay: `${i * 0.14 + (sg > 0 ? 0.07 : 0)}s` }} />
+              )),
+            )}
           {/* lo que la va llenando */}
           {lleno > 0 && (
             <>
@@ -88,6 +123,11 @@ export function RayosX({ x, y, angulo, hondo, leche, espasmo, piel }: PropsRayos
       <text y={R + 13} textAnchor="middle" fontSize="7.5" fill="#7fe3ff" letterSpacing="1.6" fontWeight="700">
         {ACTO_EN_ESCENA.etiquetaRayos}
       </text>
+      {otro > 0 && deQuien && (
+        <text y={R + 22} textAnchor="middle" fontSize="6.2" fill="#fbfaf3" letterSpacing="0.6" fontStyle="italic">
+          {ACTO_EN_ESCENA.deOtro.replace('{p}', deQuien)}
+        </text>
+      )}
     </g>
   );
 }
@@ -111,10 +151,16 @@ interface PropsVista {
   escurre: boolean;
   /** las manos de él en su cadera */
   manos: boolean;
+  /** lo blanco de otro adentro de ella (0 a 1) y lo que ya trae él embarrado (0 a 1) */
+  otro?: number;
+  embarra?: number;
+  /** ella se está viniendo (sale a chorros) y cuántas veces se vino (lo mojado que lo deja) */
+  ellaViene?: boolean;
+  mojada?: number;
   onCerrar: () => void;
 }
 
-export function VistaDeEl({ n, gesto, ropa, giro, inclinar, hacia, hondo, piel, rayos, leche, espasmo, escurre, manos, onCerrar }: PropsVista) {
+export function VistaDeEl({ n, gesto, ropa, giro, inclinar, hacia, hondo, piel, rayos, leche, espasmo, escurre, manos, otro = 0, embarra = 0, ellaViene = false, mojada = 0, onCerrar }: PropsVista) {
   const W = 240;
   const H = 210;
   const pov: Pose3D = { ...n, apoyo: 0, inclinar };
@@ -143,12 +189,29 @@ export function VistaDeEl({ n, gesto, ropa, giro, inclinar, hacia, hondo, piel, 
         {rayos && hacia === 'entrada' && (
           <g>
             <g dangerouslySetInnerHTML={{ __html: vergaRayos([cx, cy], [cx, cy - largo * hondo], ancho * 0.92) }} />
+            {otro > 0 && <g dangerouslySetInnerHTML={{ __html: lecheDeOtro(cx, cy - largo * hondo - 8, 9, 7, otro) }} />}
             {lleno > 0 && <ellipse cx={cx} cy={cy - largo * hondo - 4} rx={6 + lleno * 10} ry={5 + lleno * 6} fill="#fbfbf6" opacity="0.92" />}
             {espasmo && [0, 1, 2].map((i) => <ellipse key={i} cx={cx} cy={cy - largo * hondo - 6} rx="4" ry="6" fill="#fff" className={styles.chorroVista} style={{ animationDelay: `${i * 0.15}s` }} />)}
           </g>
         )}
         {/* su verga, desde abajo */}
         <g dangerouslySetInnerHTML={{ __html: vergaDesdeArriba(cx, H + 30, cy, ancho, piel, borde, hondo < 0.12 ? 1 - hondo / 0.12 : 0) }} />
+        {/* lo mojado que lo deja ella: brillo en la verga y en la panza */}
+        {hacia === 'entrada' && mojada > 0 && (
+          <g opacity={Math.min(0.85, 0.35 + mojada * 0.15)}>
+            {[-1, 1].map((sg) => (
+              <path key={sg} d={`M${f(cx + sg * ancho * 0.42)} ${f(cy + 4)} q${sg * 2} 24 ${sg * 1} 52`} stroke="#d9eeff" strokeWidth="2" fill="none" strokeLinecap="round" />
+            ))}
+            <ellipse cx={cx} cy={H - 14} rx={20 + mojada * 8} ry="5" fill="#bfe0f7" opacity="0.5" />
+          </g>
+        )}
+        {/* cuando se viene: le sale a chorros sobre la verga y la panza */}
+        {hacia === 'entrada' && ellaViene &&
+          [-1.5, -0.5, 0.5, 1.5].map((k, i) => (
+            <path key={i} d={`M${f(cx + k * 3)} ${f(cy)} q${f(k * 14)} -8 ${f(k * 30)} ${f(22 + i * 6)}`} stroke="#e4f3ff" strokeWidth={2.8 - i * 0.3} fill="none" strokeLinecap="round" className={styles.chorroElla} style={{ animationDelay: `${i * 0.12}s` }} />
+          ))}
+        {/* lo que se le pegó: él lo ve en su propia verga cada vez que la saca */}
+        {hacia === 'entrada' && embarra > 0 && <g dangerouslySetInnerHTML={{ __html: embarrado([cx, cy + 2], [cx, H + 30], ancho, embarra) }} />}
         {/* su panza y su cadera, que se acercan con cada empujón */}
         <path d={`M-20 ${f(H + 10)} Q${cx} ${f(base - 4)} ${W + 20} ${f(H + 10)} L${W + 20} ${H + 40} L-20 ${H + 40} Z`} fill={oscurecer(piel, 0.06)} stroke={borde} strokeWidth="1.4" />
         {/* la boca de ella alrededor */}

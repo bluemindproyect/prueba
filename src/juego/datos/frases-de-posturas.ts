@@ -91,3 +91,17 @@ export const lineaDePostura = (p: PosturaTexto, rng: Rng = Math.random, evitar =
 };
 export const lineaAdentro = (rng: Rng = Math.random): string => pick(ADENTRO, rng);
 export const lineaEnLaBoca = (rng: Rng = Math.random): string => pick(EN_LA_BOCA, rng);
+
+/** Cuando te vienes tú: lo aprietas, tiemblas y lo empapas. */
+const CLIMAX_ELLA: readonly string[] = [
+  'Te vienes apretándolo adentro, con las piernas temblando. Le empapas los muslos y las sábanas.',
+  'Se te escapa un chorro caliente alrededor de su verga. «¡Ay, no pares… no pares!»',
+  'Te corres con la boca abierta y sin aire. Lo mojas hasta los huevos.',
+  'Lo aprietas tan fuerte que él se queja. «Uf… me estás exprimiendo.» Escurres por sus muslos.',
+  'Gimes contra su hombro mientras te vienes. Él siente cómo lo empapas y se ríe bajito.',
+];
+
+export function climaxElla(rng: Rng = Math.random, evitar = ''): string {
+  const l = CLIMAX_ELLA.filter((x) => x !== evitar);
+  return l[Math.floor(rng() * l.length) % l.length];
+}

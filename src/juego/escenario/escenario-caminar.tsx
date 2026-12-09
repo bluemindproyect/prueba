@@ -186,6 +186,17 @@ interface Props {
   onCapa?: (g: SVGGElement | null) => void;
   /** en el acto: dónde empieza (en px de la ventana) el panel de abajo; la cámara sube para que el piso quede arriba de él */
   tapaDesde?: number | null;
+  /** la cámara en cada fotograma, para poner cosas de pantalla (burbujas) sobre un punto del cuarto */
+  camara?: { current: Camara | null };
+}
+
+/** Dónde está la cámara: de un punto del cuarto (u, v) a la ventana es `izq + (u - x) * escala`, `arriba + (v - y) * escala`. */
+export interface Camara {
+  x: number;
+  y: number;
+  escala: number;
+  izq: number;
+  arriba: number;
 }
 
 type FaseAbrazo = 'ir' | 'abrir' | 'abrazar' | 'mantener' | 'soltar' | 'despues';
@@ -470,6 +481,18 @@ export function Escenario(props: Props) {
   const vw = vistaAncho(tam.w, tam.h);
   const camX = camara(p.x, vw, ancho);
   camYMeta.current = props.acto ? subida(props.tapaDesde ?? null, tam, vw, caja.current) : 0;
+  if (props.camara) {
+    // con `slice` se ve el centro del viewBox: esto es lo que de verdad queda en la ventana
+    const escala = Math.max(tam.w / vw, tam.h / ALTO);
+    const r = caja.current?.getBoundingClientRect();
+    props.camara.current = {
+      x: camX + (vw - tam.w / escala) / 2,
+      y: camY.current + (ALTO - tam.h / escala) / 2,
+      escala,
+      izq: r?.left ?? 0,
+      arriba: r?.top ?? 0,
+    };
+  }
 
   const tocar = (ev: ReactPointerEvent<HTMLDivElement>) => {
     if (bloqueado) return;

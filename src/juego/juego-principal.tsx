@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import { Escenario } from './escenario/escenario-caminar';
+import type { Camara } from './escenario/escenario-caminar';
 import type { Burbuja, Figura } from './escenario/escenario-caminar';
 import { Momento } from './escenas/escena-momento-intimo';
 import type { ResiduoFin } from './escenas/escena-momento-intimo';
@@ -253,6 +254,8 @@ export default function Paseo() {
   const [capaActo, setCapaActo] = useState<SVGGElement | null>(null);
   // dónde empieza el panel del acto: el cuarto sube para que la pareja no quede debajo
   const [tapaActo, setTapaActo] = useState<number | null>(null);
+  // la cámara del cuarto, para que las burbujas del acto queden sobre las cabezas
+  const camaraActo = useRef<Camara | null>(null);
   /** sube cuando él (Daniel) llega al cuarto mientras estás con otro: entra */
   const [llegaEl, setLlegaEl] = useState(0);
 
@@ -634,7 +637,7 @@ export default function Paseo() {
     guardado.registrar('con-el', { lugar: s.lugar, rastro: !!otro });
   };
 
-  const alTerminar = (final: Final, alcanzado: number, reaccion?: Reaccion, mamada?: MamadaResultado, segundos = 0, residuo?: ResiduoFin, veces = 0) => {
+  const alTerminar = (final: Final, alcanzado: number, reaccion?: Reaccion, mamada?: MamadaResultado, segundos = 0, residuo?: ResiduoFin, veces = 0, vecesElla = 0) => {
     const m = enCurso;
     if (!m) return;
     if (!m.con) {
@@ -666,6 +669,8 @@ export default function Paseo() {
       s = metaDelMomento(s, con.id, Math.max(veces, mamada?.orgasmos ?? 0, final === 'completo' ? 1 : 0));
       // Quedaste sin ropa: ¿cómo te vistes?
       if (final !== 'visto') s = situacionVestir(s, true);
+      // Te viniste en tu cama: lo que soltaste deja la mancha en las sábanas.
+      if (vecesElla > 0 && s.lugar === 'casa-habitacion') s = { ...s, rastros: { ...s.rastros, sabanas: true } };
     }
     eRef.current = s;
     setE(s);
@@ -900,6 +905,7 @@ export default function Paseo() {
         xElla={xElla}
         onCapa={setCapaActo}
         tapaDesde={enCurso ? tapaActo : null}
+        camara={camaraActo}
         burbuja={burbuja}
         bolita={bolita}
         efecto={efecto}
@@ -1137,6 +1143,7 @@ export default function Paseo() {
           entra={e.senal.entra + llegaEl}
           extra={dockVisible.length > 0 ? <div className={styles.dockActo}>{botonesDock}</div> : null}
           onTapa={setTapaActo}
+          camara={camaraActo}
           onFin={alTerminar}
         />
       )}

@@ -196,6 +196,15 @@ export const ACTO_EN_ESCENA = {
   cerrarVista: 'Cerrar su vista',
   etiquetaRayos: 'RAYOS X',
   etiquetaVista: 'LO QUE VE ÉL',
+  deOtro: 'lo blanco es de {p}',
+  postura: 'Postura',
+  ritmo: 'Ritmo',
+  medidorEl: 'él',
+  medidorElla: 'tú',
+  excitacionElla: 'Lo cerca que estás tú',
+  vecesElla: 'Te viniste {k} veces',
+  loVioChip: '😳 {n} lo vio',
+  queHaces: '¿Qué le dices?',
 } as const;
 
 /** Las posturas del momento: icono y nombre del botón. Las poses viven en `ajustes.json` → `actos.momento.posturas`. */

@@ -47,7 +47,7 @@ export const aEscena = (p: P2, x: number, s: number, sube: number, piso: number)
 const cruz = (a: P2, b: P2): number => a[0] * b[1] - a[1] * b[0];
 
 /**
- * Acomoda a la pareja. `hondo` va de 0 (la punta apenas toca) a 1 (hasta el fondo).
+ * Acomoda a la pareja. `hondo` va de 0 (la punta apenas toca) a 1 (hasta el fondo); negativo, la sacó.
  * `ellaX` y `otroX` son donde se pararían sin acomodarse; `reparto` pasa a ella parte del empuje.
  */
 export function encajar(o: {
@@ -64,7 +64,8 @@ export function encajar(o: {
   piso: number;
 }): Encaje {
   const { ella, el, elev, piso } = o;
-  const hondo = Math.max(0, Math.min(1, o.hondo));
+  // negativo: la sacó (se separa sobre el mismo eje)
+  const hondo = Math.max(-0.6, Math.min(1, o.hondo));
   const sube0 = o.ellaSube ?? 0;
   const kE = contacto3D(ella.pj, ella.n, ella.giro, elev);
   const meta = o.hacia === 'boca' ? kE.boca : kE.entrada;

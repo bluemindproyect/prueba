@@ -27,14 +27,17 @@ import type { Tramo } from '../datos/frases-del-momento';
 import { ELLA_3D, articulaciones3D, contacto3D, hombre3D, poseDeElla, poseDeEl, ropaDeElla, dibujarCuerpo3D } from '../cuerpo3d/cuerpo-3d';
 import { POSTURAS, aEscena, encajar, esPostura, hondoDe } from '../animaciones/animacion-posturas';
 import type { IdPostura } from '../animaciones/animacion-posturas';
-import { lineaAdentro, lineaDePostura, lineaEnLaBoca } from '../datos/frases-de-posturas';
+import { climaxElla, lineaAdentro, lineaDePostura, lineaEnLaBoca } from '../datos/frases-de-posturas';
+import { Burbuja, Medidor, Pildora, partirLinea } from './hud-del-acto';
+import type { Camara } from '../escenario/escenario-caminar';
 import { RayosX, VistaDeEl } from './vista-rayos-x';
 import { vergaRayos } from '../cuerpo3d/verga-2d';
 import { manchasSvg } from '../cuerpo3d/manchas';
 import type { DondeManchas } from '../cuerpo3d/manchas';
 import { ACTOS, variable } from '../ajustes/ajustes';
-import { LINEAS_RESIDUO, RESPUESTAS_RESIDUO } from '../datos/textos-lenceria';
-import type { RespuestaResiduo } from '../datos/textos-lenceria';
+import { EXCUSAS_RESIDUO, LINEAS_RESIDUO, PANEL_EXCUSAS, RESPUESTAS_RESIDUO, lineaSabe, pensamientoDe } from '../datos/textos-lenceria';
+import type { IdExcusa, MomentoPensamiento, RespuestaResiduo } from '../datos/textos-lenceria';
+import { CARA_CONFUSION, CARA_NO_CREE, CARA_VE_RASTRO, creeExcusa, humorAlVer } from '../reacciones/lenceria';
 import { cn } from '@/lib/cn';
 import styles from '../juego-principal.module.css';
 import hud from '../ui/sistemas-hud.module.css';
@@ -46,6 +49,8 @@ export interface ResiduoFin {
   respuestas: RespuestaResiduo[];
   /** la mentira se sostuvo (null si no mentiste) */
   mentiraOk: boolean | null;
+  /** qué tan blanca le quedó la verga con lo del otro (0 a 1) */
+  mancha?: number;
 }
 
 
@@ -119,6 +124,15 @@ const EMPUJE: Record<Ritmo, number> = MO.empuje;
 /** Cuánto sube la excitación por segundo con cada ritmo (de 0 a 96). */
 const SUBE: Record<Ritmo, number> = MO.sube;
 const SUBE_RITMO: Record<Ritmo, string> = { lento: '›', firme: '››', rapido: '›››' };
+/** Qué tan rápido se le embarra a él lo del otro, según el ritmo (por segundo, a intensidad media ~ 1/23). */
+const EMBARRA: Record<Ritmo, number> = { lento: 0.7, firme: 1, rapido: 1.5 };
+/** Qué tanto te sube a ti cada acto (en las posturas donde vas arriba, más). */
+const GUSTA_ELLA: Record<string, number> = {
+  cerca: 0.1, abrazo: 0.2, beso: 0.35, depie: 0.9,
+  perrito: 1, misionero: 0.9, piernas: 1, encima: 1.3, reves: 1.2, agachada: 0.95, sentada: 1.15, cargada: 1,
+};
+/** Qué tan blanca la tiene que traer para que él se dé cuenta. */
+const SE_NOTA = 0.22;
 const NOMBRE_RITMO: Record<Ritmo, string> = MO.nombreRitmo;
 /** Excitación (0 a 100) a la que él termina. Cada vez que la cruza, termina otra vez. */
 const TERMINA_EN = Math.min(100, variable('momento', 'TERMINA_EN', 100));
@@ -157,12 +171,14 @@ interface Props {
   extra?: ReactNode;
   /** dónde empieza (px de la ventana) el panel de abajo: el cuarto sube para que no tape a la pareja */
   onTapa?: (y: number | null) => void;
+  /** la cámara del cuarto, para poner las burbujas sobre las cabezas */
+  camara?: { current: Camara | null };
   /** cambia cuando él entra desde afuera (abriste la puerta o llegó el cerrajero) */
   entra?: number;
-  onFin: (final: Final, alcanzado: number, reaccion?: Reaccion, mamada?: ResultadoM, segundos?: number, residuo?: ResiduoFin, veces?: number) => void;
+  onFin: (final: Final, alcanzado: number, reaccion?: Reaccion, mamada?: ResultadoM, segundos?: number, residuo?: ResiduoFin, veces?: number, vecesElla?: number) => void;
 }
 
-export function Momento({ escena, ancho, capa, x, lugar, otro, nombreEl, etapa, plan, conEl = false, residuo = null, lenceria = null, entra = 0, extra = null, onTapa, onFin }: Props) {
+export function Momento({ escena, ancho, capa, x, lugar, otro, nombreEl, etapa, plan, conEl = false, residuo = null, lenceria = null, entra = 0, extra = null, onTapa, camara, onFin }: Props) {
   const [t, setT] = useState(0);
   // Lo más alto que llegó (la ropa no regresa) y cuántas veces terminó él.
   const tope = useRef(0);
@@ -171,6 +187,15 @@ export function Momento({ escena, ancho, capa, x, lugar, otro, nombreEl, etapa, 
   const vecesRef = useRef(0);
   vecesRef.current = veces;
   const [espasmo, setEspasmo] = useState(false);
+  // Lo tuyo: tu propio medidor, cuántas veces te viniste y hasta cuándo sale lo que sueltas.
+  const [tElla, setTElla] = useState(0);
+  const [vecesElla, setVecesElla] = useState(0);
+  const vecesEllaRef = useRef(0);
+  vecesEllaRef.current = vecesElla;
+  const [espasmoElla, setEspasmoElla] = useState(false);
+  const sueltaHasta = useRef(-1);
+  // El selector abierto del HUD (solo uno a la vez).
+  const [abierto, setAbierto] = useState<'postura' | 'ritmo' | 'rastro' | null>(null);
   // Cuántas veces se vino adentro (se ve por rayos X y le escurre después).
   const [leche, setLeche] = useState(0);
   // Los rayos X (ver por dentro) y su vista (lo que ve él).
@@ -193,6 +218,22 @@ export function Momento({ escena, ancho, capa, x, lugar, otro, nombreEl, etapa, 
   const [globo, setGlobo] = useState(false);
   const [panelResiduo, setPanelResiduo] = useState(false);
   const resp = useRef<ResiduoFin>({ visto: false, respuestas: [], mentiraOk: null });
+  // Lo del otro que ella trae adentro: a él se le embarra la verga cada vez que se la mete.
+  const mancha = useRef(0);
+  const embarraRef = useRef(false);
+  // Cómo se le pone la cara al verlo: lo ve, te cree o no te cree.
+  const [rastroCara, setRastroCara] = useState<'ve' | 'cree' | 'noCree' | null>(null);
+  const rastroRef = useRef<'ve' | 'cree' | 'noCree' | null>(null);
+  rastroRef.current = rastroCara;
+  // cuándo se dio cuenta (segundos de la escena)
+  const vioEn = useRef(-1);
+  const [excusas, setExcusas] = useState(false);
+  // Lo que piensas tú de él (se lee un rato y se va).
+  const [pensamiento, setPensamiento] = useState<string | null>(null);
+  const pensarHasta = useRef(-1);
+  // Cuando lo nota, la saca y se la mira un rato: se le ve blanca.
+  const mirarHasta = useRef(-1);
+  const ultimoPens = useRef('');
   const [reaccion, setReaccion] = useState<Reaccion | null>(null);
   // Segundos desde que él entró al cuarto (−1: no ha entrado). Entrar no detiene nada.
   const [desdeEntro, setDesdeEntro] = useState(-1);
@@ -230,7 +271,7 @@ export function Momento({ escena, ancho, capa, x, lugar, otro, nombreEl, etapa, 
     if (fin.current) return;
     fin.current = true;
     const alcanzado = vecesRef.current > 0 ? Math.max(TERMINA_EN, tope.current) : tope.current;
-    window.setTimeout(() => alFin.current(final, alcanzado, reaccion ?? undefined, mamadaHecha.current, segundos.current, residuo ? resp.current : undefined, vecesRef.current), espera);
+    window.setTimeout(() => alFin.current(final, alcanzado, reaccion ?? undefined, mamadaHecha.current, segundos.current, residuo ? { ...resp.current, mancha: mancha.current } : undefined, vecesRef.current, vecesEllaRef.current), espera);
   };
 
   // Sin reloj que empuje: sube solo mientras aprietas y baja despacio si sueltas.
@@ -240,12 +281,18 @@ export function Momento({ escena, ancho, capa, x, lugar, otro, nombreEl, etapa, 
       setEnActo((d) => d + 0.05);
       setDesdeEntro((d) => (d >= 0 ? d + 0.05 : d));
       segundos.current += 0.05;
+      // mientras se la mete, lo del otro se le va pegando
+      if (embarraRef.current) mancha.current = Math.min(1, mancha.current + 0.0022 * EMBARRA[ritmoRef.current] * (0.6 + intRef.current / 125));
       const f = faseRef.current;
       if (f !== 'sube' && f !== 'pasos' && f !== 'frente') return;
       // sube con el ritmo, el acto y la intensidad: más intenso, antes termina él
       const k = SUBE[ritmoRef.current] * SUBE_ACTO[actoRef.current] * (0.3 + (1.4 * intRef.current) / 100);
       if (apretaRef.current) setT((v) => v + k * GANA * 0.05);
       else setT((v) => Math.max(0, v - BAJA * 0.05));
+      // tú también subes: con el ritmo, la intensidad y lo que te gusta esa postura
+      const kE = SUBE[ritmoRef.current] * (GUSTA_ELLA[actoRef.current] ?? 0.5) * (0.3 + (1.4 * intRef.current) / 100) * 1.15;
+      if (apretaRef.current) setTElla((v) => v + kE * GANA * 0.05);
+      else setTElla((v) => Math.max(0, v - BAJA * 0.6 * 0.05));
     }, 50);
     return () => window.clearInterval(id);
   }, []);
@@ -260,11 +307,32 @@ export function Momento({ escena, ancho, capa, x, lugar, otro, nombreEl, etapa, 
     if (adentro) setLeche((v) => v + 1);
     setT(REARME);
     setEspasmo(true);
-    setLinea(adentro ? lineaAdentro(Math.random) : climaxDe(Math.random));
+    // si ya sabe y no se ha calmado, no termina como enamorado
+    const sabe = rastroRef.current === 've' || rastroRef.current === 'noCree';
+    setLinea(sabe ? lineaSabe('termina', Math.random).replace(/\{n\}/g, nombreEl) : adentro ? lineaAdentro(Math.random) : climaxDe(Math.random));
     navigator.vibrate?.([40, 50, 40, 50, 80]);
     const id = window.setTimeout(() => setEspasmo(false), 1400);
-    return () => window.clearTimeout(id);
+    // se vino adentro encima de lo del otro: lo piensas
+    const id2 = adentro && embarraRef.current ? window.setTimeout(() => pensar('adentro'), 1800) : 0;
+    return () => {
+      window.clearTimeout(id);
+      window.clearTimeout(id2);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [t]);
+
+  // Te vienes tú: lo aprietas, tiemblas y sueltas; lo que sale moja y mancha.
+  useEffect(() => {
+    if (tElla < TERMINA_EN) return;
+    setVecesElla((v) => v + 1);
+    setTElla(35);
+    setEspasmoElla(true);
+    sueltaHasta.current = segundos.current + 3;
+    setLinea((l) => climaxElla(Math.random, l));
+    navigator.vibrate?.([60, 40, 60, 40, 120]);
+    const id = window.setTimeout(() => setEspasmoElla(false), 2200);
+    return () => window.clearTimeout(id);
+  }, [tElla]);
 
   /** Él entra al cuarto: los ve y reacciona, pero el acto sigue hasta que tú lo pares. */
   const entrar = () => {
@@ -318,19 +386,22 @@ export function Momento({ escena, ancho, capa, x, lugar, otro, nombreEl, etapa, 
     resp.current = { ...resp.current, respuestas: [...resp.current.respuestas, r] };
     const n = (x: string) => x.replace(/\{n\}/g, nombreEl);
     if (r === 'mentir') {
-      // Funciona si no te toca ahí; de pie o de perrito te toca, y casi siempre se cae.
-      const ok = acto === 'cerca' || acto === 'abrazo' || acto === 'beso' || Math.random() < 0.3;
-      resp.current = { ...resp.current, mentiraOk: ok };
-      setLinea(n(ok ? LINEAS_RESIDUO.mentirBien : LINEAS_RESIDUO.mentirMal));
-      if (ok) setGlobo(false);
-      setPanelResiduo(!ok);
-    } else if (r === 'gaslight') {
+      // primero eliges la excusa
+      resp.current = { ...resp.current, respuestas: resp.current.respuestas.slice(0, -1) };
+      setExcusas(true);
+      return;
+    }
+    setAbierto(null);
+    if (r === 'gaslight') {
       setIntensidad((x) => Math.min(100, x + 25));
       setRitmo('rapido');
       setLinea(n(LINEAS_RESIDUO.gaslight));
       setGlobo(false);
       setPanelResiduo(false);
+      setRastroCara('cree');
+      window.setTimeout(() => pensar('cree'), 2400);
     } else if (r === 'detener') {
+      setRastroCara('noCree');
       setLinea(n(LINEAS_RESIDUO.detener));
       setGlobo(false);
       setPanelResiduo(false);
@@ -346,6 +417,38 @@ export function Momento({ escena, ancho, capa, x, lugar, otro, nombreEl, etapa, 
       setPanelResiduo(false);
     }
     navigator.vibrate?.(20);
+  };
+
+  /**
+   * Le dices una excusa. Se la cree según la excusa, lo blanca que ya la trae, si se la estás
+   * dejando meter (te está tocando ahí) y lo celoso que anda.
+   */
+  const elegirExcusa = (id: IdExcusa) => {
+    const ex = EXCUSAS_RESIDUO[id];
+    const ok = creeExcusa(ex.cree, mancha.current, etapa, embarraRef.current);
+    resp.current = { ...resp.current, respuestas: [...resp.current.respuestas, 'mentir'], mentiraOk: ok };
+    setExcusas(false);
+    if (ok) setAbierto(null);
+    setLinea(ex[ok ? 'bien' : 'mal'].replace(/\{n\}/g, nombreEl));
+    setRastroCara(ok ? 'cree' : 'noCree');
+    if (ok) {
+      // se calma y sigue, más duro
+      setGlobo(false);
+      setPanelResiduo(false);
+      setRitmo('rapido');
+      setIntensidad((x) => Math.min(100, x + 20));
+      window.setTimeout(() => pensar('cree'), 2400);
+    }
+    navigator.vibrate?.(ok ? 20 : [30, 40, 30]);
+  };
+
+  /** Lo que piensas de él: aparece un rato en lugar de la línea. */
+  const pensar = (clave: MomentoPensamiento) => {
+    if (!residuo || fin.current) return;
+    const crudo = pensamientoDe(clave, Math.random, ultimoPens.current);
+    ultimoPens.current = crudo;
+    setPensamiento(crudo.replace(/\{n\}/g, nombreEl).replace(/\{p\}/g, residuo.nombre));
+    pensarHasta.current = segundos.current + 5.5;
   };
 
   /** Eliges un acto; si tocas el que ya está, lo paras (vuelves a solo acercarte). */
@@ -448,6 +551,10 @@ export function Momento({ escena, ancho, capa, x, lugar, otro, nombreEl, etapa, 
       ? 'miedo'
       : entro && !seFue
         ? 'avergonzado'
+        : rastroCara === 've'
+          ? segundos.current - vioEn.current < 3.5 ? CARA_CONFUSION : CARA_VE_RASTRO[Math.max(0, Math.min(5, etapa))]
+          : rastroCara === 'noCree'
+            ? CARA_NO_CREE[Math.max(0, Math.min(5, etapa))]
         : acto === 'cerca'
           ? 'nervioso'
           : acto === 'abrazo' || acto === 'beso'
@@ -481,6 +588,8 @@ export function Momento({ escena, ancho, capa, x, lugar, otro, nombreEl, etapa, 
             : Math.floor(enActo / 5) % 2 === 0
               ? DETRAS_EL
               : ENCIMA_EL;
+  // La sacó para mirársela: agacha la cabeza.
+  const seLaMira = segundos.current < mirarHasta.current;
 
   const caraEl =
     entro && r
@@ -504,7 +613,8 @@ export function Momento({ escena, ancho, capa, x, lugar, otro, nombreEl, etapa, 
   const ereccion = mamando ? 1 : Math.min(1, 0.3 + tt / 90);
   // El rastro del otro se le ve desde que se desnuda; a los pocos segundos él mira hacia abajo.
   const conRastro = conEl && !!residuo && desnudoEl;
-  const residuoBr = !conRastro ? 0 : acto === 'depie' || esPostura(acto) ? 0.45 + 0.55 * Math.abs(Math.sin(enActo * EMPUJE[ritmo] * 0.5)) : 0.55;
+  // A él solo se le pega si se la mete; lo que ya trae se le queda aunque la saque.
+  const residuoBr = conRastro ? mancha.current : 0;
   // Él recoge el top del suelo cuando entra.
   const topX = entro ? puertaX + 62 : centro + 92;
   const corrida = veces > 0 || (mamando && (mm?.fase === 'corrida' || pasoElFinal));
@@ -528,13 +638,14 @@ export function Momento({ escena, ancho, capa, x, lugar, otro, nombreEl, etapa, 
   const poseElla3D = { ...poseDeElla(poseElla), apoyo: apoyoElla };
   // Hay penetración en las posturas y de pie, ya sin ropa.
   const penetra = (!!postura || depie) && desnudoEl;
+  embarraRef.current = conRastro && penetra && fase !== 'parando';
   // Se le levanta con la excitación; después de terminar afuera baja un poco (adentro se queda).
-  const poseOtroBase3D = poseDeEl({ ...poseOtro, ereccion: penetra ? 1 : espasmo && !mamando ? 0.55 : ereccion });
+  const poseOtroBase3D = poseDeEl({ ...poseOtro, cab: seLaMira ? (poseOtro.cab ?? 0) + 24 : poseOtro.cab, ereccion: penetra ? 1 : espasmo && !mamando ? 0.55 : ereccion });
 
   // Que embonen: la verga de él llega a la entrada de ella (o a su boca) con lo hondo que pide el vaivén.
   const mamaBoca = mamando && !pasoElFinal;
   const [hMin, hMax] = mamando ? HONDO_MAMADA[profM] : postura?.hondo ?? HONDO_DEPIE;
-  const hondo = mamando ? (mm?.fase === 'corrida' ? hMax : hMin + (hMax - hMin) * env) : espasmo ? hMax : hondoDe([hMin, hMax], faseEmpuje, intensidad);
+  const hondo = mamando ? (mm?.fase === 'corrida' ? hMax : hMin + (hMax - hMin) * env) : seLaMira ? -0.45 : espasmo ? hMax : hondoDe([hMin, hMax], faseEmpuje, intensidad);
   const subeBase = mamando ? subeM : 0;
   const enc = penetra || mamaBoca
     ? encajar({
@@ -565,7 +676,13 @@ export function Momento({ escena, ancho, capa, x, lugar, otro, nombreEl, etapa, 
       })()
     : null;
   // La boca de ella: por ahí le escurre cuando él se viene en la mamada.
-  const boca = aEscena(contacto3D(pjElla, poseElla3D, ellaGira, ELEV).boca, ellaX, SE, ellaSube, PISO);
+  const kElla = contacto3D(pjElla, poseElla3D, ellaGira, ELEV);
+  const boca = aEscena(kElla.boca, ellaX, SE, ellaSube, PISO);
+  // Por donde sale lo tuyo cuando te vienes (con él adentro, alrededor de su verga).
+  const entradaElla: [number, number] = verga ? [verga.entrada[0], verga.entrada[1]] : aEscena(kElla.entrada, ellaX, SE, ellaSube, PISO);
+  const sueltas = segundos.current < sueltaHasta.current;
+  // La cabeza de él (para su burbuja).
+  const bocaOtro = aEscena(contacto3D(pjEl, poseOtro3D, otroGira, ELEV).boca, otroX, SC, 0, PISO);
   const escurreBoca = (mamando && (mm?.fase === 'corrida' || pasoElFinal)) || segundos.current < escurreHasta.current;
   // Con penetración o en la mamada se dibuja él primero y ella encima: lo que entró queda tapado.
   const enfrente = mamando || penetra;
@@ -580,7 +697,7 @@ export function Momento({ escena, ancho, capa, x, lugar, otro, nombreEl, etapa, 
   const pjDaniel = hombre3D(LOOK_EL);
   const ropaDaniel = { arriba: LOOK_EL.ropa, abajo: LOOK_EL.pantalon, zapatos: ROPA_EL.zapatos };
   // Mojada y despeinada: la cara 3D lo cuenta con el sudor y el brillo.
-  const gestoElla = g(caraElla);
+  const gestoElla = g(espasmoElla ? 'orgasmo' : caraElla);
   const gestoEllaFinal: Gesto = t >= 78 - intensidad * 0.4 ? { ...gestoElla, extras: [...gestoElla.extras, 'sudor', 'brillo'] as Gesto['extras'] } : gestoElla;
 
   // Jadea (el pecho sube y baja rápido) cuando el acto ya va en serio y la intensidad es alta.
@@ -599,31 +716,64 @@ export function Momento({ escena, ancho, capa, x, lugar, otro, nombreEl, etapa, 
     </g>
   );
 
-  // Él mira hacia abajo y lo ve: sale el globo con el otro y tus respuestas.
+  // Cuando ya la trae blanca, la saca, se la mira y lo ve: sale el globo con el otro y tus respuestas.
+  const loNota = conRastro && mancha.current >= SE_NOTA;
   useEffect(() => {
-    if (!conRastro || vio) return;
-    const id = window.setTimeout(() => {
-      setVio(true);
-      setGlobo(true);
-      setPanelResiduo(true);
-      resp.current = { ...resp.current, visto: true };
-      setLinea(LINEAS_RESIDUO.ve.replace(/\{n\}/g, nombreEl));
-      navigator.vibrate?.([20, 40, 20]);
-    }, 2600);
-    return () => window.clearTimeout(id);
-  }, [conRastro, vio, nombreEl]);
+    if (!loNota || vio) return;
+    setVio(true);
+    setGlobo(true);
+    setPanelResiduo(true);
+    setRastroCara('ve');
+    setAbierto('rastro');
+    mirarHasta.current = segundos.current + 3.2;
+    vioEn.current = segundos.current;
+    resp.current = { ...resp.current, visto: true };
+    setLinea(LINEAS_RESIDUO.ve.replace(/\{n\}/g, nombreEl));
+    navigator.vibrate?.([20, 40, 20]);
+  }, [loNota, vio, nombreEl]);
+
+  // Mientras se la mete con lo del otro adentro, a ratos piensas en él.
+  const pensando = conRastro && penetra;
+  useEffect(() => {
+    if (!pensando) return;
+    const toca = () => {
+      if (mancha.current < 0.06 || faseRef.current === 'parando') return;
+      const r = resp.current;
+      pensar(r.mentiraOk || r.respuestas.includes('gaslight') ? 'cree' : r.visto ? 'lovio' : 'mancha');
+    };
+    const primero = window.setTimeout(toca, 4200);
+    const id = window.setInterval(toca, 10500);
+    return () => {
+      window.clearTimeout(primero);
+      window.clearInterval(id);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [pensando]);
 
   // La frase cambia sola cada ~5 s mientras la escena sigue; al final se queda una.
   useEffect(() => {
     if (fase === 'pasos' || fase === 'decide' || fase === 'parando' || fase === 'frente' || fase === 'mamada') return;
+    // Él ya sabe y no le has cerrado la boca: lo que dice va con lo que siente (primero no entiende,
+    // luego tristeza o enojo). La línea de cuando lo ve se queda un rato.
+    if (rastroCara === 've' || rastroCara === 'noCree') {
+      let n = rastroCara === 've' ? 0 : 2;
+      const humor = humorAlVer(etapa);
+      const sig = (l: string) => lineaSabe(n++ < 1 ? 'confusion' : humor, Math.random, l).replace(/\{n\}/g, nombreEl);
+      const id = window.setInterval(() => setLinea(sig), 5200);
+      return () => window.clearInterval(id);
+    }
     // En una postura: primero lo que pasa en ella y después se turna con las del tramo.
     let n = 0;
     const otra = (l: string) => (esPostura(acto) && n++ % 2 === 0 ? lineaDePostura(acto, Math.random, l) : lineaDe(tramo, ritmo, Math.random, l, escena));
-    setLinea(otra);
+    // recién calmado: se queda un rato lo que le dijiste
+    if (!rastroCara) setLinea(otra);
     const id = window.setInterval(() => setLinea(otra), 5200);
     return () => window.clearInterval(id);
-  }, [tramo, ritmo, fase, escena, acto]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [tramo, ritmo, fase, escena, acto, rastroCara]);
 
+  // Lo que piensas tú se lee unos segundos en lugar de la línea.
+  const piensa = pensamiento && segundos.current < pensarHasta.current ? pensamiento : null;
   // Cuando él entra se lee lo que hace un rato; después vuelve lo del acto, que no se detiene.
   const texto =
     entro && r && fase !== 'parando' && desdeEntro < 1.2
@@ -660,6 +810,28 @@ export function Momento({ escena, ancho, capa, x, lugar, otro, nombreEl, etapa, 
       tapaRef.current?.(null);
     };
   }, []);
+
+  // Las burbujas: lo dicho sobre la cabeza de quien lo dice (de la cámara del cuarto a la ventana).
+  const { narra, dichos } = partirLinea(texto, nombreEl);
+  const cam = camara?.current ?? null;
+  const aPantalla = (p: readonly [number, number]): [number, number] | null => (cam ? [cam.izq + (p[0] - cam.x) * cam.escala, cam.arriba + (p[1] - cam.y) * cam.escala] : null);
+  // si habla Daniel desde la puerta, la burbuja va sobre él
+  const hablaDaniel = !conEl && entro && !!r && fase !== 'parando' && desdeEntro >= 1.2 && desdeEntro < r.frases.length * 4.5;
+  const cabezaEl = aPantalla(hablaDaniel ? [puertaX + 40, PISO - 214] : [bocaOtro[0], bocaOtro[1] - 22]);
+  const cabezaElla = aPantalla([boca[0], boca[1] - 22]);
+  const ambos = dichos.length > 1 || (!!piensa && dichos.length > 0);
+  const izqEl = !!cabezaEl && !!cabezaElla && cabezaEl[0] < cabezaElla[0];
+  const burbujas = (
+    <>
+      {dichos.map((d, i) => {
+        const c = d.quien === 'el' ? cabezaEl : cabezaElla;
+        if (!c) return null;
+        const lado: -1 | 0 | 1 = !ambos ? 0 : (d.quien === 'el') === izqEl ? -1 : 1;
+        return <Burbuja key={`${i}${d.texto}`} x={c[0]} y={c[1]} quien={d.quien} texto={d.texto} lado={lado} />;
+      })}
+      {piensa && cabezaElla && <Burbuja x={cabezaElla[0]} y={cabezaElla[1] - (dichos.some((d) => d.quien === 'ella') ? 70 : 0)} quien="ella" texto={piensa} piensa lado={ambos ? (izqEl ? 1 : -1) : 0} />}
+    </>
+  );
 
   const pareja = (
     <g aria-label={texto}>
@@ -738,7 +910,7 @@ export function Momento({ escena, ancho, capa, x, lugar, otro, nombreEl, etapa, 
               </g>
             )}
             {/* Rayos X: la verga adentro de ella, y la leche si ya se vino. */}
-            {rayos && verga && (
+            {rayos && verga && hondo > 0 && (
               <g pointerEvents="none" className={styles.rayosFantasma}>
                 <g dangerouslySetInnerHTML={{ __html: vergaRayos(verga.entrada, verga.punta, Math.hypot(verga.punta[0] - verga.raiz[0], verga.punta[1] - verga.raiz[1]) * 0.3) }} />
                 {leche > 0 && <circle cx={verga.punta[0]} cy={verga.punta[1]} r={1.6 + Math.min(4, leche) * 0.7 + (espasmo ? 1.2 : 0)} fill="#fff" opacity="0.9" />}
@@ -798,6 +970,43 @@ export function Momento({ escena, ancho, capa, x, lugar, otro, nombreEl, etapa, 
             </g>
           );
         })()}
+        {/* lo que sueltas tú al venirte: sale a chorros, moja el piso y a él, y la mancha se queda */}
+        {(sueltas || vecesElla > 0) && (() => {
+          const [fx, fy] = entradaElla;
+          const charcoE = 12 + vecesElla * 9;
+          return (
+            <g pointerEvents="none">
+              {vecesElla > 0 && (
+                <>
+                  <ellipse cx={fx} cy={PISO - 2} rx={charcoE} ry={charcoE * 0.22} fill="#9cc6e6" opacity="0.32" />
+                  <ellipse cx={fx - 3} cy={PISO - 2.6} rx={charcoE * 0.5} ry="1.3" fill="#ffffff" opacity="0.4" />
+                  {[-1, 1].map((sg) => (
+                    <path key={sg} d={`M${(fx + sg * 4).toFixed(1)} ${(fy + 2).toFixed(1)} q${sg * 3} 8 ${sg} 18`} stroke="#d9eeff" strokeOpacity={Math.min(0.75, 0.3 + vecesElla * 0.15)} strokeWidth="1.6" fill="none" strokeLinecap="round" />
+                  ))}
+                </>
+              )}
+              {sueltas &&
+                [-1.5, -0.5, 0.5, 1.5].map((k, i) => (
+                  <path
+                    key={`ch${i}`}
+                    d={`M${fx.toFixed(1)} ${fy.toFixed(1)} q${(k * 10).toFixed(1)} ${-4 - i} ${(k * 22).toFixed(1)} ${(16 + i * 7).toFixed(1)}`}
+                    stroke="#e4f3ff"
+                    strokeWidth={2.2 - i * 0.3}
+                    fill="none"
+                    strokeLinecap="round"
+                    className={styles.chorroElla}
+                    style={{ animationDelay: `${i * 0.12}s` }}
+                  />
+                ))}
+              {sueltas &&
+                [0, 1, 2, 3].map((i) => (
+                  <g key={`gE${i}`} transform={`translate(${(fx - 9 + i * 6).toFixed(1)} ${(fy + 6).toFixed(1)})`}>
+                    <ellipse rx="1.5" ry="2.3" fill="#eaf6ff" opacity="0.95" className={styles.escurre} style={{ animationDelay: `${i * 0.3}s` }} />
+                  </g>
+                ))}
+            </g>
+          );
+        })()}
         {/* la mancha y el goteo del final, si terminó afuera */}
         {veces > leche && (
           <>
@@ -849,6 +1058,11 @@ export function Momento({ escena, ancho, capa, x, lugar, otro, nombreEl, etapa, 
               leche={leche}
               espasmo={espasmo}
               piel={otro.look.piel}
+              otro={conRastro ? Math.max(0.2, 1 - mancha.current * 0.6) : 0}
+              embarra={residuoBr}
+              deQuien={residuo?.nombre ?? ''}
+              ellaViene={sueltas}
+              mojada={vecesElla}
             />
           </svg>
         </div>
@@ -870,15 +1084,22 @@ export function Momento({ escena, ancho, capa, x, lugar, otro, nombreEl, etapa, 
           espasmo={espasmo}
           escurre={escurreBoca}
           manos={postura ? postura.brazosEncima : true}
+          otro={conRastro && rayos ? Math.max(0.2, 1 - mancha.current * 0.6) : 0}
+          embarra={residuoBr}
+          ellaViene={sueltas}
+          mojada={vecesElla}
           onCerrar={() => setVista(false)}
         />
       )}
 
-      {/* Tus controles, en un panel abajo: el cuarto, el medallón y lo demás siguen a la vista. */}
+      {/* Lo que se dice, en burbujas sobre quien lo dice; lo que piensas, en una nube sobre ti. */}
+      {burbujas}
+
+      {/* Tus controles: un HUD chico abajo. Los selectores solo se abren mientras eliges. */}
       <div className={styles.actoAbajo}>
       {extra}
-      <div ref={panelRef} className={cn(styles.actoPanel, fase === 'mamada' && styles.actoPanelMamada)} role="group" aria-label={ACTO_EN_ESCENA.panel}>
-        {fase === 'mamada' && (
+      {fase === 'mamada' ? (
+        <div ref={panelRef} className={cn(styles.actoPanel, styles.actoPanelMamada)} role="group" aria-label={ACTO_EN_ESCENA.panel}>
           <div className={styles.mamadaCapa}>
             {/* arriba, en su propia fila: no tapa nada del minijuego */}
             <div className={styles.filaMamada}>
@@ -893,79 +1114,117 @@ export function Momento({ escena, ancho, capa, x, lugar, otro, nombreEl, etapa, 
             </div>
             <MamadaJuego pausada={desde < T_BAJAR} onProgreso={setMm} onFinish={alMamada} intensidad={intensidad} look={otro.look} />
           </div>
-        )}
-        <div className={styles.controlesActo}>
-          <p className={styles.lineaActo}>{texto}</p>
-          <div className={styles.barraMomento}>
-            <span className={styles.lugarChip}>{plan.publico ? `👀 ${lugar}${plan.testigos ? ` · ${plan.testigos}` : ''}` : `🔒 ${lugar}`}</span>
-            <div className={styles.termoH} role="meter" aria-label={ACTO_EN_ESCENA.excitacion} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(t)}>
-              <i style={{ width: `${Math.min(100, t)}%`, background: `linear-gradient(90deg, #86c8ea, ${colorTermo})` }} />
-              <b style={{ left: `${Math.min(100, TERMINA_EN)}%` }} title={ACTO_EN_ESCENA.limite} />
-            </div>
-            <span className={styles.latido} style={{ color: colorTermo, animationDuration: `${(60 / bpm).toFixed(2)}s` }} aria-label={ACTO_EN_ESCENA.veces.replace('{k}', String(veces))}>
-              💦 {veces}
-            </span>
-            <button type="button" className={cn(styles.verBtn, rayos && styles.verOn)} aria-pressed={rayos} onClick={() => setRayos((x) => !x)} title={ACTO_EN_ESCENA.rayosXDetalle}>
-              {ACTO_EN_ESCENA.rayosX}
-            </button>
-            <button type="button" className={cn(styles.verBtn, vista && styles.verOn)} aria-pressed={vista} onClick={() => setVista((x) => !x)} title={ACTO_EN_ESCENA.suVistaDetalle}>
-              {ACTO_EN_ESCENA.suVista}
-            </button>
-          </div>
-          {/* Él entró: los ve y reacciona, pero nada se detiene hasta que tú lo pares. */}
-          {entro && r && fase !== 'parando' && (
-            <div className={styles.decideFila}>
-              <p className={styles.reaccion}>
-                {nombreEl}: <b>{seFue ? ACTO_EN_ESCENA.seFue : r.nombre}</b>
-              </p>
-              <button type="button" className={styles.parar} onClick={parar}>
-                <span>✋</span>
-                {ACTO_EN_ESCENA.parar}
-                <small>{ACTO_EN_ESCENA.pararDetalle}</small>
-              </button>
+        </div>
+      ) : (
+        <div ref={panelRef} className={styles.hudActo} role="group" aria-label={ACTO_EN_ESCENA.panel}>
+          {/* el selector abierto: una tira chica arriba de la barra, dentro del HUD, así la cámara sube a la pareja por encima */}
+          {abierto && (
+            <div className={styles.hudPop} role="group">
+              {abierto === 'postura' && (
+                <div className={styles.hudOpciones}>
+                  {ACTOS_MOMENTO.map(([id, ico, nombre]) => (
+                    <button key={id} type="button" className={cn(styles.hudOpcion, acto === id && !mamando && styles.hudOpcionOn)} aria-pressed={acto === id} onClick={() => { elegirActo(id); setAbierto(null); }} disabled={!puedeActo}>
+                      <span aria-hidden>{ico}</span> {nombre}
+                    </button>
+                  ))}
+                  <button type="button" className={styles.hudOpcion} onClick={() => { empezarMamada(); setAbierto(null); }} disabled={fase !== 'sube'}>
+                    {ACTO_EN_ESCENA.arrodillarte}
+                  </button>
+                </div>
+              )}
+              {abierto === 'ritmo' && (
+                <>
+                  <div className={cn(styles.hudOpciones, styles.hudOpcionesUna)}>
+                    {(['lento', 'firme', 'rapido'] as const).map((rt) => (
+                      <button key={rt} type="button" className={cn(styles.hudOpcion, ritmo === rt && styles.hudOpcionOn)} aria-pressed={ritmo === rt} onClick={() => setRitmo(rt)}>
+                        {SUBE_RITMO[rt]} {NOMBRE_RITMO[rt]}
+                      </button>
+                    ))}
+                  </div>
+                  <label className={styles.hudIntensidad}>
+                    <span>{ACTO_EN_ESCENA.intensidad}</span>
+                    <input type="range" min={0} max={100} value={intensidad} onChange={(ev) => setIntensidad(Number(ev.target.value))} />
+                    <b>{intensidad}</b>
+                  </label>
+                </>
+              )}
+              {abierto === 'rastro' && panelResiduo && (
+                <>
+                <p className={styles.hudPopTitulo}>{excusas ? PANEL_EXCUSAS.titulo : ACTO_EN_ESCENA.queHaces}</p>
+                <div className={styles.hudOpciones}>
+                  {excusas
+                    ? (Object.keys(EXCUSAS_RESIDUO) as IdExcusa[]).map((k) => (
+                        <button key={k} type="button" className={styles.hudOpcion} onClick={() => elegirExcusa(k)}>
+                          {EXCUSAS_RESIDUO[k].texto}
+                          <small>{EXCUSAS_RESIDUO[k].detalle}</small>
+                        </button>
+                      ))
+                    : (Object.keys(RESPUESTAS_RESIDUO) as RespuestaResiduo[]).filter((k) => k !== 'mentir' || resp.current.mentiraOk === null).map((k) => (
+                        <button key={k} type="button" className={styles.hudOpcion} onClick={() => responder(k)}>
+                          {RESPUESTAS_RESIDUO[k].texto}
+                          <small>{RESPUESTAS_RESIDUO[k].detalle}</small>
+                        </button>
+                      ))}
+                  {excusas && (
+                    <button type="button" className={styles.hudOpcion} onClick={() => setExcusas(false)}>
+                      {PANEL_EXCUSAS.volver}
+                    </button>
+                  )}
+                </div>
+                </>
+              )}
             </div>
           )}
-          {panelResiduo && fase !== 'parando' && (
-            <div className={hud.residuo} role="group" aria-label={ACTO_EN_ESCENA.loVio}>
-              {(Object.keys(RESPUESTAS_RESIDUO) as RespuestaResiduo[]).map((k) => (
-                <button key={k} type="button" onClick={() => responder(k)}>
-                  {RESPUESTAS_RESIDUO[k].texto}
-                  <small>{RESPUESTAS_RESIDUO[k].detalle}</small>
-                </button>
-              ))}
-            </div>
-          )}
 
-          <div className={styles.actosMomento}>
-            {ACTOS_MOMENTO.map(([id, ico, nombre]) => (
-              <button key={id} type="button" className={cn(styles.ritmoBtn, acto === id && !mamando && styles.ritmoOn)} aria-pressed={acto === id} onClick={() => elegirActo(id)} disabled={!puedeActo}>
-                {ico} {nombre}
-              </button>
-            ))}
-            <button type="button" className={styles.ritmoBtn} onClick={empezarMamada} disabled={fase !== 'sube'}>
-              {ACTO_EN_ESCENA.arrodillarte}
+          {/* lo que pasa, en corto (lo dicho va en las burbujas) */}
+          {narra && <p className={styles.hudNarra}>{narra}</p>}
+
+          <div className={styles.hudMedidores}>
+            <Medidor etiqueta={ACTO_EN_ESCENA.medidorEl} valor={t} limite={TERMINA_EN} color={`linear-gradient(90deg, #86c8ea, ${colorTermo})`} veces={veces} icono="💦" aria={ACTO_EN_ESCENA.excitacion} />
+            <Medidor etiqueta={ACTO_EN_ESCENA.medidorElla} valor={tElla} limite={TERMINA_EN} color="linear-gradient(90deg, #f2a7c3, #b06ad9)" veces={vecesElla} icono="💧" aria={ACTO_EN_ESCENA.excitacionElla} />
+            <button type="button" className={cn(styles.hudRedondo, rayos && styles.hudRedondoOn)} aria-pressed={rayos} onClick={() => setRayos((x) => !x)} title={ACTO_EN_ESCENA.rayosXDetalle} aria-label={ACTO_EN_ESCENA.rayosX}>
+              ☢
+            </button>
+            <button type="button" className={cn(styles.hudRedondo, vista && styles.hudRedondoOn)} aria-pressed={vista} onClick={() => setVista((x) => !x)} title={ACTO_EN_ESCENA.suVistaDetalle} aria-label={ACTO_EN_ESCENA.suVista}>
+              👁
             </button>
           </div>
 
-          <div className={styles.filaRitmo}>
-            {(['lento', 'firme', 'rapido'] as const).map((rt) => (
-              <button key={rt} type="button" className={cn(styles.ritmoBtn, ritmo === rt && styles.ritmoOn)} aria-pressed={ritmo === rt} onClick={() => setRitmo(rt)} disabled={fase === 'parando' || fase === 'mamada'}>
-                {SUBE_RITMO[rt]} {NOMBRE_RITMO[rt]}
-              </button>
-            ))}
-            <label className={styles.intensidadCorta}>
-              <span>{ACTO_EN_ESCENA.intensidad}</span>
-              <input type="range" min={0} max={100} value={intensidad} onChange={(ev) => setIntensidad(Number(ev.target.value))} disabled={fase === 'parando'} />
-            </label>
-          </div>
+          {/* Él entró, o vio lo del otro: una píldora que avisa, sin detener nada */}
+          {fase !== 'parando' && ((entro && r) || panelResiduo) && (
+            <div className={styles.hudAvisos}>
+              {entro && r && (
+                <>
+                  <span className={styles.hudAviso}>
+                    👀 {nombreEl}: <b>{seFue ? ACTO_EN_ESCENA.seFue : r.nombre}</b>
+                  </span>
+                  <button type="button" className={styles.hudParar} onClick={parar} title={ACTO_EN_ESCENA.pararDetalle}>
+                    ✋ {ACTO_EN_ESCENA.parar}
+                  </button>
+                </>
+              )}
+              {panelResiduo && (
+                <Pildora abierto={abierto === 'rastro'} onClick={() => setAbierto((a) => (a === 'rastro' ? null : 'rastro'))} alerta>
+                  {ACTO_EN_ESCENA.loVioChip.replace('{n}', nombreEl)}
+                </Pildora>
+              )}
+            </div>
+          )}
 
-          <div className={styles.filaSostener}>
+          <div className={styles.hudBarra}>
+            <Pildora abierto={abierto === 'postura'} onClick={() => setAbierto((a) => (a === 'postura' ? null : 'postura'))} disabled={!puedeActo}>
+              {(ACTOS_MOMENTO.find(([id]) => id === acto) ?? ACTOS_MOMENTO[0])[1]} {(ACTOS_MOMENTO.find(([id]) => id === acto) ?? ACTOS_MOMENTO[0])[2]}
+            </Pildora>
+            <Pildora abierto={abierto === 'ritmo'} onClick={() => setAbierto((a) => (a === 'ritmo' ? null : 'ritmo'))}>
+              {SUBE_RITMO[ritmo]} {NOMBRE_RITMO[ritmo]}
+            </Pildora>
             <button
               type="button"
-              className={cn(styles.sostenerBtn, aprieta && styles.sostenerOn)}
+              className={cn(styles.hudSostener, aprieta && styles.sostenerOn)}
               disabled={!puedeActo}
               onPointerDown={(ev) => {
                 ev.currentTarget.setPointerCapture?.(ev.pointerId);
+                setAbierto(null);
                 apretarBoton();
               }}
               onPointerUp={soltarBoton}
@@ -980,16 +1239,17 @@ export function Momento({ escena, ancho, capa, x, lugar, otro, nombreEl, etapa, 
               }}
               onKeyUp={soltarBoton}
               aria-pressed={aprieta}
+              aria-label={ACTO_EN_ESCENA.sostener}
             >
               <span aria-hidden>💗</span>
-              {aprieta ? ACTO_EN_ESCENA.apretando : ACTO_EN_ESCENA.sostener}
+              <span className={styles.pildoraTexto}>{aprieta ? ACTO_EN_ESCENA.apretando : ACTO_EN_ESCENA.sostener}</span>
             </button>
-            <button type="button" className={styles.terminarBtn} onClick={acabar} disabled={fase === 'parando' || fase === 'mamada'}>
-              {ACTO_EN_ESCENA.terminar}
+            <button type="button" className={styles.hudTerminar} onClick={acabar} disabled={fase === 'parando'} aria-label={ACTO_EN_ESCENA.terminar} title={ACTO_EN_ESCENA.terminar}>
+              ✓
             </button>
           </div>
         </div>
-      </div>
+      )}
       </div>
     </>
   );

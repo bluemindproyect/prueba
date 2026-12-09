@@ -26,6 +26,26 @@ const A_LA_VISTA = new Set<SitioPrenda>(['piso', 'cama', 'buro', 'bano']);
 
 export const conjuntoDe = (p: Prenda): Conjunto => CONJUNTOS.find((c) => c.id === p.conjunto) ?? CONJUNTOS[0];
 export const puesta = (e: Estado): Prenda | undefined => e.prendas.find((p) => p.sitio === 'puesta');
+/**
+ * Cómo le pega verse la verga blanca, según su etapa (0 Confianza … 5 Quiebre): primero no entiende
+ * (`CARA_CONFUSION`) y luego le gana la tristeza o, en Celos y Rabia, el enojo.
+ */
+export const humorAlVer = (etapa: number): 'tristeza' | 'enojo' => (etapa === 2 || etapa === 3 ? 'enojo' : 'tristeza');
+export const CARA_CONFUSION = 'confundido';
+/** Su cara después de la confusión, según su etapa. */
+export const CARA_VE_RASTRO = ['decepcionado', 'triste', 'ceño', 'furioso', 'vidrioso', 'llanto'] as const;
+/** Su cara cuando no te cree, según su etapa. */
+export const CARA_NO_CREE = ['triste', 'decepcionado', 'mandibula', 'furioso', 'lloriqueo', 'sollozo'] as const;
+
+/**
+ * Si se traga la excusa: lo que vale la excusa de entrada, menos lo blanca que trae la verga
+ * (`mancha`, 0 a 1), menos si te está tocando ahí y menos entre más celoso anda (etapa).
+ */
+export function creeExcusa(base: number, mancha: number, etapa: number, toca: boolean, rng: Rng = Math.random): boolean {
+  const p = base - mancha * 0.4 - (toca ? 0.15 : 0) - Math.max(0, etapa - 1) * 0.07;
+  return rng() < Math.max(0.05, Math.min(0.95, p));
+}
+
 /** Tuviste un encuentro hoy y no te has bañado. */
 export const sinBano = (e: Estado): boolean => !!e.residuoOtro && e.residuoOtro.dia === e.dia;
 /** Las que tienes en el cajón (la que se guardó él ya no cuenta). */

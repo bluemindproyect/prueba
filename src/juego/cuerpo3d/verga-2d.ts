@@ -96,3 +96,69 @@ export function vergaDesdeArriba(cx: number, yBase: number, yPunta: number, anch
     glande
   );
 }
+
+const BLANCO = '#fbfaf3';
+
+/**
+ * Lo blanco de otro, embarrado en la verga: de la punta (`punta`) hacia la raíz (`raiz`), y entre más
+ * `cuanto` (0 a 1) más largo, más espeso y más opaco. Una capa irregular, grumos, un brillo húmedo,
+ * hilos que se estiran entre los grumos y, si ya trae mucho, una gota que cuelga del lado de abajo.
+ */
+export function embarrado(punta: P2, raiz: P2, grueso: number, cuanto: number): string {
+  const c = Math.max(0, Math.min(1, cuanto));
+  if (c < 0.01) return '';
+  const lx = raiz[0] - punta[0], ly = raiz[1] - punta[1], L = Math.hypot(lx, ly) || 1;
+  const dx = lx / L, dy = ly / L, nx = -dy, ny = dx;
+  const r = grueso / 2;
+  const en = (t: number, o: number): string => `${f(punta[0] + lx * t + nx * o)} ${f(punta[1] + ly * t + ny * o)}`;
+  const hasta = 0.18 + 0.8 * c;
+  const n = 9;
+  const ts = Array.from({ length: n }, (_, i) => (hasta * i) / (n - 1));
+  // la orilla de la capa: se sale un poco del tronco y se mete a ratos, como cuando se corre
+  const ida = ts.map((t, i) => en(t, r * (0.82 + ((i * 41) % 9) / 40)));
+  const vuelta = ts.slice().reverse().map((t, i) => en(t, -r * (0.78 + ((i * 29) % 7) / 34)));
+  let s = `<path d="M${ida.join(' L')} L${vuelta.join(' L')}Z" fill="${BLANCO}" fill-opacity="${f(0.32 + 0.55 * c)}" stroke="#ffffff" stroke-opacity="${f(0.5 + 0.4 * c)}" stroke-width="0.8" stroke-linejoin="round"/>`;
+  // grumos: unos sobre el tronco y otros en la orilla
+  const grumos: readonly (readonly [number, number, number])[] = [
+    [0.08, 0.2, 1.3], [0.2, -0.55, 1], [0.3, 0.6, 1.2], [0.42, -0.1, 0.9], [0.5, 0.45, 1.1], [0.62, -0.6, 1], [0.74, 0.25, 0.9], [0.86, -0.35, 1.1],
+  ];
+  s += grumos
+    .filter(([t]) => t <= hasta)
+    .map(([t, o, g]) => {
+      const p = en(t, r * o).split(' ');
+      const rr = r * 0.32 * g * (0.8 + c * 0.6);
+      return `<ellipse cx="${p[0]}" cy="${p[1]}" rx="${f(rr)}" ry="${f(rr * 0.72)}" fill="#ffffff" fill-opacity="${f(0.7 + 0.3 * c)}" stroke="#e9e6da" stroke-width="0.4"/>`;
+    })
+    .join('');
+  // el brillo húmedo por encima y los hilos entre grumos
+  s += `<path d="M${en(0.04, r * 0.42)} L${en(hasta * 0.95, r * 0.5)}" fill="none" stroke="#ffffff" stroke-opacity="${f(0.45 + 0.5 * c)}" stroke-width="${f(Math.max(0.6, r * 0.2))}" stroke-linecap="round"/>`;
+  if (c > 0.3) s += `<path d="M${en(0.22, -r * 0.5)} Q${en(0.3, -r * 1.25)} ${en(0.4, -r * 0.4)}" fill="none" stroke="${BLANCO}" stroke-opacity="${f(0.4 + 0.4 * c)}" stroke-width="0.6"/>`;
+  // la gota que cuelga del lado de abajo, donde acaba lo blanco
+  if (c > 0.4) {
+    const sale = en(hasta * 0.8, -r * 0.9).split(' ').map(Number);
+    const cae = 2 + 6 * c;
+    s += `<path d="M${f(sale[0])} ${f(sale[1])} q${f(-nx * 1.2)} ${f(cae * 0.6)} ${f(-nx * 0.6)} ${f(cae)}" fill="none" stroke="${BLANCO}" stroke-width="${f(0.8 + 0.6 * c)}" stroke-linecap="round"/>` +
+      `<ellipse cx="${f(sale[0] - nx * 0.6)}" cy="${f(sale[1] + cae + 0.8)}" rx="${f(0.9 + 0.6 * c)}" ry="${f(1.2 + 0.8 * c)}" fill="${BLANCO}"/>`;
+  }
+  return s;
+}
+
+/**
+ * Lo blanco de otro que sigue adentro de ella (por rayos X): un charco espeso al fondo, grumos y
+ * gotas en las paredes. `cuanto` 0 a 1; centrado en (x, y), alargado en x.
+ */
+export function lecheDeOtro(x: number, y: number, ancho: number, alto: number, cuanto: number): string {
+  const c = Math.max(0, Math.min(1, cuanto));
+  if (c < 0.01) return '';
+  const w = ancho * (0.45 + 0.55 * c), h = alto * (0.55 + 0.45 * c);
+  const bordes = Array.from({ length: 12 }, (_, i) => {
+    const a = (i / 12) * Math.PI * 2;
+    const k = 0.85 + (((i * 47) % 9) / 9) * 0.3;
+    return `${f(x + Math.cos(a) * w * k)} ${f(y + Math.sin(a) * h * k)}`;
+  });
+  let s = `<path d="M${bordes.join(' L')}Z" fill="${BLANCO}" fill-opacity="${f(0.75 + 0.2 * c)}" stroke="#ffffff" stroke-width="0.7" stroke-linejoin="round"/>`;
+  s += [[-0.35, -0.25, 0.32], [0.3, 0.2, 0.26], [0.05, -0.05, 0.22]]
+    .map(([ox, oy, g]) => `<ellipse cx="${f(x + ox * w)}" cy="${f(y + oy * h)}" rx="${f(w * g)}" ry="${f(h * g * 0.8)}" fill="#ffffff" stroke="#e6e2d4" stroke-width="0.4"/>`)
+    .join('');
+  return s;
+}
