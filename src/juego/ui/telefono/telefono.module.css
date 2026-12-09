@@ -1323,3 +1323,279 @@
   padding: 6px;
   cursor: pointer;
 }
+
+/* La llamada a R.: lo que pides, en dibujos */
+.rCara {
+  display: grid;
+  place-items: center;
+  margin-top: 4px;
+}
+.rCara svg,
+.rCara span {
+  border-radius: 50%;
+  overflow: hidden;
+}
+.opcion:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+.cosas {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin-top: 4px;
+}
+.cosa {
+  position: relative;
+  border: 0;
+  border-radius: 16px;
+  background: rgba(255, 255, 255, 0.1);
+  color: #fff;
+  font: inherit;
+  padding: 10px 6px 8px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  cursor: pointer;
+}
+.cosa:active {
+  background: rgba(52, 199, 89, 0.35);
+}
+.cosa b {
+  font-size: 0.88rem;
+}
+.cosa small {
+  font-size: 0.68rem;
+  opacity: 0.7;
+}
+.cosaOff {
+  opacity: 0.45;
+}
+.cosaN {
+  position: absolute;
+  top: 6px;
+  right: 8px;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 5px;
+  border-radius: 10px;
+  background: #34c759;
+  color: #fff;
+  font-size: 0.72rem;
+  font-weight: 700;
+  display: grid;
+  place-items: center;
+}
+.cosaPrecio {
+  font-weight: 700;
+  font-size: 0.82rem;
+  color: #ffd60a;
+}
+.pedido {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 12px;
+  border-radius: 16px;
+  background: rgba(255, 255, 255, 0.1);
+  margin-bottom: 4px;
+}
+.pedido > span:first-of-type {
+  flex: 1;
+}
+.pedido b {
+  display: block;
+}
+.pedido small {
+  font-size: 0.72rem;
+  opacity: 0.7;
+}
+.entregado {
+  position: relative;
+  display: grid;
+  place-items: center;
+  margin: 4px auto 14px;
+  animation: llegaCosa 0.5s cubic-bezier(0.2, 1.4, 0.4, 1);
+}
+.palomita {
+  position: absolute;
+  right: -10px;
+  bottom: -4px;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: #34c759;
+  color: #fff;
+  font-weight: 800;
+  display: grid;
+  place-items: center;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35);
+}
+@keyframes llegaCosa {
+  from {
+    transform: scale(0.4) translateY(20px);
+    opacity: 0;
+  }
+}
+
+/* La app Mochila: la lona por dentro y sus bolsillos */
+.lona {
+  border-radius: 22px;
+  padding: 12px;
+  background:
+    repeating-linear-gradient(45deg, rgba(255, 255, 255, 0.04) 0 2px, transparent 2px 5px),
+    repeating-linear-gradient(-45deg, rgba(0, 0, 0, 0.06) 0 2px, transparent 2px 5px),
+    linear-gradient(180deg, #6b4a2e, #3e2a19);
+  box-shadow:
+    inset 0 0 0 3px #2c1d10,
+    inset 0 0 0 5px rgba(255, 214, 150, 0.25),
+    inset 0 10px 24px rgba(0, 0, 0, 0.45);
+  outline: 2px dashed rgba(255, 220, 160, 0.35);
+  outline-offset: -11px;
+}
+.bolsillos {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  padding: 6px;
+}
+.bolsillo {
+  position: relative;
+  border: 2px dashed rgba(255, 220, 160, 0.45);
+  border-radius: 16px;
+  background: linear-gradient(180deg, rgba(0, 0, 0, 0.12), rgba(0, 0, 0, 0.32));
+  box-shadow: inset 0 6px 10px rgba(0, 0, 0, 0.35);
+  color: #fff;
+  font: inherit;
+  padding: 10px 4px 8px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  cursor: pointer;
+  min-height: 132px;
+}
+.bolsillo:active {
+  transform: scale(0.97);
+}
+.bolsilloVacio {
+  background: rgba(0, 0, 0, 0.22);
+}
+.bolsilloNombre {
+  font-size: 0.74rem;
+  font-weight: 600;
+  color: #f7e6c8;
+}
+.bolsilloPedir {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 0.64rem;
+  color: #b9f5c8;
+  opacity: 0.85;
+}
+.bolsilloVacio .bolsilloPedir {
+  color: #fff;
+  background: #34c759;
+  border-radius: 10px;
+  padding: 2px 7px;
+  opacity: 1;
+}
+.cuantos {
+  position: absolute;
+  top: 6px;
+  right: 8px;
+  padding: 1px 7px;
+  border-radius: 10px;
+  background: #f7e6c8;
+  color: #3e2a19;
+  font-size: 0.78rem;
+  font-weight: 800;
+}
+.cuantosRojo {
+  background: #ff3b30;
+  color: #fff;
+}
+.tiraBalas {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 2px;
+  max-width: 96px;
+}
+.tiraBalas i {
+  width: 5px;
+  height: 12px;
+  border-radius: 3px 3px 1px 1px;
+  background: linear-gradient(180deg, #c7703f 0 35%, #e2b552 35%);
+}
+.tiraBalas b {
+  font-size: 0.64rem;
+  color: #f7e6c8;
+}
+.siempre {
+  display: flex;
+  justify-content: center;
+  gap: 18px;
+  margin-top: 6px;
+  padding-top: 8px;
+  border-top: 1px dashed rgba(255, 220, 160, 0.3);
+}
+.siempre span {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+}
+.siempre small {
+  font-size: 0.64rem;
+  color: #f7e6c8;
+  opacity: 0.8;
+}
+.embolsar {
+  width: 100%;
+  margin-top: 12px;
+  border: 0;
+  border-radius: 14px;
+  background: #fff;
+  font: inherit;
+  color: #111;
+  text-align: left;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  cursor: pointer;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12);
+}
+.embolsar b {
+  display: block;
+  font-size: 0.86rem;
+}
+.embolsar small {
+  font-size: 0.72rem;
+  color: #6e6e73;
+}
+.embolsarDibujo {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  flex: none;
+}
+.llamarR {
+  width: 100%;
+  margin-top: 12px;
+  border: 0;
+  border-radius: 14px;
+  background: #34c759;
+  color: #fff;
+  font: inherit;
+  font-weight: 700;
+  padding: 12px;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+}

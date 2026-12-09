@@ -8,10 +8,13 @@ import type { Estado } from '../../reacciones/reacciones-del-mundo';
 import { animoDe } from '../../reacciones/telefono';
 import { acusar, catalogo, cargoPorId, enPalabras, fijosArriba, firmar, maxHoras, minHoras, PASO_HORAS, puedeAcusar } from '../../reacciones/encierro';
 import { cn } from '@/lib/cn';
-import { Cara, CaraEl, gestoContacto } from './comun';
+import { Cara, CaraEl, gestoContacto, PISTOLA } from './comun';
 import type { Hacer, PropsApp } from './comun';
 import { Glifo, Insignia } from './iconos';
 import type { Glifo as TipoGlifo } from './iconos';
+import { LlamadaR } from './llamada-r';
+import { LLAMADA_R } from '../../datos/textos-arma-y-sotano';
+import { SICARIO } from '../../datos/textos-telefono-contactos-caso';
 import styles from './telefono.module.css';
 
 /** Cómo se ve cada número fijo. */
@@ -22,11 +25,12 @@ export const LOOK_FIJO: Record<Numero, { glifo: TipoGlifo; de: string; a: string
 
 const NUMERO_DE: Record<string, Numero> = Object.fromEntries((Object.keys(NUMEROS) as Numero[]).map((n) => [NUMEROS[n], n]));
 
-export function AppLlamar({ e, hacer, sub, setSub }: PropsApp) {
+export function AppLlamar({ e, hacer, abrir, sub, setSub }: PropsApp) {
   const [pestana, setPestana] = useState<'fijos' | 'teclado'>('fijos');
   const [marcado, setMarcado] = useState('');
   const [aviso, setAviso] = useState<string | null>(null);
   if (sub === 'policia' || sub === 'psiquiatrico') return <Llamada n={sub} e={e} hacer={hacer} onColgar={() => setSub(null)} />;
+  if (sub === 'r' || sub?.startsWith('r:')) return <LlamadaR key={sub} e={e} hacer={hacer} inicial={sub.split(':')[1]} abrir={abrir} onColgar={() => setSub(null)} />;
 
   const marcar = () => {
     const n = NUMERO_DE[marcado];
@@ -64,6 +68,14 @@ export function AppLlamar({ e, hacer, sub, setSub }: PropsApp) {
                 <Glifo id="auricular" size={20} color="#34c759" />
               </button>
             ))}
+            <button type="button" className={styles.fila} onClick={() => setSub('r')}>
+              <Cara piel="" pelo="" g={PISTOLA} size={40} />
+              <span className={styles.filaTexto}>
+                <b>{SICARIO.nombre}</b>
+                <span>{LLAMADA_R.numero}</span>
+              </span>
+              <Glifo id="auricular" size={20} color="#34c759" />
+            </button>
           </div>
         </div>
       ) : (

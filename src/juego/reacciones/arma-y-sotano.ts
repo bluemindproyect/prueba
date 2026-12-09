@@ -6,13 +6,14 @@ import { avanzar, elFuera, etapaDe, lugarPorId, lugares, nuevoCiclo, personas, p
 import { encolar } from './cola-de-eventos';
 import { escribirDe } from './chats';
 import { verActo } from './contactos';
-import { pedirPago } from './dinero';
+import { pagar, pedirPago } from './dinero';
+import type { Cobro } from './dinero';
 import { acusar, puedeAcusar } from './encierro';
 import { morirContacto, morirEl } from './finales';
 import { matarNodo, sembrarRumor } from './rumores';
 import { registrar } from './tablero';
 import { ajustar, ahora, anotar, azar, clamp, nuevoId, ponerSituacion } from './sistemas-estado';
-import type { Caido, OpcionS, Preso, Rng, Situacion } from './sistemas-estado';
+import type { Caido, Fuente, Preso, Rng, Situacion } from './sistemas-estado';
 
 /**
  * EL ARMA, LAS BOLSAS Y EL SÓTANO
@@ -100,38 +101,35 @@ export function rastrosArma(e: Estado): string[] {
 
 /* ---------- la mochila: comprar y meter la ropa en bolsa ---------- */
 
-type Cosa = 'arma' | 'balas' | 'bolsas' | 'pastillas';
+export type Cosa = 'arma' | 'balas' | 'bolsas' | 'pastillas';
+export const COSAS: readonly Cosa[] = ['arma', 'balas', 'bolsas', 'pastillas'];
 
-/** Abre la mochila: lo que traes y lo que puedes conseguir. */
-export function abrirMochila(e: Estado): Estado {
-  const m = e.mochila;
-  const lineas = [
-    m.arma ? (m.balas > 1 ? MOCHILA.arma.replaceAll('{b}', String(m.balas)) : m.balas === 1 ? MOCHILA.armaUna : MOCHILA.sinBalas) : '',
-    m.bolsas ? (m.bolsas === 1 ? MOCHILA.bolsaUna : MOCHILA.bolsas.replaceAll('{b}', String(m.bolsas))) : '',
-    m.pastillas ? (m.pastillas === 1 ? MOCHILA.pastillaUna : MOCHILA.pastillas.replaceAll('{b}', String(m.pastillas))) : '',
-  ].filter(Boolean);
-  const precio = (n: number) => ` · $${n.toLocaleString('es-MX')}`;
-  const opciones: OpcionS[] = [
-    m.arma
-      ? { id: 'balas', texto: MOCHILA.otraCaja.texto, detalle: MOCHILA.otraCaja.detalle + precio(ECONOMIA.balas) }
-      : { id: 'arma', texto: MOCHILA.comprarArma.texto, detalle: MOCHILA.comprarArma.detalle + precio(ECONOMIA.arma) },
-    { id: 'bolsas', texto: MOCHILA.comprarBolsas.texto, detalle: MOCHILA.comprarBolsas.detalle + precio(ECONOMIA.bolsas) },
-    { id: 'pastillas', texto: MOCHILA.comprarPastillas.texto, detalle: MOCHILA.comprarPastillas.detalle + precio(ECONOMIA.pastillas) },
-  ];
-  if (hayRopaManchada(e)) opciones.push({ id: 'ropa', texto: MOCHILA.embolsarRopa.texto, detalle: MOCHILA.embolsarRopa.detalle, off: m.bolsas < 1 });
-  opciones.push({ id: 'cerrar', texto: MOCHILA.cerrar });
-  return ponerSituacion(e, { tipo: 'mochila', titulo: MOCHILA.titulo, texto: lineas.length ? lineas.join(' ') : MOCHILA.vacia, opciones, datos: {} });
-}
+/** Cuántas traes de cada cosa (la pistola cuenta 1). */
+export const cuantas = (e: Estado, que: Cosa): number => (que === 'arma' ? (e.mochila.arma ? 1 : 0) : e.mochila[que]);
 
-/** Pagar algo de la mochila: abre «¿con qué pagas?». */
-export function comprar(e: Estado, que: Cosa): Estado {
-  const c = {
+/** Se le puede pedir a R.: una sola pistola, y balas solo si traes con qué. */
+export const sePuedePedir = (e: Estado, que: Cosa): boolean => (que === 'arma' ? !e.mochila.arma : que === 'balas' ? e.mochila.arma : true);
+
+/** El cobro de cada cosa: lo de R. sale como transferencia, lo demás como la tienda que lo vende. */
+export function cobroDeCosa(que: Cosa): Cobro {
+  return {
     arma: { concepto: MOCHILA.conceptoArma, monto: ECONOMIA.arma, lugar: 'banco', nombre: MOCHILA.nombreArma },
     balas: { concepto: MOCHILA.conceptoArma, monto: ECONOMIA.balas, lugar: 'banco', nombre: MOCHILA.nombreArma },
     bolsas: { concepto: MOCHILA.conceptoBolsas, monto: ECONOMIA.bolsas, lugar: 'fuera-tienda', nombre: MOCHILA.nombreBolsas },
     pastillas: { concepto: MOCHILA.conceptoPastillas, monto: ECONOMIA.pastillas, lugar: 'fuera-tienda', nombre: MOCHILA.nombrePastillas },
   }[que];
-  return pedirPago(e, { ...c, tras: `mochila:${que}` });
+}
+
+/** Pagar algo de la mochila: abre «¿con qué pagas?». */
+export function comprar(e: Estado, que: Cosa): Estado {
+  return pedirPago(e, { ...cobroDeCosa(que), tras: `mochila:${que}` });
+}
+
+/** Por teléfono a R.: pagas con lo que elegiste y, si alcanzó, llega a la mochila. */
+export function comprarConR(e: Estado, que: Cosa, fuente: Fuente, rng: Rng = Math.random): Estado {
+  if (!sePuedePedir(e, que)) return e;
+  const [s, ok] = pagar(e, cobroDeCosa(que), fuente, rng);
+  return ok ? recibir(s, que) : s;
 }
 
 /** Ya pagado: llega a la mochila. */
