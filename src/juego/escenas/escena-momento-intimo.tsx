@@ -21,10 +21,15 @@ import type { Gesto } from '../caras/caras-lista-de-gestos';
 import { PISO, esconditeDe } from '../escenario/escenario-cuartos-medidas';
 import type { Final, Plan } from '../reacciones/reacciones-momento-a-solas';
 import { climaxDe, lineaDe, ropaDe } from '../datos/frases-del-momento';
-import { ACTO_EN_ESCENA } from '../datos/textos-pantalla-sistemas';
+import { ACTO_EN_ESCENA, NOMBRE_POSTURA } from '../datos/textos-pantalla-sistemas';
 import type { Tramo } from '../datos/frases-del-momento';
 // Los cuerpos son 3D: se proyectan con una cámara y caen solos en el mismo marco (x = 120, piso = 438).
-import { ELLA_3D, articulaciones3D, hombre3D, poseDeElla, poseDeEl, ropaDeElla, dibujarCuerpo3D } from '../cuerpo3d/cuerpo-3d';
+import { ELLA_3D, articulaciones3D, contacto3D, hombre3D, poseDeElla, poseDeEl, ropaDeElla, dibujarCuerpo3D } from '../cuerpo3d/cuerpo-3d';
+import { POSTURAS, aEscena, encajar, esPostura, hondoDe } from '../animaciones/animacion-posturas';
+import type { IdPostura } from '../animaciones/animacion-posturas';
+import { lineaAdentro, lineaDePostura, lineaEnLaBoca } from '../datos/frases-de-posturas';
+import { RayosX, VistaDeEl } from './vista-rayos-x';
+import { vergaRayos } from '../cuerpo3d/verga-2d';
 import { manchasSvg } from '../cuerpo3d/manchas';
 import type { DondeManchas } from '../cuerpo3d/manchas';
 import { ACTOS, variable } from '../ajustes/ajustes';
@@ -58,17 +63,24 @@ export interface ResiduoFin {
  */
 
 type Fase = 'sube' | 'pasos' | 'decide' | 'frente' | 'parando' | 'mamada';
-/** El acto que eliges tú. La mamada va aparte (es el minijuego). */
-type ActoMomento = 'cerca' | 'abrazo' | 'beso' | 'depie' | 'perrito';
+/** El acto que eliges tú: los de pie y las posturas (`ajustes.json` → `actos.momento.posturas`). La mamada va aparte (es el minijuego). */
+type ActoMomento = 'cerca' | 'abrazo' | 'beso' | 'depie' | IdPostura;
 const ACTOS_MOMENTO: [ActoMomento, string, string][] = [
   ['cerca', '🫦', 'Acercarte'],
   ['abrazo', '🤍', 'Abrazo'],
   ['beso', '💋', 'Beso'],
   ['depie', '🔥', 'De pie'],
-  ['perrito', '🐾', 'Perrito'],
+  ...(Object.keys(NOMBRE_POSTURA) as IdPostura[]).filter((id) => id in POSTURAS).map((id): [ActoMomento, string, string] => [id, NOMBRE_POSTURA[id][0], NOMBRE_POSTURA[id][1]]),
 ];
 /** Cuánto sube la excitación en cada acto (se multiplica por el ritmo y la intensidad). */
-const SUBE_ACTO: Record<ActoMomento, number> = { cerca: 0.25, abrazo: 0.6, beso: 0.8, depie: 1.1, perrito: 1.3 };
+const SUBE_ACTO: Record<ActoMomento, number> = {
+  cerca: 0.25, abrazo: 0.6, beso: 0.8, depie: 1.1,
+  perrito: 1.3, misionero: 1.15, piernas: 1.4, encima: 1.35, reves: 1.3, agachada: 1.3, sentada: 1.1, cargada: 1.25,
+};
+/** Qué tanto entra de pie, de frente (0 la punta, 1 hasta el fondo). */
+const HONDO_DEPIE: [number, number] = [0.2, 0.85];
+/** En la mamada: qué tanto le entra en la boca en cada profundidad. */
+const HONDO_MAMADA: Record<'suave' | 'honda' | 'garganta', [number, number]> = { suave: [0.12, 0.45], honda: [0.3, 0.75], garganta: [0.55, 1] };
 type Ritmo = 'lento' | 'firme' | 'rapido';
 
 const g = (id: string): Gesto => gestoPorId(id) ?? (gestoPorId('neutra') as Gesto);
@@ -85,10 +97,6 @@ const ABRAZO_EL: PoseChico = MO.el.ABRAZO_EL;
 const BESO_EL: PoseChico = MO.el.BESO_EL;
 const DETRAS_EL: PoseChico = MO.el.DETRAS_EL;
 const ENCIMA_EL: PoseChico = MO.el.ENCIMA_EL;
-
-/** De perrito: ella doblada hacia el lado contrario a él, él encima de su cadera. */
-const PERRO_ELLA: Pose = MO.ella.PERRO_ELLA;
-const PERRO_EL: PoseChico = MO.el.PERRO_EL;
 
 /** Posturas explícitas de pie: se van turnando cuando ya están desnudos. */
 const FUERTES: readonly Pose[] = MO.posesFuertes.map((id) => poseDe(id, BESO));
@@ -125,8 +133,6 @@ const REARME = variable('momento', 'REARME', 55);
 const GIRO = variable('momento', 'GIRO', 62);
 /** Picado leve: se ve el piso y el cuerpo no queda plano. */
 const ELEV = variable('momento', 'ELEV', 7);
-/** Distancia entre los dos de perrito (ella en cuatro, él arrodillado detrás). */
-const SEP_PERRITO = variable('momento', 'SEPARACION_PERRITO', 22);
 
 interface Props {
   escena: Escena;
@@ -163,6 +169,13 @@ export function Momento({ escena, ancho, capa, x, lugar, otro, nombreEl, etapa, 
   const vecesRef = useRef(0);
   vecesRef.current = veces;
   const [espasmo, setEspasmo] = useState(false);
+  // Cuántas veces se vino adentro (se ve por rayos X y le escurre después).
+  const [leche, setLeche] = useState(0);
+  // Los rayos X (ver por dentro) y su vista (lo que ve él).
+  const [rayos, setRayos] = useState(true);
+  const [vista, setVista] = useState(false);
+  // Hasta cuándo le escurre blanco de la boca (segundos de la escena).
+  const escurreHasta = useRef(-1);
   // El botón de sostener: mientras está apretado, sube.
   const [aprieta, setAprieta] = useState(false);
   const apretaRef = useRef(false);
@@ -179,6 +192,9 @@ export function Momento({ escena, ancho, capa, x, lugar, otro, nombreEl, etapa, 
   const [panelResiduo, setPanelResiduo] = useState(false);
   const resp = useRef<ResiduoFin>({ visto: false, respuestas: [], mentiraOk: null });
   const [reaccion, setReaccion] = useState<Reaccion | null>(null);
+  // Segundos desde que él entró al cuarto (−1: no ha entrado). Entrar no detiene nada.
+  const [desdeEntro, setDesdeEntro] = useState(-1);
+  const entroRef = useRef(false);
   const [mm, setMm] = useState<EstadoMamada | null>(null);
   // Tú eliges el acto y la intensidad; él termina solo cuando su excitación llega a TERMINA_EN.
   const [acto, setActo] = useState<ActoMomento>('cerca');
@@ -220,6 +236,7 @@ export function Momento({ escena, ancho, capa, x, lugar, otro, nombreEl, etapa, 
     const id = window.setInterval(() => {
       setDesde((d) => d + 0.05);
       setEnActo((d) => d + 0.05);
+      setDesdeEntro((d) => (d >= 0 ? d + 0.05 : d));
       segundos.current += 0.05;
       const f = faseRef.current;
       if (f !== 'sube' && f !== 'pasos' && f !== 'frente') return;
@@ -232,26 +249,36 @@ export function Momento({ escena, ancho, capa, x, lugar, otro, nombreEl, etapa, 
   }, []);
 
   // Cruza el límite: él termina, y la excitación se queda en REARME para la siguiente.
+  // Si estaba adentro (en una postura o de pie, ya desnudos), se viene adentro.
   useEffect(() => {
     if (t < TERMINA_EN) return;
+    const a = actoRef.current;
+    const adentro = (a === 'depie' || esPostura(a)) && faseRef.current !== 'decide';
     setVeces((v) => v + 1);
+    if (adentro) setLeche((v) => v + 1);
     setT(REARME);
     setEspasmo(true);
-    setLinea(climaxDe(Math.random));
+    setLinea(adentro ? lineaAdentro(Math.random) : climaxDe(Math.random));
     navigator.vibrate?.([40, 50, 40, 50, 80]);
     const id = window.setTimeout(() => setEspasmo(false), 1400);
     return () => window.clearTimeout(id);
   }, [t]);
 
+  /** Él entra al cuarto: los ve y reacciona, pero el acto sigue hasta que tú lo pares. */
+  const entrar = () => {
+    if (fin.current || entroRef.current || faseRef.current === 'parando') return;
+    entroRef.current = true;
+    setReaccion(elegirReaccion(etapa));
+    setDesdeEntro(0);
+    navigator.vibrate?.([30, 60, 30]);
+  };
+
   // Ahí mismo y con él en el cuarto: ya los está viendo.
   useEffect(() => {
     if (!(plan.entra && plan.publico)) return;
-    const id = window.setTimeout(() => {
-      if (faseRef.current !== 'sube') return;
-      ir('decide');
-      navigator.vibrate?.([30, 60, 30]);
-    }, 1800);
+    const id = window.setTimeout(entrar, 1800);
     return () => window.clearTimeout(id);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [plan.entra, plan.publico]);
 
   const soltarBoton = () => {
@@ -269,28 +296,19 @@ export function Momento({ escena, ancho, capa, x, lugar, otro, nombreEl, etapa, 
   useEffect(() => {
     if (entra === entraAntes.current) return;
     entraAntes.current = entra;
-    if (conEl || fin.current) return;
-    const f = faseRef.current;
-    if (f === 'sube' || f === 'pasos' || f === 'mamada') {
-      ir('decide');
-      navigator.vibrate?.([30, 60, 30]);
-    }
+    if (conEl) return;
+    entrar();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [entra, conEl]);
 
   /** Tú decides cuándo termina. */
   const acabar = () => terminar(reaccion ? 'visto' : 'completo', 0);
 
 
-  /** Él abrió la puerta y decides parar: lo escondes. */
+  /** Decides parar (con él adentro o no): lo escondes. */
   const parar = () => {
     ir('parando');
     terminar(reaccion ? 'visto' : 'parado', 2900);
-  };
-
-  /** Él abrió la puerta y decides seguir: él reacciona, pero la escena sigue. */
-  const seguir = () => {
-    setReaccion(elegirReaccion(etapa));
-    ir('frente');
   };
 
   /** Le respondes cuando ve el rastro del otro. */
@@ -330,7 +348,8 @@ export function Momento({ escena, ancho, capa, x, lugar, otro, nombreEl, etapa, 
 
   /** Eliges un acto; si tocas el que ya está, lo paras (vuelves a solo acercarte). */
   const elegirActo = (a: ActoMomento) => {
-    setActo((x) => (x === a && a !== 'cerca' ? 'cerca' : a));
+    const sigue = acto === a && a !== 'cerca' ? 'cerca' : a;
+    setActo(sigue);
     setEnActo(0);
     navigator.vibrate?.(15);
   };
@@ -344,6 +363,14 @@ export function Momento({ escena, ancho, capa, x, lugar, otro, nombreEl, etapa, 
     navigator.vibrate?.(30);
   };
 
+  // Se viene en su boca: le escurre blanco por la barbilla un rato.
+  const faseMm = mm?.fase;
+  useEffect(() => {
+    if (faseMm !== 'corrida') return;
+    escurreHasta.current = segundos.current + 12;
+    setLinea(lineaEnLaBoca(Math.random));
+  }, [faseMm]);
+
   /** El minijuego terminó: cuenta en el resultado y el momento sigue. */
   const alMamada = (r: ResultadoM) => {
     mamadaHecha.current = r;
@@ -352,13 +379,14 @@ export function Momento({ escena, ancho, capa, x, lugar, otro, nombreEl, etapa, 
 
   // Lo que hace él cuando los ve: la reacción avanza por sus frases y caras.
   const r = reaccion ? REACCIONES[reaccion] : null;
-  const pasoReaccion = r ? Math.min(r.frases.length - 1, Math.floor(desde / 4.5)) : 0;
-  const seFue = reaccion === 'seVa' && desde > 6;
+  const entro = desdeEntro >= 0;
+  const pasoReaccion = r ? Math.min(r.frases.length - 1, Math.floor(Math.max(0, desdeEntro) / 4.5)) : 0;
+  const seFue = reaccion === 'seVa' && desdeEntro > 6;
 
   // Dónde está todo: en el cuarto, donde estaba ella. La cámara es la del paseo y no se mueve.
   const esc = esconditeDe(escena);
   const escX = Math.round(ancho * esc.x);
-  const elVisible = (fase === 'decide' || fase === 'frente' || fase === 'parando') && !seFue;
+  const elVisible = entro && !seFue;
   const mamando = fase === 'mamada';
   // Ya se vino y pasó la corrida: ella traga y respira.
   const pasoElFinal = !!mm && mm.orgasmos > 0 && mm.fase === 'activo';
@@ -368,17 +396,20 @@ export function Momento({ escena, ancho, capa, x, lugar, otro, nombreEl, etapa, 
   const tt = Math.max(t, tope.current);
 
   const separados = fase === 'parando';
-  // De perrito cuando tú lo eliges, salvo cuando él entra o ella se aparta.
-  const perrito = !separados && fase !== 'decide' && !mamando && acto === 'perrito';
-  // El empuje: va y viene con el ritmo. Mueve al otro hacia ella y a ella un poco.
-  const vaiven = perrito ? Math.sin(enActo * EMPUJE[ritmo] * (0.7 + intensidad / 170)) : 0;
-  const d = separados ? 0 : perrito ? SEP_PERRITO + vaiven * 2.4 : acto === 'cerca' ? 60 : acto === 'abrazo' ? 40 : acto === 'beso' ? 34 : 28;
-  // Arrodillada la separación la manda SEPARACION, no el termómetro.
-  const ellaX = mamando ? centro - SEPARACION / 2 : separados ? centro - 34 : centro - d / 2 - vaiven * 1.6;
-  const otroX = mamando ? centro + SEPARACION / 2 : separados ? lerp(centro + 34, escX, desde / 0.9) : centro + d / 2 - vaiven * 3.2;
+  // La postura que elegiste (perrito, misionero, encima…), salvo cuando él entra o ella se aparta.
+  const postura = !separados && fase !== 'decide' && !mamando && esPostura(acto) ? POSTURAS[acto] : null;
+  const depie = !separados && fase !== 'decide' && !mamando && acto === 'depie';
+  // El empuje: va y viene con el ritmo y la intensidad.
+  const faseEmpuje = enActo * EMPUJE[ritmo] * (0.7 + intensidad / 170);
+  const d = separados ? 0 : acto === 'cerca' ? 60 : acto === 'abrazo' ? 40 : acto === 'beso' ? 34 : 28;
+  // Dónde se pararían; si hay penetración o mamada, `encajar` los acomoda para que embonen.
+  const ellaX0 = mamando ? centro - SEPARACION / 2 : separados ? centro - 34 : postura ? centro + postura.xElla : centro - d / 2;
+  const otroX0 = mamando ? centro + SEPARACION / 2 : separados ? lerp(centro + 34, escX, desde / 0.9) : postura ? centro + postura.xEl : centro + d / 2;
   const otroOculto = separados && desde > 0.9;
 
   const fase4 = tt < 20 ? 0 : tt < 45 ? 1 : tt < 75 ? 2 : 3;
+  const pjElla = ELLA_3D;
+  const pjEl = hombre3D(otro.look);
   // La mamada: se arrodilla (T_BAJAR) y luego sigue el vaivén según lo cerca que está él.
   const bajaK = suaveBajar(desde / T_BAJAR);
   const vv = vaivenM(desde, ritmo);
@@ -391,13 +422,13 @@ export function Momento({ escena, ancho, capa, x, lugar, otro, nombreEl, etapa, 
   const caraElla =
     mamando
       ? (poseEllaM.cara ?? 'ojoscerrados')
-      : fase === 'decide'
+      : entro && desdeEntro < 1.2
       ? 'sorpresaella'
       : fase === 'parando'
         ? desde > 1.2
           ? 'dulce'
           : 'nervios'
-        : fase === 'frente' && desde < 1.5
+        : entro && desdeEntro < 2.8
           ? 'burla'
           : acto === 'cerca'
             ? 'nervios'
@@ -411,9 +442,9 @@ export function Momento({ escena, ancho, capa, x, lugar, otro, nombreEl, etapa, 
   const caraOtro =
     mamando
       ? profM === 'garganta' || pasoElFinal ? 'rendido' : 'embobado'
-      : fase === 'decide' || fase === 'parando' || (fase === 'frente' && desde < 3)
+      : fase === 'parando' || (entro && desdeEntro < 3)
       ? 'miedo'
-      : fase === 'frente'
+      : entro && !seFue
         ? 'avergonzado'
         : acto === 'cerca'
           ? 'nervioso'
@@ -424,8 +455,8 @@ export function Momento({ escena, ancho, capa, x, lugar, otro, nombreEl, etapa, 
     ? poseEllaM
     : separados
     ? COMO_SI_NADA
-    : perrito
-      ? PERRO_ELLA
+    : postura
+      ? postura.ella
       : acto === 'cerca'
         ? CERCA
         : acto === 'abrazo'
@@ -437,8 +468,8 @@ export function Momento({ escena, ancho, capa, x, lugar, otro, nombreEl, etapa, 
     ? poseOtroM
     : separados
     ? { ...CHICO_PARADO, paso: desde < 0.9 ? Math.sin(desde * 18) : 0 }
-    : perrito
-      ? PERRO_EL
+    : postura
+      ? postura.el
       : acto === 'cerca'
         ? CHICO_PARADO
         : acto === 'abrazo'
@@ -450,11 +481,9 @@ export function Momento({ escena, ancho, capa, x, lugar, otro, nombreEl, etapa, 
               : ENCIMA_EL;
 
   const caraEl =
-    fase === 'decide'
-      ? etapa >= 2 ? 'receloso' : 'curioso'
-      : fase === 'frente' && r
-        ? r.caras[Math.min(r.caras.length - 1, pasoReaccion)]
-        : desde > 1.6 ? 'sospechosoleve' : 'extrañado';
+    entro && r
+      ? desdeEntro < 1 ? (etapa >= 2 ? 'receloso' : 'curioso') : r.caras[Math.min(r.caras.length - 1, pasoReaccion)]
+      : desde > 1.6 ? 'sospechosoleve' : 'extrañado';
 
   const mecer = separados || mamando || fase === 'decide' ? 0 : MECER[ritmo] * [1.25, 1.1, 1, 0.9][fase4];
   const corazones = separados || mamando || fase === 'decide' ? 0 : [0, 3, 6, 9][fase4];
@@ -463,7 +492,7 @@ export function Momento({ escena, ancho, capa, x, lugar, otro, nombreEl, etapa, 
 
   // Cuánta ropa queda y qué se lee: sube con el termómetro y cambia con el ritmo.
   // ...y lo que pide el acto: para el beso ya sin top, de pie o de perrito sin nada.
-  const tramoActo = acto === 'depie' || acto === 'perrito' ? 3 : acto === 'beso' ? 1 : 0;
+  const tramoActo = acto === 'depie' || esPostura(acto) ? 3 : acto === 'beso' ? 1 : 0;
   const tramo = Math.max(fase4, tramoActo) as Tramo;
   const ropa = ropaDe(tramo);
   const ropaLen: Ropa | null = lenceria ? { tipo: 'bikini', vestido: lenceria.color, sombra: lenceria.encaje, short: lenceria.color, zapatos: ROPA_BIKINI.zapatos } : null;
@@ -473,32 +502,75 @@ export function Momento({ escena, ancho, capa, x, lugar, otro, nombreEl, etapa, 
   const ereccion = mamando ? 1 : Math.min(1, 0.3 + tt / 90);
   // El rastro del otro se le ve desde que se desnuda; a los pocos segundos él mira hacia abajo.
   const conRastro = conEl && !!residuo && desnudoEl;
-  const residuoBr = !conRastro ? 0 : acto === 'depie' || acto === 'perrito' ? 0.45 + 0.55 * Math.abs(Math.sin(enActo * EMPUJE[ritmo] * 0.5)) : 0.55;
+  const residuoBr = !conRastro ? 0 : acto === 'depie' || esPostura(acto) ? 0.45 + 0.55 * Math.abs(Math.sin(enActo * EMPUJE[ritmo] * 0.5)) : 0.55;
   // Él recoge el top del suelo cuando entra.
-  const topX = fase === 'frente' ? puertaX + 62 : centro + 92;
+  const topX = entro ? puertaX + 62 : centro + 92;
   const corrida = veces > 0 || (mamando && (mm?.fase === 'corrida' || pasoElFinal));
-  // Lo que le deja encima depende de dónde estaba y de la intensidad (más intenso, más).
-  if (corrida && !manchas.current) manchas.current = { donde: mamando ? 'cara' : perrito ? 'espalda' : 'pecho', fuerza: 0.6 + intensidad / 100 };
+  // Si terminó afuera (abrazados o besándose), le deja manchas en el pecho; adentro no se ven: se ven por rayos X.
+  if (veces > leche && !manchas.current) manchas.current = { donde: 'pecho', fuerza: 0.6 + intensidad / 100 };
   // Suda más con la intensidad.
   const sudor = Math.min(10, Math.max(0, Math.floor(((t - 45) / 8 + intensidad / 25) * (0.5 + intensidad / 100))));
-  // Lo que chorrea: desde que se pone de perrito hasta que él entra o ella se aparta.
-  const chorrea = perrito && enActo >= 4;
-  const charco = perrito ? Math.min(26, Math.max(0, (enActo - 4) * 1.4)) : 0;
+  // Lo que chorrea: desde que entra en una postura (o de pie) hasta que él entra o ella se aparta; si ya se vino adentro, blanco.
+  const chorrea = (!!postura || depie) && (enActo >= 4 || leche > 0);
+  const charco = chorrea ? Math.min(26, Math.max(leche * 8, (enActo - 4) * 1.4)) : 0;
 
   // --- 3D: se traduce todo lo de arriba a cuerpos, ropa y cámara ---
-  const pjElla = ELLA_3D;
-  const pjEl = hombre3D(otro.look);
   // De pie se miran; cuando él entra o ella se aparta, ella gira hacia la puerta.
-  // De perrito le da la espalda (en cuatro, mirando al otro lado).
-  const ellaGira = perrito ? GIRO + 180 : fase === 'decide' || fase === 'frente' || fase === 'parando' ? -GIRO : GIRO;
-  // él la sigue mirando aunque ella se voltee para el perrito
-  const otroGira = perrito ? -GIRO : -ellaGira;
-  // Solo de perrito se apoya en el piso (el apoyo la inclina sola hasta que las manos tocan el suelo).
+  // En las posturas de espaldas (perrito, agachada, al revés) le da la espalda.
+  const ellaGira = postura ? (postura.deEspaldas ? GIRO + 180 : GIRO) : fase === 'parando' ? -GIRO : GIRO;
+  // él la sigue mirando aunque ella se voltee
+  const otroGira = postura ? -GIRO : -ellaGira;
+  // De perrito se apoya en el piso (el apoyo la inclina sola hasta que las manos tocan el suelo).
   // Arrodillada (mamada) va derecha: con apoyo se tumbaba en el piso.
-  const apoyoElla = mamando ? 0 : perrito ? Math.min(1, Math.max(0, enActo / 1.2)) : 0;
+  const apoyoElla = mamando ? 0 : postura ? postura.apoyo * Math.min(1, Math.max(0, enActo / 1.2)) : 0;
   const poseElla3D = { ...poseDeElla(poseElla), apoyo: apoyoElla };
-  // Se le levanta con la excitación; después de terminar baja un poco.
-  const poseOtro3D = poseDeEl({ ...poseOtro, ereccion: espasmo && !mamando ? 0.55 : ereccion });
+  // Hay penetración en las posturas y de pie, ya sin ropa.
+  const penetra = (!!postura || depie) && desnudoEl;
+  // Se le levanta con la excitación; después de terminar afuera baja un poco (adentro se queda).
+  const poseOtroBase3D = poseDeEl({ ...poseOtro, ereccion: penetra ? 1 : espasmo && !mamando ? 0.55 : ereccion });
+
+  // Que embonen: la verga de él llega a la entrada de ella (o a su boca) con lo hondo que pide el vaivén.
+  const mamaBoca = mamando && !pasoElFinal;
+  const [hMin, hMax] = mamando ? HONDO_MAMADA[profM] : postura?.hondo ?? HONDO_DEPIE;
+  const hondo = mamando ? (mm?.fase === 'corrida' ? hMax : hMin + (hMax - hMin) * env) : espasmo ? hMax : hondoDe([hMin, hMax], faseEmpuje, intensidad);
+  const subeBase = mamando ? subeM : 0;
+  const enc = penetra || mamaBoca
+    ? encajar({
+        ella: { pj: pjElla, n: poseElla3D, giro: ellaGira, escala: SE },
+        el: { pj: pjEl, n: poseOtroBase3D, giro: otroGira, escala: SC },
+        elev: ELEV,
+        ellaX: ellaX0,
+        ellaSube: subeBase,
+        otroX: otroX0,
+        hacia: mamando ? 'boca' : 'entrada',
+        hondo,
+        mueve: postura?.mueve ?? 'el',
+        reparto: mamando ? 0.6 : postura?.reparto ?? 0.5,
+        piso: PISO,
+      })
+    : null;
+  // Mientras se arrodilla se va acomodando poco a poco.
+  const kEnc = mamando ? bajaK : 1;
+  const ellaX = enc ? lerp(ellaX0, enc.ellaX, kEnc) : ellaX0;
+  const otroX = enc ? lerp(otroX0, enc.otroX, kEnc) : otroX0;
+  const ellaSube = enc ? lerp(subeBase, enc.ellaSube, kEnc) : subeBase;
+  const poseOtro3D = enc ? { ...poseOtroBase3D, pene: lerp(poseOtroBase3D.pene, enc.pene, kEnc) } : poseOtroBase3D;
+  // Por rayos X: la verga entera (lo que entró queda dentro de ella) y la entrada.
+  const verga = penetra && enc
+    ? (() => {
+        const k = contacto3D(pjEl, poseOtro3D, otroGira, ELEV);
+        return { raiz: aEscena(k.raiz, otroX, SC, 0, PISO), punta: aEscena(k.punta, otroX, SC, 0, PISO), entrada: enc.punto };
+      })()
+    : null;
+  // La boca de ella: por ahí le escurre cuando él se viene en la mamada.
+  const boca = aEscena(contacto3D(pjElla, poseElla3D, ellaGira, ELEV).boca, ellaX, SE, ellaSube, PISO);
+  const escurreBoca = (mamando && (mm?.fase === 'corrida' || pasoElFinal)) || segundos.current < escurreHasta.current;
+  // Con penetración o en la mamada se dibuja él primero y ella encima: lo que entró queda tapado.
+  const enfrente = mamando || penetra;
+  // Las manos de él encima de ella (en su cadera, sus piernas o su cabeza).
+  const brazosEl = mamando || (postura ? postura.brazosEncima : depie);
+  // Lo que gotea sale de su entrada.
+  const goteo: [number, number] = verga ? verga.entrada : [ellaX + 22, PISO - 150];
   const ropaElla3D = ropaDeElla(ropaElla, ELLA_3D.c.piel);
   const encaje3D = lenceria && ropa !== 'desnuda' ? { color: lenceria.encaje, mancha: lenceria.mancha } : undefined;
   // El otro con su propia ropa (la de su `look`); Daniel, el que entra, con la suya.
@@ -513,7 +585,7 @@ export function Momento({ escena, ancho, capa, x, lugar, otro, nombreEl, etapa, 
   const jadea = !separados && fase !== 'decide' && t >= 30 && intensidad >= 45;
   // Ella, con sus manchas si ya terminó él.
   const ellaSvg = (
-    <g transform={poner(ellaX, 1, SE, mamando ? subeM : 0)}>
+    <g transform={poner(ellaX, 1, SE, ellaSube)}>
       <g
         className={jadea ? styles.jadea : undefined}
         style={jadea ? { animationDuration: `${(1.25 - intensidad / 125).toFixed(2)}s` } : undefined}
@@ -542,20 +614,24 @@ export function Momento({ escena, ancho, capa, x, lugar, otro, nombreEl, etapa, 
   // La frase cambia sola cada ~5 s mientras la escena sigue; al final se queda una.
   useEffect(() => {
     if (fase === 'pasos' || fase === 'decide' || fase === 'parando' || fase === 'frente' || fase === 'mamada') return;
-    setLinea((l) => lineaDe(tramo, ritmo, Math.random, l, escena));
-    const id = window.setInterval(() => setLinea((l) => lineaDe(tramo, ritmo, Math.random, l, escena)), 5200);
+    // En una postura: primero lo que pasa en ella y después se turna con las del tramo.
+    let n = 0;
+    const otra = (l: string) => (esPostura(acto) && n++ % 2 === 0 ? lineaDePostura(acto, Math.random, l) : lineaDe(tramo, ritmo, Math.random, l, escena));
+    setLinea(otra);
+    const id = window.setInterval(() => setLinea(otra), 5200);
     return () => window.clearInterval(id);
-  }, [tramo, ritmo, fase, escena]);
+  }, [tramo, ritmo, fase, escena, acto]);
 
+  // Cuando él entra se lee lo que hace un rato; después vuelve lo del acto, que no se detiene.
   const texto =
-    fase === 'mamada'
-      ? mm?.fase === 'corrida' ? 'No pares.' : pasoElFinal ? 'Lo sueltas.' : 'Te arrodillas frente a él.'
+    entro && r && fase !== 'parando' && desdeEntro < 1.2
+      ? `${nombreEl} abre la puerta.`
+      : entro && r && fase !== 'parando' && desdeEntro < r.frases.length * 4.5
+        ? r.frases[pasoReaccion].replace(/\{n\}/g, nombreEl)
+        : fase === 'mamada'
+      ? mm?.fase === 'corrida' || pasoElFinal ? linea : 'Te arrodillas frente a él.'
       : fase === 'pasos'
       ? 'Se oyen pasos…'
-      : fase === 'decide'
-        ? `${nombreEl} abre la puerta.`
-        : fase === 'frente' && r
-          ? r.frases[pasoReaccion].replace(/\{n\}/g, nombreEl)
           : fase === 'parando'
             ? conEl
               ? linea
@@ -580,13 +656,14 @@ export function Momento({ escena, ancho, capa, x, lugar, otro, nombreEl, etapa, 
         {elVisible && (
           <g className={styles.entra}>
             {/* Si se va, camina hacia la puerta y desaparece. */}
-            <g transform={poner(puertaX + 40 - (reaccion === 'seVa' && fase === 'frente' ? Math.max(0, desde - 3) * 30 : 0), 1, SC)}>
+            <g transform={poner(puertaX + 40 - (reaccion === 'seVa' ? Math.max(0, desdeEntro - 3) * 30 : 0), 1, SC)}>
               <g
                 dangerouslySetInnerHTML={{
-                  __html: dibujarCuerpo3D(pjDaniel, poseDeEl(fase === 'frente' && reaccion ? { ...POSE_REACCION[reaccion], paso: reaccion === 'seVa' && desde > 3 ? Math.sin(desde * 9) : 0 } : CHICO_PARADO), {
+                  __html: dibujarCuerpo3D(pjDaniel, poseDeEl(reaccion && desdeEntro > 1 ? { ...POSE_REACCION[reaccion], paso: reaccion === 'seVa' && desdeEntro > 3 ? Math.sin(desdeEntro * 9) : 0 } : CHICO_PARADO), {
                     gesto: g(caraEl),
                     uid: `h${uid.current}`,
-                    giro: otroGira,
+                    // los mira a ellos (y si se va, le da la espalda)
+                    giro: (puertaX < centro ? GIRO : -GIRO) * (reaccion === 'seVa' && desdeEntro > 3 ? -1 : 1),
                     elev: ELEV,
                     ropaEl: ropaDaniel,
                   }),
@@ -610,9 +687,9 @@ export function Momento({ escena, ancho, capa, x, lugar, otro, nombreEl, etapa, 
         ))}
         <g className={espasmo ? styles.espasmo : undefined}>
           <g className={mecer ? styles.mecer : undefined} style={{ transformOrigin: `${centro}px ${PISO}px`, animationDuration: `${mecer || 3}s` }}>
-            {/* De pie y de perrito: ella y luego él. En la mamada al revés: él detrás, ella encima (que la
-                pierna de él no le tape la cara) y al final solo los brazos de él, con las manos en su cabeza. */}
-            {!mamando && ellaSvg}
+            {/* Sin penetración: ella y luego él. Con penetración y en la mamada al revés: él detrás, ella
+                encima (lo que entró queda tapado) y al final solo los brazos de él, con las manos en ella. */}
+            {!enfrente && ellaSvg}
             <g style={{ opacity: otroOculto ? 0 : 1, transition: 'opacity 0.35s' }}>
               <g transform={poner(otroX, 1, SC)}>
                 <g
@@ -629,14 +706,33 @@ export function Momento({ escena, ancho, capa, x, lugar, otro, nombreEl, etapa, 
                 />
               </g>
             </g>
-            {mamando && ellaSvg}
-            {mamando && (
+            {enfrente && ellaSvg}
+            {enfrente && brazosEl && (
               <g transform={poner(otroX, 1, SC)}>
                 <g
                   dangerouslySetInnerHTML={{
                     __html: dibujarCuerpo3D(pjEl, poseOtro3D, { gesto: g(caraOtro), uid: `mb${uid.current}`, giro: otroGira, elev: ELEV, ropaEl: ropaEl3D, soloBrazos: true }),
                   }}
                 />
+              </g>
+            )}
+            {/* Rayos X: la verga adentro de ella, y la leche si ya se vino. */}
+            {rayos && verga && (
+              <g pointerEvents="none" className={styles.rayosFantasma}>
+                <g dangerouslySetInnerHTML={{ __html: vergaRayos(verga.entrada, verga.punta, Math.hypot(verga.punta[0] - verga.raiz[0], verga.punta[1] - verga.raiz[1]) * 0.3) }} />
+                {leche > 0 && <circle cx={verga.punta[0]} cy={verga.punta[1]} r={1.6 + Math.min(4, leche) * 0.7 + (espasmo ? 1.2 : 0)} fill="#fff" opacity="0.9" />}
+              </g>
+            )}
+            {/* Se vino en su boca: le escurre blanco por la barbilla. */}
+            {escurreBoca && (
+              <g pointerEvents="none">
+                <path d={`M${(boca[0] - 0.6).toFixed(1)} ${boca[1].toFixed(1)} q1.4 3 0.4 6 q-0.8 3 0.6 6`} stroke="#fbfbf6" strokeWidth="1.9" strokeLinecap="round" fill="none" opacity="0.95" />
+                <ellipse cx={boca[0]} cy={boca[1]} rx="2.2" ry="1.3" fill="#fbfbf6" />
+                {[0, 1, 2].map((i) => (
+                  <g key={`b${i}`} transform={`translate(${(boca[0] + 0.2).toFixed(1)} ${(boca[1] + 12).toFixed(1)})`}>
+                    <ellipse rx="1.3" ry="2" fill="#fff" className={styles.escurre} style={{ animationDelay: `${i * 0.6}s` }} />
+                  </g>
+                ))}
               </g>
             )}
           </g>
@@ -655,27 +751,34 @@ export function Momento({ escena, ancho, capa, x, lugar, otro, nombreEl, etapa, 
           </g>
         ))}
         {/* lo que le chorrea por la pierna y el charco que deja */}
-        {chorrea && (
-          <>
-            <ellipse cx={ellaX + 24} cy={PISO - 2} rx={charco} ry={charco * 0.2} fill="#eef3f6" opacity="0.75" pointerEvents="none" />
-            <path
-              d={`M${ellaX + 22} ${PISO - 150} q3 10 -1 20 q-4 10 1 22`}
-              fill="none"
-              stroke="#eef3f6"
-              strokeOpacity="0.55"
-              strokeWidth="2.6"
-              strokeLinecap="round"
-              pointerEvents="none"
-            />
-            {[0, 1, 2].map((i) => (
-              <g key={`c${i}`} transform={`translate(${ellaX + 20 + i * 5} ${PISO - 120 - i * 8})`}>
-                <ellipse rx="2.2" ry="3.6" fill="#fff" opacity="0.9" className={styles.sudor} style={{ animationDelay: `${i * 0.55}s` }} />
-              </g>
-            ))}
-          </>
-        )}
-        {/* la mancha y el goteo del final */}
-        {corrida && (
+        {chorrea && (() => {
+          // desde su entrada hasta el piso; blanco si ya se vino adentro
+          const [gx, gy] = goteo;
+          const largo = Math.max(0, PISO - 3 - gy);
+          const color = leche > 0 ? '#fbfbf6' : '#eef3f6';
+          return (
+            <g pointerEvents="none">
+              <ellipse cx={gx + 2} cy={PISO - 2} rx={charco} ry={charco * 0.2} fill={color} opacity={leche > 0 ? 0.9 : 0.75} />
+              {largo > 6 && (
+                <path
+                  d={`M${gx.toFixed(1)} ${gy.toFixed(1)} q2.5 ${(largo / 4).toFixed(1)} -0.6 ${(largo / 2).toFixed(1)} q-3 ${(largo / 4).toFixed(1)} 1 ${(largo / 2).toFixed(1)}`}
+                  fill="none"
+                  stroke={color}
+                  strokeOpacity={leche > 0 ? 0.85 : 0.55}
+                  strokeWidth={leche > 0 ? 2.2 : 1.8}
+                  strokeLinecap="round"
+                />
+              )}
+              {[0, 1, 2].map((i) => (
+                <g key={`c${i}`} transform={`translate(${(gx + i * 1.5).toFixed(1)} ${(gy + 3 + i * 4).toFixed(1)})`}>
+                  <ellipse rx="1.5" ry="2.4" fill="#fff" opacity="0.9" className={styles.escurre} style={{ animationDelay: `${i * 0.55}s` }} />
+                </g>
+              ))}
+            </g>
+          );
+        })()}
+        {/* la mancha y el goteo del final, si terminó afuera */}
+        {veces > leche && (
           <>
             <ellipse className={styles.mancha} cx={centro - 44} cy={PISO - 2} rx="24" ry="5" fill="#efe7dc" pointerEvents="none" />
             {Array.from({ length: 3 + Math.round(intensidad / 20) }, (_, i) => i).map((i) => (
@@ -694,6 +797,18 @@ export function Momento({ escena, ancho, capa, x, lugar, otro, nombreEl, etapa, 
             transform={`translate(${centro - 40 + ((i * 37) % 80)} ${PISO - 200 - ((i * 23) % 40)})`}
           />
         ))}
+        {/* el lente de rayos X, del lado más amplio del cuarto */}
+        {rayos && verga && (
+          <RayosX
+            x={centro > ancho / 2 ? centro - 104 : centro + 104}
+            y={PISO - 168}
+            angulo={(Math.atan2(verga.punta[1] - verga.raiz[1], verga.punta[0] - verga.raiz[0]) * 180) / Math.PI}
+            hondo={hondo}
+            leche={leche}
+            espasmo={espasmo}
+            piel={otro.look.piel}
+          />
+        )}
     </g>
   );
 
@@ -711,6 +826,26 @@ export function Momento({ escena, ancho, capa, x, lugar, otro, nombreEl, etapa, 
             <path d="M70 58 Q82 52 86 64" stroke={residuo.look.piel} strokeWidth="5" strokeLinecap="round" fill="none" opacity="0.85" />
           </svg>
         </div>
+      )}
+
+      {/* Lo que ve él: arriba, sin mover la cámara del cuarto. */}
+      {vista && (penetra || mamando) && (
+        <VistaDeEl
+          n={poseElla3D}
+          gesto={gestoEllaFinal}
+          ropa={ropaElla3D}
+          giro={(mamando ? MO.vistaMamada : postura?.vista ?? { giro: 6, inclinar: 0 }).giro}
+          inclinar={(mamando ? MO.vistaMamada : postura?.vista ?? { giro: 6, inclinar: 0 }).inclinar}
+          hacia={mamando ? 'boca' : 'entrada'}
+          hondo={mamando && pasoElFinal ? 0 : hondo}
+          piel={otro.look.piel}
+          rayos={rayos && !mamando}
+          leche={leche}
+          espasmo={espasmo}
+          escurre={escurreBoca}
+          manos={postura ? postura.brazosEncima : true}
+          onCerrar={() => setVista(false)}
+        />
       )}
 
       {/* Tus controles, en un panel abajo: el cuarto, el medallón y lo demás siguen a la vista. */}
@@ -744,22 +879,15 @@ export function Momento({ escena, ancho, capa, x, lugar, otro, nombreEl, etapa, 
             <span className={styles.latido} style={{ color: colorTermo, animationDuration: `${(60 / bpm).toFixed(2)}s` }} aria-label={ACTO_EN_ESCENA.veces.replace('{k}', String(veces))}>
               💦 {veces}
             </span>
+            <button type="button" className={cn(styles.verBtn, rayos && styles.verOn)} aria-pressed={rayos} onClick={() => setRayos((x) => !x)} title={ACTO_EN_ESCENA.rayosXDetalle}>
+              {ACTO_EN_ESCENA.rayosX}
+            </button>
+            <button type="button" className={cn(styles.verBtn, vista && styles.verOn)} aria-pressed={vista} onClick={() => setVista((x) => !x)} title={ACTO_EN_ESCENA.suVistaDetalle}>
+              {ACTO_EN_ESCENA.suVista}
+            </button>
           </div>
-          {fase === 'decide' && (
-            <div className={styles.decideFila}>
-              <button type="button" className={styles.parar} onClick={parar} data-tour="parar">
-                <span>✋</span>
-                {ACTO_EN_ESCENA.parar}
-                <small>{ACTO_EN_ESCENA.pararDetalle}</small>
-              </button>
-              <button type="button" className={styles.seguir} onClick={seguir} data-tour="seguir">
-                <span>💗</span>
-                {ACTO_EN_ESCENA.seguir}
-                <small>{ACTO_EN_ESCENA.seguirDetalle}</small>
-              </button>
-            </div>
-          )}
-          {fase === 'frente' && r && (
+          {/* Él entró: los ve y reacciona, pero nada se detiene hasta que tú lo pares. */}
+          {entro && r && fase !== 'parando' && (
             <div className={styles.decideFila}>
               <p className={styles.reaccion}>
                 {nombreEl}: <b>{seFue ? ACTO_EN_ESCENA.seFue : r.nombre}</b>
@@ -767,7 +895,7 @@ export function Momento({ escena, ancho, capa, x, lugar, otro, nombreEl, etapa, 
               <button type="button" className={styles.parar} onClick={parar}>
                 <span>✋</span>
                 {ACTO_EN_ESCENA.parar}
-                <small>{ACTO_EN_ESCENA.yaNo}</small>
+                <small>{ACTO_EN_ESCENA.pararDetalle}</small>
               </button>
             </div>
           )}
@@ -830,7 +958,7 @@ export function Momento({ escena, ancho, capa, x, lugar, otro, nombreEl, etapa, 
               <span aria-hidden>💗</span>
               {aprieta ? ACTO_EN_ESCENA.apretando : ACTO_EN_ESCENA.sostener}
             </button>
-            <button type="button" className={styles.terminarBtn} onClick={acabar} disabled={fase === 'parando' || fase === 'decide' || fase === 'mamada'}>
+            <button type="button" className={styles.terminarBtn} onClick={acabar} disabled={fase === 'parando' || fase === 'mamada'}>
               {ACTO_EN_ESCENA.terminar}
             </button>
           </div>

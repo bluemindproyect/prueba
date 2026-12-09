@@ -366,6 +366,30 @@ export function articulaciones3D(pj: Personaje3D, n: Pose3D, giro = 0, elev = 5)
   };
 }
 
+/**
+ * Los puntos donde se tocan dos cuerpos, en el mismo marco que `dibujarCuerpo3D`: la boca (donde la
+ * pinta la cara), la entrada entre las piernas y la raíz y la punta del pene. Con estos se acomoda
+ * a la pareja para que de verdad embonen en cualquier postura.
+ */
+export function contacto3D(pj: Personaje3D, n: Pose3D, giro = 0, elev = 5): { boca: [number, number]; entrada: [number, number]; raiz: [number, number]; punta: [number, number] } {
+  const g = armar(pj, n);
+  const T = g.T;
+  const cg = Math.cos(rad(giro)), sg = Math.sin(rad(giro)), ce = Math.cos(rad(elev)), se = Math.sin(rad(elev));
+  const proy = (p: V3): [number, number] => {
+    const z = -(p[0] - 120) * sg + p[2] * cg;
+    return [120 + (p[0] - 120) * cg + p[2] * sg, PISO + (p[1] - PISO) * ce + z * se];
+  };
+  // la boca, igual que la dibuja `cara`: sobre el óvalo, girada con la cabeza
+  const ment = proy(ap3(T.cabeza, [120, 131, 2])), arr = proy(ap3(T.cabeza, [120, 95, 2]));
+  const ang = Math.atan2(arr[0] - ment[0], -(arr[1] - ment[1]));
+  const fw = mv(T.cabeza.R, [0, 0, 1]);
+  const th = Math.atan2(fw[0] * cg + fw[2] * sg, -fw[0] * sg + fw[2] * cg);
+  const bx = 0.8 * pj.escala * 31 * Math.sin(th), by = 0.68 * pj.escala * (122 - 135);
+  const boca: [number, number] = [ment[0] + bx * Math.cos(ang) - by * Math.sin(ang), ment[1] + bx * Math.sin(ang) + by * Math.cos(ang)];
+  const p = peneDe(T, n);
+  return { boca, entrada: proy(ap3(T.pelvis, [120, 276, 1])), raiz: proy(p.raiz), punta: proy(p.punta) };
+}
+
 /* =====================================================================
    DIBUJO 2D
    ===================================================================== */

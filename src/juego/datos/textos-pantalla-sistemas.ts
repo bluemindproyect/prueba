@@ -189,6 +189,25 @@ export const ACTO_EN_ESCENA = {
   arrodillarte: '🙇 Arrodillarte',
   levantarte: '⬆ Levantarte',
   intensidad: 'Intensidad',
+  rayosX: '☢ Rayos X',
+  rayosXDetalle: 'ver por dentro',
+  suVista: '👁 Su vista',
+  suVistaDetalle: 'lo que ve él',
+  cerrarVista: 'Cerrar su vista',
+  etiquetaRayos: 'RAYOS X',
+  etiquetaVista: 'LO QUE VE ÉL',
+} as const;
+
+/** Las posturas del momento: icono y nombre del botón. Las poses viven en `ajustes.json` → `actos.momento.posturas`. */
+export const NOMBRE_POSTURA = {
+  perrito: ['🐾', 'Perrito'],
+  misionero: ['🛏️', 'Misionero'],
+  piernas: ['🦵', 'Piernas arriba'],
+  encima: ['🏇', 'Tú encima'],
+  reves: ['🔄', 'Al revés'],
+  agachada: ['🍑', 'Agachada'],
+  sentada: ['🪑', 'En sus piernas'],
+  cargada: ['💪', 'Cargada'],
 } as const;
 
 /** La tarjeta de cómo terminó (se va sola). */
