@@ -73,6 +73,9 @@ import { metaDelMomento } from './reacciones/coartadas';
 import { verActo } from './reacciones/contactos';
 import { abrirMochila, arrastrar, atar, bultosAqui, caidosAqui, casquilloAqui, darAPreso, disparar, elTirado, embolsar, limpiarSangre, pedirSoltar, presosAqui, puedeDisparar, puedeSedar, quitarCinta, rastrosArma, recogerCasquillo, rematar, resumenMochila, sacarBolsas, sacarCuerpo, sangreAqui, sedar, taparBoca } from './reacciones/arma-y-sotano';
 import { ETIQUETA } from './datos/textos-arma-y-sotano';
+import { despuesDelMomento, probLlamada, rastrosEncuentro, temblando } from './reacciones/encuentro-extra';
+import { LLAMADA_ACTO } from './datos/textos-encuentro';
+import type { ExtraMomento } from './reacciones/encuentro-extra';
 import { CON_EL, FIN_TOAST } from './datos/textos-pantalla-sistemas';
 import { usePersistentState } from '@/lib/use-persistent-state';
 import { cn } from '@/lib/cn';
@@ -224,6 +227,8 @@ export default function Paseo() {
 
   const [entrada, setEntrada] = useState<'izq' | 'der' | 'centro'>('centro');
   const [cerca, setCerca] = useState<string | null>(null);
+  // El título del aviso del final cuando pasó algo que lo cambia (te oyó por teléfono).
+  const [tituloFin, setTituloFin] = useState<string | null>(null);
   const [ropaN, setRopaN] = useState(0);
   const [burbuja, setBurbuja] = useState<Burbuja | null>(null);
   const burbujaN = useRef(0);
@@ -680,7 +685,7 @@ export default function Paseo() {
     guardado.registrar('con-el', { lugar: s.lugar, rastro: !!otro });
   };
 
-  const alTerminar = (final: Final, alcanzado: number, reaccion?: Reaccion, mamada?: MamadaResultado, segundos = 0, residuo?: ResiduoFin, veces = 0, vecesElla = 0) => {
+  const alTerminar = (final: Final, alcanzado: number, reaccion?: Reaccion, mamada?: MamadaResultado, segundos = 0, residuo?: ResiduoFin, veces = 0, vecesElla = 0, extra?: ExtraMomento) => {
     const m = enCurso;
     if (!m) return;
     if (!m.con) {
@@ -698,7 +703,11 @@ export default function Paseo() {
       return;
     }
     const con = m.con;
-    const r = conVeces(terminarMomento(eRef.current, con, m.plan, final, alcanzado, Math.random, reaccion, mamada, segundos), veces);
+    let r = conVeces(terminarMomento(eRef.current, con, m.plan, final, alcanzado, Math.random, reaccion, mamada, segundos), veces);
+    // Si te oyó por teléfono, ya no es «nadie se enteró».
+    const oyo = extra?.llamada?.contesto ? extra.llamada.oyo : 0;
+    setTituloFin(oyo >= 2 ? LLAMADA_ACTO.tituloOyoMucho : oyo === 1 ? LLAMADA_ACTO.tituloOyo : null);
+    if (oyo > 0) r = { ...r, frase: (oyo >= 2 ? LLAMADA_ACTO.fraseOyoMucho : LLAMADA_ACTO.fraseOyo).replaceAll('{n}', eRef.current.nombre) };
     let s: Estado = { ...r.estado, enActo: false };
     // Ahí mismo: los que miraban lo van a contar.
     if (m.plan.publico && m.plan.testigos) {
@@ -715,6 +724,8 @@ export default function Paseo() {
       // Te viniste en tu cama: lo que soltaste deja la mancha en las sábanas.
       if (vecesElla > 0 && s.lugar === 'casa-habitacion') s = { ...s, rastros: { ...s.rastros, sabanas: true } };
     }
+    // Lo que te dejó en el cuerpo, cómo te tiemblan las piernas y lo que pasó con la llamada de él.
+    if (extra) s = despuesDelMomento(s, extra, con.id);
     eRef.current = s;
     setE(s);
     setEnCurso(null);
@@ -958,6 +969,7 @@ export default function Paseo() {
   if (e.rastros.olor > 5) rastros.push(`Hueles a otro perfume (${Math.round(e.rastros.olor)}%): báñate.`);
   if (e.rastros.escondido) rastros.push('Hay una caja escondida en el sótano. Si él baja, puede encontrarla.');
   rastros.push(...rastrosArma(e));
+  rastros.push(...rastrosEncuentro(e));
   const enMochila = resumenMochila(e);
   if (enMochila && (e.mochila.arma || e.mochila.pastillas)) rastros.push(`🎒 ${enMochila}`);
 
@@ -991,6 +1003,7 @@ export default function Paseo() {
 
       <Escenario
         clave={e.lugar}
+        lenta={temblando(e)}
         escena={lugarAct.escena}
         ancho={ancho}
         luz={luz}
@@ -1246,6 +1259,7 @@ export default function Paseo() {
           residuo={enCurso.residuo ?? null}
           lenceria={lenceriaVista}
           entra={e.senal.entra + llegaEl}
+          llamaEl={enCurso.con ? probLlamada(e) : 0}
           extra={dockVisible.length > 0 ? <div className={styles.dockActo}>{botonesDock}</div> : null}
           onTapa={setTapaActo}
           camara={camaraActo}
@@ -1256,7 +1270,7 @@ export default function Paseo() {
       {/* Cómo terminó */}
       {resultado && (
         <button type="button" className={styles.toastFin} onClick={() => setResultado(null)} aria-label={FIN_TOAST.cerrar}>
-          <b>{resultadoEl ? CON_EL.titulo[resultado.final].replaceAll('{n}', e.nombre) : TITULO_FINAL[resultado.final]}</b> · +{resultado.ganado} 💗
+          <b>{resultadoEl ? CON_EL.titulo[resultado.final].replaceAll('{n}', e.nombre) : (tituloFin ?? TITULO_FINAL[resultado.final])}</b> · +{resultado.ganado} 💗
           <p>{resultado.frase}</p>
         </button>
       )}

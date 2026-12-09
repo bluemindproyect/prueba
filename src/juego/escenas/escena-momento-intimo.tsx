@@ -20,14 +20,34 @@ import { gestoPorId } from '../caras/caras-lista-de-gestos';
 import type { Gesto } from '../caras/caras-lista-de-gestos';
 import { PISO, esconditeDe } from '../escenario/escenario-cuartos-medidas';
 import type { Final, Plan } from '../reacciones/reacciones-momento-a-solas';
-import { climaxDe, lineaDe, ropaDe } from '../datos/frases-del-momento';
+import { lineaDe, ropaDe } from '../datos/frases-del-momento';
 import { ACTO_EN_ESCENA, NOMBRE_POSTURA } from '../datos/textos-pantalla-sistemas';
 import type { Tramo } from '../datos/frases-del-momento';
 // Los cuerpos son 3D: se proyectan con una cámara y caen solos en el mismo marco (x = 120, piso = 438).
 import { ELLA_3D, articulaciones3D, contacto3D, hombre3D, poseDeElla, poseDeEl, ropaDeElla, dibujarCuerpo3D } from '../cuerpo3d/cuerpo-3d';
 import { POSTURAS, aEscena, encajar, esPostura, hondoDe } from '../animaciones/animacion-posturas';
 import type { IdPostura } from '../animaciones/animacion-posturas';
-import { climaxElla, lineaAdentro, lineaDePostura, lineaEnLaBoca } from '../datos/frases-de-posturas';
+import { climaxElla, lineaDePostura, lineaEnLaBoca } from '../datos/frases-de-posturas';
+import { DONDE_VIENE, LLAMADA_ACTO, PAUSA_EL, PREGUNTA_DONDE, VECES_EL, VECES_ELLA } from '../datos/textos-encuentro';
+import type { DondeViene } from '../datos/textos-encuentro';
+import {
+  CADA_PREGUNTA,
+  DONDE_VACIO,
+  PREGUNTAS_LLAMADA,
+  SUENA,
+  cantidadDe,
+  eligeEl,
+  indiceVeces,
+  opcionesDonde,
+  pausaDe,
+  pausaEllaDe,
+  rearmeElla,
+  rearmeMenos,
+  sensibleDe,
+  subeVoz,
+  temblorDe,
+} from '../reacciones/encuentro-extra';
+import type { ExtraMomento, LlamadaActo } from '../reacciones/encuentro-extra';
 import { Burbuja, Medidor, Pildora, partirLinea } from './hud-del-acto';
 import type { Camara } from '../escenario/escenario-caminar';
 import { RayosX, VistaDeEl } from './vista-rayos-x';
@@ -116,6 +136,32 @@ const ROPA_EL = { arriba: '#5a6b86', abajo: '#3a4254', zapatos: '#2a2320' };
 const POSE_REACCION: Record<Reaccion, PoseChico> = MO.reaccionesEl;
 
 const lerp = (a: number, b: number, k: number): number => a + (b - a) * Math.max(0, Math.min(1, k));
+/** Una al azar, que no sea la que ya está. */
+const otraDe = (xs: readonly string[], evitar = ''): string => {
+  const t = xs[Math.floor(Math.random() * xs.length) % xs.length];
+  return t === evitar && xs.length > 1 ? xs[(xs.indexOf(t) + 1) % xs.length] : t;
+};
+/** Dónde quedan las manchas en el cuerpo de ella según dónde se vino. */
+const MANCHA_DE: Partial<Record<DondeViene, DondeManchas>> = { cara: 'cara', tetas: 'pecho', espalda: 'espalda' };
+
+/** {n} te llama a la mitad: suena, hablas (con él adentro) o ya colgó y se lee lo último que dijo. */
+interface Llamada {
+  fase: 'suena' | 'habla' | 'colgo';
+  /** segundos de la escena en que empezó la fase */
+  desde: number;
+  /** qué tan fuerte se te oye (0 a 100); al llegar a 100 se te escapa */
+  voz: number;
+  tapada: boolean;
+  /** hasta cuándo el otro se queda quieto */
+  quietoHasta: number;
+  oyo: number;
+  preguntas: number;
+  /** lo último que dijo {n} en el teléfono */
+  dice: string;
+  contesto: boolean;
+  /** cuántas veces te habías venido al contestar */
+  vecesElla: number;
+}
 
 /** Cuánto se mece la pareja (segundos por vaivén) según el ritmo. */
 const MECER: Record<Ritmo, number> = MO.mecer;
@@ -175,10 +221,12 @@ interface Props {
   camara?: { current: Camara | null };
   /** cambia cuando él entra desde afuera (abriste la puerta o llegó el cerrajero) */
   entra?: number;
-  onFin: (final: Final, alcanzado: number, reaccion?: Reaccion, mamada?: ResultadoM, segundos?: number, residuo?: ResiduoFin, veces?: number, vecesElla?: number) => void;
+  /** qué tan probable es que {n} te llame a la mitad (0 = no llama) */
+  llamaEl?: number;
+  onFin: (final: Final, alcanzado: number, reaccion?: Reaccion, mamada?: ResultadoM, segundos?: number, residuo?: ResiduoFin, veces?: number, vecesElla?: number, extra?: ExtraMomento) => void;
 }
 
-export function Momento({ escena, ancho, capa, x, lugar, otro, nombreEl, etapa, plan, conEl = false, residuo = null, lenceria = null, entra = 0, extra = null, onTapa, camara, onFin }: Props) {
+export function Momento({ escena, ancho, capa, x, lugar, otro, nombreEl, etapa, plan, conEl = false, residuo = null, lenceria = null, entra = 0, llamaEl = 0, extra = null, onTapa, camara, onFin }: Props) {
   const [t, setT] = useState(0);
   // Lo más alto que llegó (la ropa no regresa) y cuántas veces terminó él.
   const tope = useRef(0);
@@ -248,8 +296,42 @@ export function Momento({ escena, ancho, capa, x, lugar, otro, nombreEl, etapa, 
   const intRef = useRef(50);
   intRef.current = intensidad;
   const mamadaHecha = useRef<ResultadoM | undefined>(undefined);
-  // Dónde le dejó las manchas al terminar (se quedan hasta el final de la escena).
-  const manchas = useRef<{ donde: DondeManchas; fuerza: number } | null>(null);
+  // Dónde le dejó las manchas al terminar: se van sumando y se quedan hasta el final de la escena.
+  const manchas = useRef<{ donde: DondeManchas; fuerza: number }[]>([]);
+  // Dónde se viene: la pregunta sale cuando ya va a terminar; si no eliges, decide él.
+  const [donde, setDonde] = useState<DondeViene | null>(null);
+  const dondeRef = useRef<DondeViene | null>(null);
+  dondeRef.current = donde;
+  const [pregunta, setPregunta] = useState(false);
+  const preguntoRef = useRef(false);
+  // Cuántas veces se vino en cada sitio (para el mundo).
+  const cuenta = useRef<Record<DondeViene, number>>({ ...DONDE_VACIO });
+  // La saca para venirse afuera; la pausa de él después de venirse; tu temblor.
+  const fueraHasta = useRef(-1);
+  const pausaHasta = useRef(-1);
+  const tiemblaHasta = useRef(-1);
+  const pausaEllaHasta = useRef(-1);
+  // {n} te llama a la mitad (solo con el otro, y no siempre).
+  const [sonaraEn] = useState(() => (!conEl && Math.random() < llamaEl ? 14 + Math.random() * 30 : -1));
+  const [llamada, setLlamadaS] = useState<Llamada | null>(null);
+  const llRef = useRef<Llamada | null>(null);
+  const setLlamada = (l: Llamada | null) => {
+    llRef.current = l;
+    setLlamadaS(l);
+  };
+  const llamadaFin = useRef<LlamadaActo | null>(null);
+  // Los temporizadores del clímax no se cancelan con cada cuadro (t cambia cada 50 ms): solo al salir.
+  const timers = useRef<number[]>([]);
+  const luego = (fn: () => void, ms: number) => {
+    timers.current.push(window.setTimeout(fn, ms));
+  };
+  useEffect(() => () => timers.current.forEach((id) => window.clearTimeout(id)), []);
+  // Hasta cuándo se queda la línea que acaba de pasar (que no la tape la que se turna sola).
+  const fija = useRef(-1);
+  const fijar = (linea: string | ((l: string) => string), seg = 4) => {
+    fija.current = segundos.current + seg;
+    setLinea(linea);
+  };
   const segundos = useRef(0);
   const tRef = useRef(0);
   tRef.current = t;
@@ -271,7 +353,15 @@ export function Momento({ escena, ancho, capa, x, lugar, otro, nombreEl, etapa, 
     if (fin.current) return;
     fin.current = true;
     const alcanzado = vecesRef.current > 0 ? Math.max(TERMINA_EN, tope.current) : tope.current;
-    window.setTimeout(() => alFin.current(final, alcanzado, reaccion ?? undefined, mamadaHecha.current, segundos.current, residuo ? { ...resp.current, mancha: mancha.current } : undefined, vecesRef.current, vecesEllaRef.current), espera);
+    const ll = llRef.current;
+    const extraFin: ExtraMomento = {
+      donde: { ...cuenta.current },
+      veces: vecesRef.current,
+      vecesElla: vecesEllaRef.current,
+      // si seguías en la línea al terminar, cuenta como que colgaste tú
+      llamada: llamadaFin.current ?? (ll && ll.fase !== 'suena' ? { contesto: ll.contesto, oyo: ll.oyo, colgo: 'ella' } : null),
+    };
+    window.setTimeout(() => alFin.current(final, alcanzado, reaccion ?? undefined, mamadaHecha.current, segundos.current, residuo ? { ...resp.current, mancha: mancha.current } : undefined, vecesRef.current, vecesEllaRef.current, extraFin), espera);
   };
 
   // Sin reloj que empuje: sube solo mientras aprietas y baja despacio si sueltas.
@@ -287,52 +377,212 @@ export function Momento({ escena, ancho, capa, x, lugar, otro, nombreEl, etapa, 
       if (f !== 'sube' && f !== 'pasos' && f !== 'frente') return;
       // sube con el ritmo, el acto y la intensidad: más intenso, antes termina él
       const k = SUBE[ritmoRef.current] * SUBE_ACTO[actoRef.current] * (0.3 + (1.4 * intRef.current) / 100);
-      if (apretaRef.current) setT((v) => v + k * GANA * 0.05);
-      else setT((v) => Math.max(0, v - BAJA * 0.05));
+      // recién venido, por un rato no le sube (la pausa crece con las veces)
+      const pausa = segundos.current < pausaHasta.current;
+      if (apretaRef.current) {
+        if (!pausa) setT((v) => v + k * GANA * 0.05);
+      } else setT((v) => Math.max(0, v - BAJA * 0.05));
       // tú también subes: con el ritmo, la intensidad y lo que te gusta esa postura
-      const kE = SUBE[ritmoRef.current] * (GUSTA_ELLA[actoRef.current] ?? 0.5) * (0.3 + (1.4 * intRef.current) / 100) * 1.15;
-      if (apretaRef.current) setTElla((v) => v + kE * GANA * 0.05);
+      // cada vez que te vienes quedas más sensible: la siguiente llega más rápido
+      const kE = SUBE[ritmoRef.current] * (GUSTA_ELLA[actoRef.current] ?? 0.5) * (0.3 + (1.4 * intRef.current) / 100) * 1.15 * sensibleDe(vecesEllaRef.current);
+      // mientras te sacude, no te sube: primero respiras
+      if (apretaRef.current) {
+        if (segundos.current >= pausaEllaHasta.current) setTElla((v) => v + kE * GANA * 0.05);
+      }
       else setTElla((v) => Math.max(0, v - BAJA * 0.6 * 0.05));
     }, 50);
     return () => window.clearInterval(id);
   }, []);
 
-  // Cruza el límite: él termina, y la excitación se queda en REARME para la siguiente.
-  // Si estaba adentro (en una postura o de pie, ya desnudos), se viene adentro.
+  // Ya va a terminar: te pregunta dónde, y salen los botones (una vez por cada vez que se viene).
+  useEffect(() => {
+    if (t < 80 || preguntoRef.current || fin.current) return;
+    const f = faseRef.current;
+    if (f !== 'sube' && f !== 'frente') return;
+    preguntoRef.current = true;
+    setPregunta(true);
+    setAbierto(null);
+    if (!(rastroRef.current === 've' || rastroRef.current === 'noCree')) fijar((l) => otraDe(PREGUNTA_DONDE.pide, l), 3);
+    navigator.vibrate?.(15);
+  }, [t]);
+
+  // Cruza el límite: él termina donde elegiste (o donde quiere él). Cada vez es distinta: la
+  // segunda sale más, la tercera le cuesta, y de ahí en adelante casi en seco; después de cada
+  // una le toma más volver.
   useEffect(() => {
     if (t < TERMINA_EN) return;
     const a = actoRef.current;
-    const adentro = (a === 'depie' || esPostura(a)) && faseRef.current !== 'decide';
-    setVeces((v) => v + 1);
-    if (adentro) setLeche((v) => v + 1);
-    setT(REARME);
+    const metida = (a === 'depie' || esPostura(a)) && faseRef.current !== 'decide';
+    const ops = opcionesDonde(metida, esPostura(a) && !!POSTURAS[a].deEspaldas);
+    const elegido = dondeRef.current && ops.includes(dondeRef.current) ? dondeRef.current : eligeEl(ops);
+    const vez = vecesRef.current + 1;
+    const cant = cantidadDe(vez);
+    setVeces(vez);
+    cuenta.current = { ...cuenta.current, [elegido]: cuenta.current[elegido] + 1 };
+    if (elegido === 'adentro') setLeche((v) => v + cant);
+    else {
+      // la saca para venirse afuera
+      if (metida) fueraHasta.current = segundos.current + 1.8;
+      if (elegido === 'boca') escurreHasta.current = segundos.current + 5 + 8 * cant;
+      const sitio = MANCHA_DE[elegido];
+      if (sitio && cant >= 0.2) {
+        // se suman: otra vez en el mismo sitio, más grande; en otro, una mancha nueva
+        const fuerza = (0.6 + intRef.current / 100) * cant;
+        const ya = manchas.current.find((m) => m.donde === sitio);
+        manchas.current = ya
+          ? manchas.current.map((m) => (m === ya ? { ...m, fuerza: Math.min(1.6, m.fuerza + fuerza * 0.45) } : m))
+          : [...manchas.current, { donde: sitio, fuerza: Math.max(0.5, fuerza) }];
+      }
+    }
+    setT(Math.max(10, REARME - rearmeMenos(vez)));
+    pausaHasta.current = segundos.current + pausaDe(vez);
     setEspasmo(true);
+    setDonde(null);
+    setPregunta(false);
+    preguntoRef.current = false;
     // si ya sabe y no se ha calmado, no termina como enamorado
     const sabe = rastroRef.current === 've' || rastroRef.current === 'noCree';
-    setLinea(sabe ? lineaSabe('termina', Math.random).replace(/\{n\}/g, nombreEl) : adentro ? lineaAdentro(Math.random) : climaxDe(Math.random));
+    fijar((l) => (sabe ? lineaSabe('termina', Math.random).replace(/\{n\}/g, nombreEl) : otraDe(DONDE_VIENE[elegido].lineas, l)), 3);
     navigator.vibrate?.([40, 50, 40, 50, 80]);
-    const id = window.setTimeout(() => setEspasmo(false), 1400);
+    luego(() => setEspasmo(false), 1400);
+    // de la segunda en adelante: cuánto le salió y cómo quedó
+    if (vez >= 2 && !sabe) luego(() => fijar((l) => otraDe(VECES_EL[indiceVeces(vez)], l), 3), 2800);
+    if (pausaDe(vez) >= 5 && !sabe) luego(() => fijar((l) => otraDe(PAUSA_EL, l), 3), 5600);
     // se vino adentro encima de lo del otro: lo piensas
-    const id2 = adentro && embarraRef.current ? window.setTimeout(() => pensar('adentro'), 1800) : 0;
-    return () => {
-      window.clearTimeout(id);
-      window.clearTimeout(id2);
-    };
+    if (elegido === 'adentro' && embarraRef.current) luego(() => pensar('adentro'), 1800);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [t]);
 
-  // Te vienes tú: lo aprietas, tiemblas y sueltas; lo que sale moja y mancha.
+  // Te vienes tú: lo aprietas, tiemblas y sueltas; lo que sale moja y mancha. Cada vez más:
+  // más sensible, más tiempo temblando y más que sueltas.
   useEffect(() => {
     if (tElla < TERMINA_EN) return;
-    setVecesElla((v) => v + 1);
-    setTElla(35);
+    const vez = vecesEllaRef.current + 1;
+    setVecesElla(vez);
+    setTElla(rearmeElla(vez - 1));
     setEspasmoElla(true);
-    sueltaHasta.current = segundos.current + 3;
-    setLinea((l) => climaxElla(Math.random, l));
+    sueltaHasta.current = segundos.current + Math.min(7, 3 + (vez - 1) * 1.2);
+    tiemblaHasta.current = segundos.current + temblorDe(vez);
+    pausaEllaHasta.current = segundos.current + pausaEllaDe(vez);
+    fijar((l) => (vez === 1 ? climaxElla(Math.random, l) : otraDe(VECES_ELLA[indiceVeces(vez)], l)), 3.5);
     navigator.vibrate?.([60, 40, 60, 40, 120]);
-    const id = window.setTimeout(() => setEspasmoElla(false), 2200);
-    return () => window.clearTimeout(id);
+    luego(() => setEspasmoElla(false), 2200 + (vez - 1) * 300);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [tElla]);
+
+  /* ---------- {n} te llama a la mitad ---------- */
+  const conNombres = (x: string) => x.replace(/\{n\}/g, nombreEl).replace(/\{p\}/g, otro.nombre);
+  const cerrarLlamada = (r: LlamadaActo, linea: string, dice = '') => {
+    llamadaFin.current = r;
+    fijar(conNombres(linea), 4);
+    const ll = llRef.current;
+    // si colgó él, se lee un rato lo último que dijo; si no, se quita
+    setLlamada(dice && ll ? { ...ll, fase: 'colgo', desde: segundos.current, dice } : null);
+  };
+  useEffect(() => {
+    if (sonaraEn < 0) return;
+    const id = window.setInterval(() => {
+      if (fin.current) return;
+      const ll = llRef.current;
+      const ya = segundos.current;
+      if (!ll) {
+        if (llamadaFin.current || ya < sonaraEn || tope.current < 25 || entroRef.current) return;
+        const f = faseRef.current;
+        // en la mamada o mientras paras, espera
+        if (f !== 'sube' && f !== 'frente') return;
+        setLlamada({ fase: 'suena', desde: ya, voz: 20, tapada: false, quietoHasta: -1, oyo: 0, preguntas: 0, dice: '', contesto: false, vecesElla: vecesEllaRef.current });
+        setLinea((l) => conNombres(otraDe(LLAMADA_ACTO.suena, l)));
+        navigator.vibrate?.([300, 200, 300]);
+        return;
+      }
+      if (ll.fase === 'colgo') {
+        if (ya - ll.desde > 2.8) setLlamada(null);
+        return;
+      }
+      if (ll.fase === 'suena') {
+        if (ya - ll.desde >= SUENA) cerrarLlamada({ contesto: false, oyo: 0, colgo: null }, LLAMADA_ACTO.dejaste);
+        return;
+      }
+      // Hablando: si Daniel entra al cuarto, la llamada ya no importa.
+      if (entroRef.current) {
+        cerrarLlamada({ contesto: true, oyo: ll.oyo, colgo: 'el' }, LLAMADA_ACTO.cuelga);
+        return;
+      }
+      // Te viniste con él en la línea: no hay forma de callarlo.
+      if (vecesEllaRef.current > ll.vecesElla) {
+        cerrarLlamada({ contesto: true, oyo: ll.oyo + 2, colgo: 'el' }, LLAMADA_ACTO.teVienes);
+        return;
+      }
+      const quieto = ya < ll.quietoHasta;
+      let voz = Math.max(0, Math.min(100, ll.voz + subeVoz({ acto: SUBE_ACTO[actoRef.current], ritmo: ritmoRef.current, intensidad: intRef.current, tapada: ll.tapada, quieto, aprieta: apretaRef.current }) * 0.1));
+      let oyo = ll.oyo;
+      let dice = ll.dice;
+      let preguntas = ll.preguntas;
+      if (voz >= 100) {
+        // se te escapa: él lo oye
+        oyo += 1;
+        voz = 55;
+        dice = otraDe(LLAMADA_ACTO.diceOye, dice);
+        setLinea((l) => conNombres(otraDe(LLAMADA_ACTO.seEscapa, l)));
+        navigator.vibrate?.([30, 30, 30]);
+      } else if (!quieto && Math.random() < 0.012) {
+        // el otro también juega: acelera a propósito para ver qué haces
+        setRitmo('rapido');
+        setIntensidad((x) => Math.min(100, x + 15));
+        // después del cambio de ritmo, que no la tape la línea del ritmo nuevo
+        window.setTimeout(() => setLinea((l) => conNombres(otraDe(LLAMADA_ACTO.travieso, l))), 80);
+      }
+      if (Math.floor((ya - ll.desde) / CADA_PREGUNTA) >= preguntas) {
+        if (preguntas >= PREGUNTAS_LLAMADA) {
+          cerrarLlamada({ contesto: true, oyo, colgo: 'el' }, LLAMADA_ACTO.cuelga, otraDe(LLAMADA_ACTO.diceAdios));
+          return;
+        }
+        preguntas += 1;
+        dice = otraDe(LLAMADA_ACTO.dicePregunta, dice);
+        // le contestas un poco después
+        window.setTimeout(() => {
+          if (llRef.current?.fase === 'habla') setLinea((l) => otraDe(LLAMADA_ACTO.respondes, l));
+        }, 1600);
+      }
+      setLlamada({ ...ll, voz, oyo, dice, preguntas });
+    }, 100);
+    return () => window.clearInterval(id);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [sonaraEn]);
+
+  const contestarLlamada = () => {
+    const ll = llRef.current;
+    if (!ll || ll.fase !== 'suena') return;
+    setLlamada({ ...ll, fase: 'habla', desde: segundos.current, contesto: true, voz: 30, preguntas: 1, dice: otraDe(LLAMADA_ACTO.dicePregunta), vecesElla: vecesEllaRef.current });
+    setLinea((l) => conNombres(otraDe(LLAMADA_ACTO.contestas, l)));
+    navigator.vibrate?.(20);
+  };
+  const dejarSonar = () => {
+    if (llRef.current?.fase === 'suena') cerrarLlamada({ contesto: false, oyo: 0, colgo: null }, LLAMADA_ACTO.dejaste);
+  };
+  const taparBoca = () => {
+    const ll = llRef.current;
+    if (!ll || ll.fase !== 'habla') return;
+    setLlamada({ ...ll, tapada: !ll.tapada });
+    if (!ll.tapada) setLinea(LLAMADA_ACTO.tapada);
+  };
+  /** Le pides que se quede quieto: a veces te hace caso y a veces no. */
+  const pedirQuieto = () => {
+    const ll = llRef.current;
+    if (!ll || ll.fase !== 'habla') return;
+    if (Math.random() < 0.55) {
+      setLlamada({ ...ll, quietoHasta: segundos.current + 6 });
+      setRitmo('lento');
+      window.setTimeout(() => setLinea((l) => conNombres(otraDe(LLAMADA_ACTO.quietoOtro, l))), 80);
+    } else {
+      setRitmo('rapido');
+      window.setTimeout(() => setLinea(conNombres(LLAMADA_ACTO.noSeQueda)), 80);
+    }
+  };
+  const colgarLlamada = () => {
+    const ll = llRef.current;
+    if (ll?.fase === 'habla') cerrarLlamada({ contesto: true, oyo: ll.oyo, colgo: 'ella' }, LLAMADA_ACTO.cuelgas);
+  };
 
   /** Él entra al cuarto: los ve y reacciona, pero el acto sigue hasta que tú lo pares. */
   const entrar = () => {
@@ -501,6 +751,14 @@ export function Momento({ escena, ancho, capa, x, lugar, otro, nombreEl, etapa, 
   const tt = Math.max(t, tope.current);
 
   const separados = fase === 'parando';
+  // Suda más con la intensidad, y más con cada vez que se vienen.
+  const sudor = Math.min(14, Math.max(0, Math.floor(((t - 45) / 8 + intensidad / 25) * (0.5 + intensidad / 100)) + veces + vecesElla));
+  // Te tiembla el cuerpo un rato después de venirte; de la tercera en adelante ya no se te quita.
+  const tiembla = !separados && !mamando && (segundos.current < tiemblaHasta.current || vecesElla >= 3);
+  // Él, recién venido, necesita un momento.
+  const enPausa = segundos.current < pausaHasta.current && veces >= 2;
+  // Hablando por teléfono con él adentro: te aguantas.
+  const alTelefono = llamada?.fase === 'habla';
   // La postura que elegiste (perrito, misionero, encima…), salvo cuando él entra o ella se aparta.
   const postura = !separados && fase !== 'decide' && !mamando && esPostura(acto) ? POSTURAS[acto] : null;
   const depie = !separados && fase !== 'decide' && !mamando && acto === 'depie';
@@ -535,6 +793,10 @@ export function Momento({ escena, ancho, capa, x, lugar, otro, nombreEl, etapa, 
           : 'nervios'
         : entro && desdeEntro < 2.8
           ? 'burla'
+          : alTelefono
+            ? 'aguanta'
+          : tiembla && !espasmoElla
+            ? 'tiemblo'
           : acto === 'cerca'
             ? 'nervios'
             : acto === 'abrazo' || acto === 'beso'
@@ -555,6 +817,10 @@ export function Momento({ escena, ancho, capa, x, lugar, otro, nombreEl, etapa, 
           ? segundos.current - vioEn.current < 3.5 ? CARA_CONFUSION : CARA_VE_RASTRO[Math.max(0, Math.min(5, etapa))]
           : rastroCara === 'noCree'
             ? CARA_NO_CREE[Math.max(0, Math.min(5, etapa))]
+        : enPausa
+          ? 'bocaoel'
+        : alTelefono
+          ? 'deseootro'
         : acto === 'cerca'
           ? 'nervioso'
           : acto === 'abrazo' || acto === 'beso'
@@ -618,10 +884,6 @@ export function Momento({ escena, ancho, capa, x, lugar, otro, nombreEl, etapa, 
   // Él recoge el top del suelo cuando entra.
   const topX = entro ? puertaX + 62 : centro + 92;
   const corrida = veces > 0 || (mamando && (mm?.fase === 'corrida' || pasoElFinal));
-  // Si terminó afuera (abrazados o besándose), le deja manchas en el pecho; adentro no se ven: se ven por rayos X.
-  if (veces > leche && !manchas.current) manchas.current = { donde: 'pecho', fuerza: 0.6 + intensidad / 100 };
-  // Suda más con la intensidad.
-  const sudor = Math.min(10, Math.max(0, Math.floor(((t - 45) / 8 + intensidad / 25) * (0.5 + intensidad / 100))));
   // Lo que chorrea: desde que entra en una postura (o de pie) hasta que él entra o ella se aparta; si ya se vino adentro, blanco.
   const chorrea = (!!postura || depie) && (enActo >= 4 || leche > 0);
   const charco = chorrea ? Math.min(26, Math.max(leche * 8, (enActo - 4) * 1.4)) : 0;
@@ -638,6 +900,8 @@ export function Momento({ escena, ancho, capa, x, lugar, otro, nombreEl, etapa, 
   const poseElla3D = { ...poseDeElla(poseElla), apoyo: apoyoElla };
   // Hay penetración en las posturas y de pie, ya sin ropa.
   const penetra = (!!postura || depie) && desnudoEl;
+  // Dónde puede venirse ahorita (adentro si se la está metiendo; en la espalda si estás de espaldas).
+  const opsDonde = opcionesDonde(!!postura || depie, !!postura?.deEspaldas);
   embarraRef.current = conRastro && penetra && fase !== 'parando';
   // Se le levanta con la excitación; después de terminar afuera baja un poco (adentro se queda).
   const poseOtroBase3D = poseDeEl({ ...poseOtro, cab: seLaMira ? (poseOtro.cab ?? 0) + 24 : poseOtro.cab, ereccion: penetra ? 1 : espasmo && !mamando ? 0.55 : ereccion });
@@ -645,7 +909,7 @@ export function Momento({ escena, ancho, capa, x, lugar, otro, nombreEl, etapa, 
   // Que embonen: la verga de él llega a la entrada de ella (o a su boca) con lo hondo que pide el vaivén.
   const mamaBoca = mamando && !pasoElFinal;
   const [hMin, hMax] = mamando ? HONDO_MAMADA[profM] : postura?.hondo ?? HONDO_DEPIE;
-  const hondo = mamando ? (mm?.fase === 'corrida' ? hMax : hMin + (hMax - hMin) * env) : seLaMira ? -0.45 : espasmo ? hMax : hondoDe([hMin, hMax], faseEmpuje, intensidad);
+  const hondo = mamando ? (mm?.fase === 'corrida' ? hMax : hMin + (hMax - hMin) * env) : seLaMira || segundos.current < fueraHasta.current ? -0.45 : espasmo ? hMax : hondoDe([hMin, hMax], faseEmpuje, intensidad);
   const subeBase = mamando ? subeM : 0;
   const enc = penetra || mamaBoca
     ? encajar({
@@ -702,8 +966,9 @@ export function Momento({ escena, ancho, capa, x, lugar, otro, nombreEl, etapa, 
 
   // Jadea (el pecho sube y baja rápido) cuando el acto ya va en serio y la intensidad es alta.
   const jadea = !separados && fase !== 'decide' && t >= 30 && intensidad >= 45;
-  // Ella, con sus manchas si ya terminó él.
+  // Ella, con sus manchas si ya terminó él (se van sumando); temblando después de venirse.
   const ellaSvg = (
+    <g className={tiembla ? styles.tiembla : undefined}>
     <g transform={poner(ellaX, 1, SE, ellaSube)}>
       <g
         className={jadea ? styles.jadea : undefined}
@@ -712,7 +977,26 @@ export function Momento({ escena, ancho, capa, x, lugar, otro, nombreEl, etapa, 
           __html: dibujarCuerpo3D(pjElla, poseElla3D, { gesto: gestoEllaFinal, uid: `e${uid.current}`, giro: ellaGira, elev: ELEV, ropaElla: ropaElla3D, encaje: encaje3D }),
         }}
       />
-      {manchas.current && <g dangerouslySetInnerHTML={{ __html: manchasSvg(articulaciones3D(pjElla, poseElla3D, ellaGira, ELEV), manchas.current.donde, 1, manchas.current.fuerza) }} />}
+      {manchas.current.length > 0 &&
+        (() => {
+          const q = articulaciones3D(pjElla, poseElla3D, ellaGira, ELEV);
+          // y le gotea de donde le cayó, siga en la postura que siga
+          const punto = (d: DondeManchas): [number, number] => (d === 'cara' ? q.cabeza : d === 'pecho' ? q.pecho : q.pelvis);
+          return (
+            <>
+              <g dangerouslySetInnerHTML={{ __html: manchas.current.map((m) => manchasSvg(q, m.donde, 1, m.fuerza)).join('') }} />
+              {manchas.current.map((m, j) => {
+                const [px, py] = punto(m.donde);
+                return [0, 1].map((i) => (
+                  <g key={`gm${j}${i}`} transform={`translate(${(px - 3 + i * 7).toFixed(1)} ${(py + 8).toFixed(1)})`} pointerEvents="none">
+                    <ellipse rx="3.2" ry="5" fill="#fff" opacity="0.9" className={styles.sudor} style={{ animationDelay: `${(i + j) * 0.55}s` }} />
+                  </g>
+                ));
+              })}
+            </>
+          );
+        })()}
+    </g>
     </g>
   );
 
@@ -764,7 +1048,8 @@ export function Momento({ escena, ancho, capa, x, lugar, otro, nombreEl, etapa, 
     }
     // En una postura: primero lo que pasa en ella y después se turna con las del tramo.
     let n = 0;
-    const otra = (l: string) => (esPostura(acto) && n++ % 2 === 0 ? lineaDePostura(acto, Math.random, l) : lineaDe(tramo, ritmo, Math.random, l, escena));
+    // en el teléfono con él, lo que se lee es la llamada: no se turna
+    const otra = (l: string) => (llRef.current?.fase === 'habla' || llRef.current?.fase === 'suena' || segundos.current < fija.current ? l : esPostura(acto) && n++ % 2 === 0 ? lineaDePostura(acto, Math.random, l) : lineaDe(tramo, ritmo, Math.random, l, escena));
     // recién calmado: se queda un rato lo que le dijiste
     if (!rastroCara) setLinea(otra);
     const id = window.setInterval(() => setLinea(otra), 5200);
@@ -973,7 +1258,7 @@ export function Momento({ escena, ancho, capa, x, lugar, otro, nombreEl, etapa, 
         {/* lo que sueltas tú al venirte: sale a chorros, moja el piso y a él, y la mancha se queda */}
         {(sueltas || vecesElla > 0) && (() => {
           const [fx, fy] = entradaElla;
-          const charcoE = 12 + vecesElla * 9;
+          const charcoE = Math.min(60, 12 + vecesElla * 9);
           return (
             <g pointerEvents="none">
               {vecesElla > 0 && (
@@ -1007,17 +1292,8 @@ export function Momento({ escena, ancho, capa, x, lugar, otro, nombreEl, etapa, 
             </g>
           );
         })()}
-        {/* la mancha y el goteo del final, si terminó afuera */}
-        {veces > leche && (
-          <>
-            <ellipse className={styles.mancha} cx={centro - 44} cy={PISO - 2} rx="24" ry="5" fill="#efe7dc" pointerEvents="none" />
-            {Array.from({ length: 3 + Math.round(intensidad / 20) }, (_, i) => i).map((i) => (
-              <g key={`g${i}`} transform={`translate(${centro - 14 + ((i * 11) % 26)} ${PISO - 108 - ((i * 13) % 20)})`}>
-                <ellipse rx="1.7" ry="2.6" fill="#fff" opacity="0.9" className={styles.sudor} style={{ animationDelay: `${i * 0.4}s` }} />
-              </g>
-            ))}
-          </>
-        )}
+        {/* la mancha en el piso, si terminó afuera (lo que gotea va pegado a ella) */}
+        {manchas.current.length > 0 && <ellipse className={styles.mancha} cx={ellaX} cy={PISO - 2} rx={18 + manchas.current.length * 6} ry="5" fill="#efe7dc" pointerEvents="none" />}
         {Array.from({ length: corazones }, (_, i) => (
           <path
             key={i}
@@ -1176,6 +1452,54 @@ export function Momento({ escena, ancho, capa, x, lugar, otro, nombreEl, etapa, 
             </div>
           )}
 
+          {/* Ya va a terminar: ¿dónde? */}
+          {pregunta && !abierto && (
+            <div className={styles.hudPop} role="group" aria-label={PREGUNTA_DONDE.titulo}>
+              <p className={styles.hudPopTitulo}>{PREGUNTA_DONDE.titulo}</p>
+              <div className={cn(styles.hudOpciones, styles.hudOpcionesUna)}>
+                {opsDonde.map((d) => (
+                  <button key={d} type="button" className={cn(styles.hudOpcion, donde === d && styles.hudOpcionOn)} aria-pressed={donde === d} onClick={() => { setDonde(d); setPregunta(false); navigator.vibrate?.(15); }}>
+                    <span>{DONDE_VIENE[d].ico} {DONDE_VIENE[d].texto}</span>
+                  </button>
+                ))}
+                <button type="button" className={styles.hudOpcion} onClick={() => { setDonde(null); setPregunta(false); }}>
+                  {PREGUNTA_DONDE.elDecide}
+                </button>
+              </div>
+            </div>
+          )}
+
+          {/* {n} te llama: contestas o lo dejas sonar; en la línea, cuidas tu voz */}
+          {llamada && (
+            <div className={cn(styles.hudLlamada, llamada.fase === 'suena' && styles.hudLlamadaSuena)} role="group" aria-label={LLAMADA_ACTO.chip.replace('{n}', nombreEl)}>
+              {llamada.fase === 'suena' ? (
+                <>
+                  <span className={styles.hudLlamadaQuien}>{LLAMADA_ACTO.chip.replace('{n}', nombreEl)}</span>
+                  <div className={styles.hudLlamadaBotones}>
+                    <button type="button" className={styles.hudLlamadaSi} onClick={contestarLlamada}>{LLAMADA_ACTO.contestar}</button>
+                    <button type="button" className={styles.hudLlamadaBoton} onClick={dejarSonar}>{LLAMADA_ACTO.dejar}</button>
+                  </div>
+                </>
+              ) : (
+                <>
+                  <p className={styles.hudLlamadaDice}>
+                    <b>{LLAMADA_ACTO.enLinea.replace('{n}', nombreEl)}</b> {llamada.dice}
+                  </p>
+                  {llamada.fase === 'habla' && (
+                    <>
+                      <Medidor etiqueta={LLAMADA_ACTO.voz} valor={llamada.voz} limite={100} color="linear-gradient(90deg, #7fd6a4, #f2c14e, #e0457b)" veces={llamada.oyo} icono="👂" aria={LLAMADA_ACTO.voz} />
+                      <div className={styles.hudLlamadaBotones}>
+                        <button type="button" className={cn(styles.hudLlamadaBoton, llamada.tapada && styles.hudLlamadaOn)} aria-pressed={llamada.tapada} onClick={taparBoca}>{llamada.tapada ? LLAMADA_ACTO.destaparte : LLAMADA_ACTO.taparte}</button>
+                        <button type="button" className={styles.hudLlamadaBoton} onClick={pedirQuieto}>{LLAMADA_ACTO.quieto}</button>
+                        <button type="button" className={styles.hudLlamadaBoton} onClick={colgarLlamada}>{LLAMADA_ACTO.colgar}</button>
+                      </div>
+                    </>
+                  )}
+                </>
+              )}
+            </div>
+          )}
+
           {/* lo que pasa, en corto (lo dicho va en las burbujas) */}
           {narra && <p className={styles.hudNarra}>{narra}</p>}
 
@@ -1191,8 +1515,13 @@ export function Momento({ escena, ancho, capa, x, lugar, otro, nombreEl, etapa, 
           </div>
 
           {/* Él entró, o vio lo del otro: una píldora que avisa, sin detener nada */}
-          {fase !== 'parando' && ((entro && r) || panelResiduo) && (
+          {fase !== 'parando' && ((entro && r) || panelResiduo || (donde && !pregunta)) && (
             <div className={styles.hudAvisos}>
+              {donde && !pregunta && (
+                <Pildora abierto={false} onClick={() => setPregunta(true)}>
+                  {DONDE_VIENE[donde].ico} {DONDE_VIENE[donde].texto}
+                </Pildora>
+              )}
               {entro && r && (
                 <>
                   <span className={styles.hudAviso}>

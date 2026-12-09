@@ -1599,3 +1599,45 @@ a.menuBtn2 {
   from { transform: translateX(0); opacity: 1; }
   to { transform: translateX(-34px); opacity: 0; }
 }
+
+/* te tiembla el cuerpo después de venirte */
+.tiembla {
+  transform-box: fill-box;
+  transform-origin: center bottom;
+  animation: tiembla 0.11s linear infinite;
+}
+@keyframes tiembla {
+  0%, 100% { transform: translate(0, 0); }
+  25% { transform: translate(-0.7px, 0.3px); }
+  75% { transform: translate(0.7px, -0.2px); }
+}
+
+/* la llamada de él a la mitad del acto */
+.hudLlamada {
+  display: grid;
+  gap: 5px;
+  padding: 6px 9px;
+  border-radius: 14px;
+  border: 1px solid rgba(127, 214, 164, 0.6);
+  background: rgba(12, 26, 20, 0.86);
+}
+.hudLlamadaSuena { animation: llamadaSuena 0.6s ease-in-out infinite alternate; }
+@keyframes llamadaSuena {
+  from { box-shadow: 0 0 0 0 rgba(127, 214, 164, 0.0); }
+  to { box-shadow: 0 0 0 5px rgba(127, 214, 164, 0.35); }
+}
+.hudLlamadaQuien { font-family: var(--util); font-size: 0.74rem; color: #c9f2da; }
+.hudLlamadaDice { margin: 0; font-family: var(--prose); font-style: italic; font-size: 0.8rem; line-height: 1.25; color: var(--text); }
+.hudLlamadaDice b { font-family: var(--util); font-style: normal; font-size: 0.68rem; color: #9fe2bb; margin-right: 4px; }
+.hudLlamadaBotones { display: flex; gap: 5px; flex-wrap: wrap; }
+.hudLlamadaBoton,
+.hudLlamadaSi {
+  padding: 4px 10px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  background: rgba(255, 255, 255, 0.08);
+  color: var(--text);
+  font-size: 0.72rem;
+}
+.hudLlamadaSi { border-color: #5fd38d; background: rgba(60, 170, 100, 0.45); color: #fff; }
+.hudLlamadaOn { border-color: var(--rose); background: rgba(232, 80, 127, 0.3); }

@@ -253,6 +253,8 @@ interface Props {
   seguidorDesde?: number | null;
   entrada: 'izq' | 'der' | 'centro';
   bloqueado: boolean;
+  /** te tiemblan las piernas: caminas más despacio */
+  lenta?: boolean;
   burbuja: Burbuja | null;
   /** la bolita de acciones de quien tienes cerca */
   bolita?: BolitaDatos | null;
@@ -500,10 +502,12 @@ export function Escenario(props: Props) {
           if (!dedo.current && tecla.current === 0) objetivo.current = null;
           p.camina = false;
         } else {
-          p.x += Math.sign(d) * Math.min(Math.abs(d), VEL * dt);
+          // con las piernas temblando caminas más despacio
+          const vel = v.lenta ? VEL * 0.5 : VEL;
+          p.x += Math.sign(d) * Math.min(Math.abs(d), vel * dt);
           p.dir = d > 0 ? 1 : -1;
           p.camina = true;
-          p.fase += dt * 8;
+          p.fase += dt * (v.lenta ? 5 : 8);
           cambio = true;
         }
       } else p.camina = false;

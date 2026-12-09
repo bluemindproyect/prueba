@@ -5,6 +5,7 @@ import { registrar } from './tablero';
 import { MENUS } from '../datos/textos-pantalla-sistemas';
 import { acumular, ahora, anotar, azar, ponerSituacion } from './sistemas-estado';
 import type { ErrorVestir, Rng } from './sistemas-estado';
+import { miradaEncuentro } from './encuentro-extra';
 
 /**
  * El cuerpo: el olor baja 1 por minuto y se reinicia en cada encuentro; el baño lo deja en 0 y
@@ -82,6 +83,9 @@ export function mirada(e: Estado, rng: Rng = Math.random): Estado {
     s = registrar(s, { tipo: 'rastro', lugar: s.lugar, hora: t, texto: 'Olías a otro', persona: s.cuerpo.olorDe ?? undefined });
     return anotar(s, f(MIRADA_EL.olor));
   }
+  // Lo que te dejó en la cara, o cómo caminas.
+  const enc = miradaEncuentro(s);
+  if (enc) return enc;
   if (s.cuerpo.manchas > 0 && !vistos.includes('manchas') && hayLuz(s)) {
     s = acumular({ ...s, cuerpo: { ...s.cuerpo, vistos: [...s.cuerpo.vistos, 'manchas'] } }, { sospecha: 8 });
     s = registrar(s, { tipo: 'rastro', lugar: s.lugar, hora: t, texto: 'Una mancha en tu piel' });
@@ -131,7 +135,7 @@ export function corregir(e: Estado): Estado {
 
 /** Bañarte: el olor a 0, sin manchas, sin errores (te cambias). */
 export function limpiarCuerpo(e: Estado): Estado {
-  return { ...e, cuerpo: { ...e.cuerpo, manchas: 0, errores: [], marcados: false, sudorReal: 0, sudorFalso: 0, olorDe: null, vistos: [] } };
+  return { ...e, cuerpo: { ...e.cuerpo, manchas: 0, errores: [], marcados: false, sudorReal: 0, sudorFalso: 0, olorDe: null, vistos: [], cara: false } };
 }
 
 /* ---------- el baño ---------- */

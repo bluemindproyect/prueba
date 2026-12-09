@@ -17,7 +17,7 @@ export interface Dicho {
 }
 
 /** Señas de que lo que va entre «» lo dices tú (segunda persona). */
-const DE_ELLA = /\b(le dices|dices|susurras|jadeas|gimes|le pides|pides|ruegas|gritas|sueltas|te sale|se te escapa|con la voz rota|tu voz|le jadeas|le ruegas|le susurras|le gritas|le respondes|respondes)\b/i;
+const DE_ELLA = /\b(le dices|dices|susurras|jadeas|gimes|le pides|pides|ruegas|gritas|sueltas|te sale|se te escapa|con la voz rota|tu voz|le jadeas|le ruegas|le susurras|le gritas|le respondes|respondes|contestas|le contestas)\b/i;
 /** Señas de que lo dice él. */
 const DE_EL = /\b(él|te dice|te pide|te susurra|te gruñe|gruñe|te jadea|se queja|te pregunta|te ruega|le sale)\b/i;
 

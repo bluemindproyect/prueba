@@ -113,6 +113,10 @@ export interface Cuerpo {
   olorDe: string | null;
   /** lo que él ya te notó (no cuenta dos veces hasta que te limpies) */
   vistos: string[];
+  /** hasta qué minuto (día × 1440 + reloj) te tiemblan las piernas */
+  temblorHasta: number;
+  /** traes lo de él seco en la cara o el pelo (se quita bañándote) */
+  cara: boolean;
 }
 
 export interface Bano {
@@ -789,7 +793,7 @@ export function sistemasFrescos(): Sistemas {
     deudas: [],
     puerta: puertaFresca(),
     escondido: null,
-    cuerpo: { manchas: 0, desnuda: false, errores: [], marcados: false, sudorReal: 0, sudorFalso: 0, cansancio: 0, olorDe: null, vistos: [] },
+    cuerpo: { manchas: 0, desnuda: false, errores: [], marcados: false, sudorReal: 0, sudorFalso: 0, cansancio: 0, olorDe: null, vistos: [], temblorHasta: 0, cara: false },
     bano: { ducha: false, vapor: 0, hueco: false, entreabierta: false },
     contactos: [],
     sicario: { objetivo: null, plazo: null, precio: 0, pago: null, pagado: 0 },
