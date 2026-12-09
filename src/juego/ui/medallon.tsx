@@ -5,7 +5,7 @@ import type { PointerEvent as EventoPuntero } from 'react';
 import { NOMBRE_ACTIVIDAD } from '../datos/textos-rutina-puerta-cuerpo';
 import { COLOR_ANIMO } from '../datos/textos-telefono-contactos-caso';
 import { CIRCULO } from '../datos/textos-telefono-iphone';
-import { elFuera, fmt, tramoActual } from '../reacciones/reacciones-del-mundo';
+import { MIN_POR_SEG, elFuera, fmt, tramoActual } from '../reacciones/reacciones-del-mundo';
 import type { Estado } from '../reacciones/reacciones-del-mundo';
 import type { Animo, Prefs } from '../reacciones/sistemas-estado';
 import { ahora } from '../reacciones/sistemas-estado';
@@ -18,6 +18,8 @@ import styles from './medallon.module.css';
 
 type Hacer = (f: (s: Estado) => Estado) => void;
 const con = (t: string, e: Estado): string => t.replaceAll('{n}', e.nombre);
+/** El aro baja sin saltos: cada minuto del juego se anima durante lo que dura ese minuto real. */
+const CORRE = `stroke-dasharray ${(1 / MIN_POR_SEG).toFixed(2)}s linear`;
 
 /* ---------- el color del tiempo que le queda ---------- */
 
@@ -171,7 +173,7 @@ export function Medallon({ e, hacer }: { e: Estado; hacer: Hacer }) {
       >
         <svg className={styles.aro} viewBox="0 0 60 60" aria-hidden>
           <circle cx="30" cy="30" r={R} fill="none" stroke="rgba(255,255,255,0.1)" strokeWidth="4" />
-          <circle cx="30" cy="30" r={R} fill="none" stroke={color} strokeWidth="4" strokeLinecap="round" strokeDasharray={`${(L * k).toFixed(1)} ${L.toFixed(1)}`} transform="rotate(-90 30 30)" style={{ transition: 'stroke-dasharray 0.9s linear, stroke 0.6s' }} />
+          <circle cx="30" cy="30" r={R} fill="none" stroke={color} strokeWidth="4" strokeLinecap="round" strokeDasharray={`${(L * k).toFixed(1)} ${L.toFixed(1)}`} transform="rotate(-90 30 30)" style={{ transition: `${CORRE}, stroke 0.6s` }} />
         </svg>
         <Glifo id={GLIFO_ACTIVIDAD[tr.act ?? 'casa']} size={26} />
         {abierto && (
@@ -192,8 +194,6 @@ export function Medallon({ e, hacer }: { e: Estado; hacer: Hacer }) {
 /* =====================================================================
    SU BURBUJA: su cara del color de su ánimo y lo que hace, con cuenta atrás
    ===================================================================== */
-
-const hm = (min: number): string => `${Math.floor(min / 60)}:${String(min % 60).padStart(2, '0')}`;
 
 export function BurbujaEl({ e, onAbrir }: { e: Estado; onAbrir: () => void }) {
   if (elFuera(e) || e.encierro?.dentro) return null;
@@ -217,13 +217,12 @@ export function BurbujaEl({ e, onAbrir }: { e: Estado; onAbrir: () => void }) {
       <span className={styles.insignia}>
         <svg className={styles.aura} viewBox="0 0 30 30" aria-hidden>
           <circle cx="15" cy="15" r={R} fill="none" stroke="rgba(0,0,0,0.35)" strokeWidth="3" />
-          <circle cx="15" cy="15" r={R} fill="none" stroke={COLOR_TONO[tono]} strokeWidth="3" strokeLinecap="round" strokeDasharray={`${(L * aura).toFixed(1)} ${L.toFixed(1)}`} transform="rotate(-90 15 15)" />
+          <circle cx="15" cy="15" r={R} fill="none" stroke={COLOR_TONO[tono]} strokeWidth="3" strokeLinecap="round" strokeDasharray={`${(L * aura).toFixed(1)} ${L.toFixed(1)}`} transform="rotate(-90 15 15)" style={{ transition: CORRE }} />
         </svg>
         <span className={styles.insigniaFondo}>
           <Glifo id={GLIFO_ACTIVIDAD[tr.act ?? 'casa']} size={13} />
         </span>
       </span>
-      {!fijo && <span className={styles.cuenta}>{hm(min)}</span>}
       {n > 0 && <span className={styles.globito}>{n}</span>}
     </button>
   );

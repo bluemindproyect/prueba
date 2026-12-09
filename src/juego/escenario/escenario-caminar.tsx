@@ -178,6 +178,12 @@ interface Props {
   onEfectoFin?: () => void;
   onCerca: (id: string | null) => void;
   onPuerta: (lado: 'izq' | 'der') => void;
+  /** el acto en curso: ella no se dibuja aquí (la dibuja el momento en `onCapa`) y se esconden los que están en él */
+  acto?: { ocultar: readonly string[] } | null;
+  /** dónde está ella en el cuarto (se escribe en cada fotograma) */
+  xElla?: { current: number };
+  /** la capa del cuarto donde el momento dibuja a la pareja: mismo cuarto, misma cámara */
+  onCapa?: (g: SVGGElement | null) => void;
 }
 
 type FaseAbrazo = 'ir' | 'abrir' | 'abrazar' | 'mantener' | 'soltar' | 'despues';
@@ -415,6 +421,7 @@ export function Escenario(props: Props) {
         }
       }
 
+      if (v.xElla) v.xElla.current = p.x;
       const c = masCercano(p.x, v.gente);
       if (c !== cercaRef.current) {
         cercaRef.current = c;
@@ -490,7 +497,9 @@ export function Escenario(props: Props) {
         break;
     }
   }
-  const figuras = h ? gente.map((g) => (g.id === h.con ? { ...g, g: gestoAbrazado ?? g.g, pose: poseAbrazado } : g)) : gente;
+  const ocultos = props.acto?.ocultar ?? [];
+  const figuras = (h ? gente.map((g) => (g.id === h.con ? { ...g, g: gestoAbrazado ?? g.g, pose: poseAbrazado } : g)) : gente).filter((g) => !ocultos.includes(g.id));
+  if (props.xElla) props.xElla.current = p.x;
 
   // La bolita de acciones va sobre la cabeza de quien está cerca.
   const figCerca = cercaRef.current ? gente.find((g) => g.id === cercaRef.current) : undefined;
@@ -534,7 +543,7 @@ export function Escenario(props: Props) {
         {figuras.map((g) => (
           <PersonaFig key={g.id} fig={g} mira={p.x < g.x ? -1 : 1} cerca={cercaRef.current === g.id} />
         ))}
-        {seguidor && (
+        {seguidor && !ocultos.includes('sigue') && (
           <g>
             <g transform={poner(p.fx, p.fdir, SC, p.fcamina ? -Math.abs(Math.sin(p.ffase * Math.PI)) * 2.5 : 0)}>
               <CuerpoChico look={seguidor.look} g={seguidor.g} giro={22} pose={{ ...CHICO_PARADO, paso: p.fcamina ? Math.sin(p.ffase * Math.PI) : 0, izq: [7 + (p.fcamina ? Math.sin(p.ffase * Math.PI) * 12 : 0), 3], der: [7 - (p.fcamina ? Math.sin(p.ffase * Math.PI) * 12 : 0), 3] }} />
@@ -544,6 +553,9 @@ export function Escenario(props: Props) {
             </text>
           </g>
         )}
+        {/* En el acto, a ella (y a quien esté con ella) los dibuja el momento aquí mismo. */}
+        <g ref={props.onCapa} />
+        {!props.acto && (
         <g transform={poner(p.x, p.dir, SE, sube)}>
           <Cuerpo
             g={gestoElla}
@@ -554,6 +566,7 @@ export function Escenario(props: Props) {
             encaje={ropa === 'lenceria' && props.lenceria ? { color: props.lenceria.encaje, mancha: props.lenceria.mancha, seca: props.lenceria.seca } : undefined}
           />
         </g>
+        )}
         {ropaN > 0 && (
           <g key={`ropa${ropaN}`} className={styles.destello} style={{ transformOrigin: `${p.x}px ${PISO - 100}px` }}>
             {[0, 60, 120, 180, 240, 300].map((a) => (

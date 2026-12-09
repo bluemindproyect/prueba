@@ -13,7 +13,7 @@ import type { Contacto, Sistemas } from './sistemas-estado';
  * Todo son funciones puras sobre `Estado`; la pantalla solo las llama.
  */
 
-export const MIN_POR_SEG = 1; // 1 segundo real = 1 minuto del juego
+export const MIN_POR_SEG = 0.25; // 4 segundos reales = 1 minuto del juego
 
 export interface Opcion {
   id: string;

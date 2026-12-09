@@ -28,6 +28,7 @@ const LOOK: Record<CategoriaHud, { glifo: TipoGlifo; de: string; a: string }> = 
   hijo: { glifo: 'casa', de: '#ffcf8a', a: '#c77a1a' },
   encargo: { glifo: 'cruzLatina', de: '#5a5a5e', a: '#1c1c1e' },
   llamar: { glifo: 'auricular', de: '#6fe37a', a: '#1fae3c' },
+  invitar: { glifo: 'casa', de: '#ff7eb3', a: '#c2185b' },
 };
 
 /**

@@ -1092,3 +1092,137 @@ a.menuBtn2 {
 .filaMamada .intensidadMamada {
   flex: 1;
 }
+
+/* ---------- el acto en el mismo cuarto: un panel chico abajo, sin tapar el medallón ni la barra ---------- */
+.actoAbajo {
+  position: absolute;
+  z-index: 6;
+  left: calc(env(safe-area-inset-left, 0px) + 0.5rem);
+  right: calc(env(safe-area-inset-right, 0px) + 0.5rem);
+  bottom: calc(env(safe-area-inset-bottom, 0px) + 0.4rem);
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  pointer-events: none;
+}
+.actoAbajo > * {
+  pointer-events: auto;
+}
+.actoPanel {
+  position: relative;
+  max-height: 34dvh;
+  overflow-y: auto;
+  border-radius: 16px;
+  background: rgba(14, 10, 20, 0.7);
+  backdrop-filter: blur(6px);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+}
+.actoPanelMamada {
+  height: 62dvh;
+  max-height: 62dvh;
+}
+.controlesActo {
+  display: grid;
+  gap: 6px;
+  padding: 8px 10px 10px;
+}
+.lineaActo {
+  margin: 0;
+  font-family: var(--prose);
+  font-style: italic;
+  font-size: 0.85rem;
+  line-height: 1.3;
+  color: var(--text);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.actoPanel .barraMomento { gap: 0.45rem; }
+.actoPanel .lugarChip { padding: 0.2rem 0.5rem; font-size: 0.66rem; }
+.actoPanel .ritmoBtn { padding: 6px 8px; font-size: 0.78rem; border-radius: 10px; }
+.filaRitmo {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr) minmax(80px, 1.3fr);
+  gap: 5px;
+  align-items: center;
+}
+.intensidadCorta {
+  display: grid;
+  gap: 1px;
+  font-family: var(--util);
+  font-size: 0.58rem;
+  color: var(--muted);
+}
+.intensidadCorta input { width: 100%; accent-color: var(--rose); }
+.filaSostener {
+  display: grid;
+  grid-template-columns: 2fr 1fr;
+  gap: 6px;
+}
+.sostenerBtn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 10px 8px;
+  border-radius: 14px;
+  border: 1px solid var(--rose);
+  background: rgba(232, 143, 176, 0.16);
+  color: #fff;
+  font-family: var(--prose);
+  font-size: 1rem;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  touch-action: none;
+  transition: transform 0.1s, background 0.15s;
+}
+.sostenerBtn span { font-size: 1.15rem; }
+.sostenerOn {
+  transform: scale(0.97);
+  background: rgba(232, 80, 127, 0.55);
+}
+.sostenerBtn:disabled { opacity: 0.45; }
+.actoPanel .terminarBtn { padding: 8px; font-size: 0.9rem; }
+.actoPanel .actosMomento {
+  display: flex;
+  gap: 5px;
+  overflow-x: auto;
+  padding-bottom: 2px;
+}
+.actoPanel .actosMomento .ritmoBtn { flex: none; }
+.actoPanel .mamadaCapa { position: absolute; inset: 0; }
+
+/* lo que queda de cómo terminó: una tarjeta chica que se va sola */
+.toastFin {
+  position: absolute;
+  z-index: 7;
+  left: 50%;
+  top: calc(env(safe-area-inset-top, 0px) + 5.6rem);
+  transform: translateX(-50%);
+  width: min(22rem, calc(100% - 1.5rem));
+  padding: 0.7rem 0.9rem;
+  border-radius: 16px;
+  background: rgba(23, 18, 31, 0.92);
+  border: 1px solid rgba(232, 143, 176, 0.4);
+  color: var(--text);
+  text-align: left;
+  font-family: var(--prose);
+  animation: notaIn 0.35s ease;
+}
+.toastFin b { color: var(--rose); font-size: 1rem; }
+.toastFin p { margin: 0.25rem 0 0; font-style: italic; font-size: 0.85rem; color: var(--muted); }
+
+/* las opciones de siempre, flotando arriba del panel del acto (como el dock de siempre) */
+.dockActo {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.4rem;
+  overflow-x: auto;
+  align-self: flex-end;
+  max-width: 100%;
+}
+.dockActo .dockBtn { flex: none; width: 52px; }
+.dockActo .dockIco { width: 40px; height: 40px; font-size: 1.1rem; }

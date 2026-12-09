@@ -1,3 +1,4 @@
+import { INVITAR } from '../datos/textos-mensajes-hud';
 import { A_CONTACTO_CARINO, A_CONTACTO_COQUETEO, A_EL, A_TESTIGO_AMENAZA, A_TESTIGO_RUEGO, CONTESTA, DICHO, NO_CONTESTAR } from '../datos/textos-mensajes-hud';
 import type { CategoriaHud, TonoEl } from '../datos/textos-mensajes-hud';
 import { CAMARA, MENTIRAS_CONTACTO, NOMBRE_DEMANDA, SICARIO } from '../datos/textos-telefono-contactos-caso';
@@ -13,7 +14,9 @@ import { pedirPago } from './dinero';
 import { distraer, porQueNo } from './distracciones';
 import { contestarMadre, mandarConMadre, puedeConMadre } from './finales';
 import { camaraLista, chatAbierto, mandarFoto, mandarTexto, noMandar } from './telefono';
-import { ahora, azar, clamp } from './sistemas-estado';
+import { ahora, anotar, azar, clamp } from './sistemas-estado';
+import { lugarPorId, lugares } from './reacciones-del-mundo';
+import { crearPlan } from './planes';
 import type { Contacto, Rng, TipoDistraccion } from './sistemas-estado';
 
 /**
@@ -138,6 +141,8 @@ export function gruposContacto(e: Estado, c: Contacto): GrupoHud[] {
   if (favores.length) grupos.push({ cat: 'favores', opciones: favores });
   const leGustas = c.tipo === 'amante' || (!!c.persona && (e.interes[c.persona] ?? 0) > 0);
   if (leGustas) grupos.push({ cat: 'coquetear', opciones: lista(A_CONTACTO_COQUETEO) });
+  // Invitarlo a coger: a cualquiera del mundo (con cuerpo), al lugar que elijas.
+  if (c.persona && !roommateOTestigo(c)) grupos.push({ cat: 'invitar', opciones: lugaresParaInvitar(e, c).map((l) => ({ id: l.id, texto: l.nombre, detalle: INVITAR.detalle })) });
   grupos.push({ cat: 'carino', opciones: lista(A_CONTACTO_CARINO) });
   return grupos;
 }
@@ -213,6 +218,8 @@ export function elegirContacto(e: Estado, id: string, cat: CategoriaHud, op: str
       // A quien no está contando los minutos, le sube la lealtad.
       if (c.vence === null) s = cambiar(s, id, (x) => ({ ...x, lealtad: clamp(x.lealtad + 6) }));
       return contesta(s, id, roommate ? CONTESTA.roommate : CONTESTA.coqueteo, rng);
+    case 'invitar':
+      return invitarA(s, c, op, rng);
     case 'carino':
       s = escribirA(s, id, opcion.texto);
       if (c.vence === null) s = cambiar(s, id, (x) => ({ ...x, lealtad: clamp(x.lealtad + 4) }));
@@ -224,3 +231,36 @@ export function elegirContacto(e: Estado, id: string, cat: CategoriaHud, op: str
 
 /** A quién se le puede escribir un mensaje nuevo (vivos, sin los números fijos). */
 export const destinatarios = (e: Estado): Contacto[] => e.contactos.filter((c) => !c.muerto && !['policia', 'psiquiatrico', 'cobrador'].includes(c.tipo)).sort((a, b) => a.nombre.localeCompare(b.nombre));
+
+/* =====================================================================
+   INVITARLO: le dices dónde y llega ahí
+   ===================================================================== */
+
+const roommateOTestigo = (c: Contacto): boolean => c.tipo === 'roommate' || testigoVivo(c);
+/** Los lugares privados de siempre y el dormitorio de su casa. */
+const PARA_INVITAR = ['casa-habitacion', 'casa-bano', 'coche', 'hotel-cuarto', 'gym-vestidor', 'trabajo-archivo'];
+
+export function lugaresParaInvitar(e: Estado, c: Contacto): { id: string; nombre: string }[] {
+  const ids = c.persona ? [...PARA_INVITAR, `${c.persona}-dormitorio`] : PARA_INVITAR;
+  const todos = lugares(e.ciclo);
+  return ids.flatMap((id) => todos.filter((l) => l.id === id)).map((l) => ({ id: l.id, nombre: l.nombre }));
+}
+
+/** Le escribes que venga a coger: si puede, va a tu calendario privado y llega en 12 a 21 minutos. */
+function invitarA(e: Estado, c: Contacto, lugar: string, rng: Rng): Estado {
+  if (!c.persona) return e;
+  const l = lugarPorId(e.ciclo, lugar);
+  let s = escribirA(e, c.id, azar(INVITAR.pide, rng).replaceAll('{l}', l.nombre.toLowerCase()));
+  const llega = ahora(s) + 12 + Math.floor(rng() * 10);
+  const [x, error] = crearPlan(s, { tipo: 'privado', titulo: INVITAR.titulo.replaceAll('{p}', c.nombre), con: c.persona, lugar, de: llega, a: llega + 120 });
+  if (error) return contesta(s, c.id, INVITAR.no, rng);
+  s = contesta(x, c.id, INVITAR.si, rng);
+  return encolar(s, 'mensaje', llega, null, { contacto: c.id, texto: INVITAR.llego.replaceAll('{l}', l.nombre.toLowerCase()), llega: c.persona, donde: lugar });
+}
+
+/** Llegó a donde lo invitaste: si estás ahí (y no con otro), te sigue y ya pueden cerrar la puerta. */
+export function llegaInvitado(e: Estado, persona: string, lugar: string): Estado {
+  if (e.lugar !== lugar || e.pendiente || e.enActo) return e;
+  const nombre = e.contactos.find((x) => x.persona === persona)?.nombre ?? '';
+  return anotar({ ...e, pendiente: persona }, INVITAR.sigue.replaceAll('{p}', nombre));
+}

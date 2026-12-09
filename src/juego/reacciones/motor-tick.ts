@@ -1,3 +1,4 @@
+import { llegaInvitado } from './mensajes-hud';
 import { CONFRONTACION } from '../datos/textos-pantalla-sistemas';
 import type { SitioLibre } from '../datos/textos-lenceria';
 import type { Estado } from './reacciones-del-mundo';
@@ -89,7 +90,9 @@ export function resolverEvento(s: Estado, ev: Evento, rng: Rng = Math.random): E
       // La respuesta de un contacto va a su chat (si sigue vivo).
       if (d.contacto) {
         const c = s.contactos.find((x) => x.id === String(d.contacto));
-        return c && !c.muerto ? escribirDe(s, c.id, String(d.texto)) : s;
+        if (!c || c.muerto) return s;
+        const x = escribirDe(s, c.id, String(d.texto));
+        return d.llega && d.donde ? llegaInvitado(x, String(d.llega), String(d.donde)) : x;
       }
       if (d.de && d.de !== 'el') return anotar(s, `«${String(d.texto)}»`);
       let x = resolverMensaje(s, String(d.texto), !!d.aprieta);
