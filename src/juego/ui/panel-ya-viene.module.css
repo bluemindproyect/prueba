@@ -1,0 +1,198 @@
+/* ¡Ya viene!: la cuenta regresiva cuando él llega al cuarto */
+.fondo {
+  position: fixed;
+  inset: 0;
+  z-index: 80;
+  background: rgba(8, 4, 12, 0.62);
+  display: grid;
+  place-items: center;
+  padding: 0.8rem;
+}
+.tarjeta {
+  width: min(420px, 100%);
+  max-height: 94dvh;
+  overflow-y: auto;
+  background: linear-gradient(180deg, #2a1f2e, #17121b);
+  border: 1px solid #d8323c;
+  border-radius: 22px;
+  padding: 0.9rem 0.9rem 0.8rem;
+  color: #fff;
+  box-shadow: 0 14px 40px rgba(0, 0, 0, 0.6);
+  font-family: -apple-system, 'SF Pro Text', system-ui, sans-serif;
+}
+.titulo {
+  margin: 0;
+  text-align: center;
+  font-family: var(--display);
+  font-style: italic;
+  font-size: 1.35rem;
+}
+.sub {
+  margin: 0.15rem 0 0.4rem;
+  text-align: center;
+  font-size: 0.78rem;
+  opacity: 0.75;
+}
+.arriba {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 1rem;
+  margin-bottom: 0.6rem;
+}
+.reloj {
+  position: relative;
+  width: 84px;
+  height: 84px;
+}
+.reloj svg {
+  position: absolute;
+  inset: 0;
+  transform: rotate(-90deg);
+}
+.reloj b {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  font-size: 2rem;
+  font-variant-numeric: tabular-nums;
+}
+.reloj small {
+  font-size: 0.8rem;
+  opacity: 0.7;
+  margin-left: 1px;
+}
+.late {
+  animation: late 1s ease-in-out infinite;
+}
+@keyframes late {
+  0%,
+  100% {
+    transform: scale(1);
+  }
+  15% {
+    transform: scale(1.06);
+  }
+}
+.acciones {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+.accion {
+  position: relative;
+  overflow: hidden;
+  border: 0;
+  border-radius: 16px;
+  background: rgba(255, 255, 255, 0.1);
+  color: #fff;
+  font: inherit;
+  padding: 10px 6px 8px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  cursor: pointer;
+}
+.accion > * {
+  position: relative;
+}
+.accion b {
+  font-size: 0.88rem;
+}
+.accion small {
+  font-size: 0.66rem;
+  opacity: 0.7;
+  text-align: center;
+  line-height: 1.2;
+}
+.accion:disabled {
+  cursor: default;
+}
+.accionOff {
+  opacity: 0.4;
+}
+.accionSeguir {
+  flex-direction: row;
+  justify-content: flex-start;
+  gap: 12px;
+  width: 100%;
+  margin-top: 8px;
+  padding: 8px 14px;
+  background: linear-gradient(135deg, rgba(255, 55, 110, 0.38), rgba(150, 20, 70, 0.45));
+  box-shadow: inset 0 0 0 1px rgba(255, 140, 170, 0.45);
+}
+.seguirTexto {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+}
+.seguirTexto b {
+  font-size: 0.95rem;
+}
+.seguirTexto small {
+  text-align: left;
+}
+.seg {
+  position: absolute !important;
+  top: 6px;
+  right: 8px;
+  font-size: 0.66rem;
+  font-weight: 700;
+  padding: 1px 6px;
+  border-radius: 9px;
+  background: rgba(255, 255, 255, 0.16);
+}
+.llenando {
+  position: absolute !important;
+  inset: 0;
+  background: rgba(52, 199, 89, 0.38);
+  transform-origin: left center;
+  animation-name: llena;
+  animation-timing-function: linear;
+  animation-fill-mode: forwards;
+}
+@keyframes llena {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+.abajo {
+  display: flex;
+  justify-content: center;
+  margin-top: 0.7rem;
+}
+.boton {
+  border: 0;
+  border-radius: 999px;
+  padding: 0.6rem 1.3rem;
+  font: inherit;
+  font-weight: 700;
+  font-size: 0.9rem;
+  cursor: pointer;
+  background: #34c759;
+  color: #fff;
+}
+.botonRojo {
+  background: rgba(255, 255, 255, 0.14);
+}
+.resultado {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.6rem;
+  padding-top: 0.3rem;
+}
+.voz {
+  background: rgba(255, 255, 255, 0.1);
+  border-radius: 16px;
+  padding: 0.7rem 0.8rem;
+  font-size: 0.9rem;
+  line-height: 1.35;
+  font-style: italic;
+}

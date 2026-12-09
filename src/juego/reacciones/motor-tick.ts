@@ -22,6 +22,7 @@ import { pasoFinales } from './finales';
 import { elegirArma, pasoArma, recibir } from './arma-y-sotano';
 import { escribirDe } from './chats';
 import { ES_SALIDA, elegirSalida, llegasA, pasoSalidas } from './salidas';
+import { revisarLlegada } from './te-cacha';
 import { acumular, ahora, ajustar, anotar, aplicarAcumulados, cerrarSituacion, ponerSituacion } from './sistemas-estado';
 import type { Evento, Fuente, Rng } from './sistemas-estado';
 import type { DOS_OPCIONES, AMANTE_OPCIONES } from '../datos/textos-salidas';
@@ -136,6 +137,7 @@ export function minutoDeSistemas(antes: Estado, despues: Estado, rng: Rng = Math
   try {
     s = pasoRutina(antes, s);
     s = pasoPuerta(s);
+    s = revisarLlegada(s);
     s = pasoTelefono(s, rng);
     s = pasoRastros(s, rng);
     s = pasoLenceria(s, rng);

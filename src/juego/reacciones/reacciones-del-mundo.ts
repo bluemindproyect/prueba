@@ -297,7 +297,8 @@ export function avanzar(e: Estado, min: number): Estado {
  * minutos de juego por segundo real (en el momento a solas corre más lento).
  */
 export function tick(e: Estado, ahora = Date.now(), ritmo = MIN_POR_SEG): Estado {
-  if (e.escena) return { ...e, ultimo: ahora };
+  // En una escena vieja o mientras corre la cuenta de «¡ya viene!», el reloj del juego espera.
+  if (e.escena || e.alerta) return { ...e, ultimo: ahora };
   const seg = (ahora - e.ultimo) / 1000;
   const min = Math.min(120, Math.floor(seg * ritmo));
   if (min < 1) return e;

@@ -617,6 +617,14 @@ export interface Bulto {
   preguntado: boolean;
 }
 
+/** Él viene: los segundos que tienes para esconder lo que haya. */
+export interface Alerta {
+  /** para reiniciar la cuenta en la pantalla */
+  id: number;
+  lugar: string;
+  segundos: number;
+}
+
 export interface Sistemas {
   rutinaMods: ModsRutina;
   distracciones: Record<TipoDistraccion, number>;
@@ -648,6 +656,10 @@ export interface Sistemas {
   deudas: Deuda[];
   puerta: Puerta;
   escondido: string | null;
+  /** él viene a tu cuarto: cuenta regresiva de segundos reales (el reloj del juego espera) */
+  alerta: Alerta | null;
+  /** cuándo fue la última (para no repetirla en cada minuto) */
+  ultimaAlerta: number;
   cuerpo: Cuerpo;
   bano: Bano;
   contactos: Contacto[];
@@ -795,6 +807,8 @@ export function sistemasFrescos(): Sistemas {
     deudas: [],
     puerta: puertaFresca(),
     escondido: null,
+    alerta: null,
+    ultimaAlerta: -10000,
     cuerpo: { manchas: 0, desnuda: false, errores: [], marcados: false, sudorReal: 0, sudorFalso: 0, cansancio: 0, olorDe: null, vistos: [], temblorHasta: 0, cara: false },
     bano: { ducha: false, vapor: 0, hueco: false, entreabierta: false },
     contactos: [],

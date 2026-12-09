@@ -14,7 +14,7 @@ import { ProbadorDeLaChica } from './chica/probador-de-la-chica';
 import type { BolitaDatos } from './escenario/bolita-menu-acciones';
 import { AJUSTES, accion as accionAjuste } from './ajustes/ajustes';
 import type { Efecto } from './animaciones/animacion-abrazo';
-import { mostrarGuia, yaVista } from './ui/guia-tutorial';
+import { mostrarGuia, pausarGuias, yaVista } from './ui/guia-tutorial';
 import type { PasoGuia } from './ui/guia-tutorial';
 import { ETAPAS, LOOK_EL, LOOK_INTERNADO, LOOK_PRESO, T, ZONAS } from './datos/datos-lugares-personas-y-tiempos';
 import type { Persona } from './datos/datos-lugares-personas-y-tiempos';
@@ -63,6 +63,8 @@ import { useGuardado } from './guardado/guardado-partida';
 // El motor de los sistemas se engancha al importar este archivo.
 import { elegirOpcion } from './reacciones/motor-tick';
 import { PanelPuerta, PanelSituacion } from './ui/sistemas-hud';
+import { PanelYaViene } from './ui/panel-ya-viene';
+import { planSeguir, seguirCon } from './reacciones/te-cacha';
 import { BurbujaEl, Medallon } from './ui/medallon';
 import { BotonLlamarYa, BotonTelefono, Telefono } from './ui/telefono/telefono';
 import type { AppId } from './datos/textos-telefono-iphone';
@@ -521,6 +523,9 @@ export default function Paseo() {
   }, [listo]);
 
   const sigueId = sigue?.id ?? null;
+  // Con él a punto de entrar o a media escena, ninguna guía se pone encima.
+  const sinGuias = !!enCurso || !!e.alerta;
+  useEffect(() => pausarGuias(sinGuias), [sinGuias]);
   useEffect(() => {
     if (!sigueId || puedeCerrarAhora || yaVista('paseo-sigue')) return;
     const nombre = seguidor(eRef.current)?.nombre ?? 'Él';
@@ -672,6 +677,18 @@ export default function Paseo() {
     hacer((x) => ({ ...x, enActo: true }));
     setEnCurso({ con: p, plan, etapa: etapaDe(s), sospecha: s.sospecha });
     guardado.registrar('aqui-mismo', { con: p.id, lugar: s.lugar, testigos, el: elAqui(s) });
+  };
+
+  /** ¡Ya viene! y tú no paras: sigues con el otro. Sin seguro, entra a media; con seguro, toca. */
+  const seguirAunqueVenga = () => {
+    const s = eRef.current;
+    const p = seguidor(s);
+    if (!p || enCurso || !s.alerta) return;
+    const plan = planSeguir(s);
+    setBurbuja(null);
+    hacer((x) => ({ ...seguirCon(x), enActo: true }));
+    setEnCurso({ con: p, plan, etapa: etapaDe(s), sospecha: s.sospecha });
+    guardado.registrar('seguir-ya-viene', { con: p.id, lugar: s.lugar, seguro: !plan.entra });
   };
 
   /** Con él: se lo lleva a la cama. Si hoy estuviste con otro y no te bañaste, se le va a notar. */
@@ -1113,6 +1130,9 @@ export default function Paseo() {
 
       {/* La puerta: él toca y tú decides (también encima del momento) */}
       <PanelPuerta e={e} hacer={hacer} enActo={!!enCurso} />
+
+      {/* ¡Ya viene!: él camina hacia tu cuarto y tienes unos segundos */}
+      <PanelYaViene e={e} hacer={hacer} alSeguir={seguirAunqueVenga} />
 
       {/* El teléfono (la barra de arriba sigue a la vista durante el acto) */}
       {/* Cuando él ya no está bien: el botón rojo para llamar, siempre a la vista */}

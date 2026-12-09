@@ -43,11 +43,19 @@ export function marcarVista(id: string): void {
 
 let activa: ReturnType<typeof driver> | null = null;
 
+let pausadas = false;
+
 export const guiaAbierta = (): boolean => !!activa && activa.isActive();
+
+/** Mientras algo urgente está en pantalla (él ya viene), no se abre ninguna guía y la abierta se cierra. */
+export function pausarGuias(si: boolean): void {
+  pausadas = si;
+  if (si && activa) activa.destroy();
+}
 
 /** Muestra una guía. Solo incluye los pasos cuyo elemento está en pantalla. */
 export function mostrarGuia(pasos: readonly PasoGuia[], opts: { id?: string; alTerminar?: () => void } = {}): boolean {
-  if (typeof window === 'undefined' || guiaAbierta()) return false;
+  if (typeof window === 'undefined' || pausadas || guiaAbierta()) return false;
   const steps = pasos
     .filter((p) => !p.el || document.querySelector(p.el))
     .map((p): DriveStep => ({
