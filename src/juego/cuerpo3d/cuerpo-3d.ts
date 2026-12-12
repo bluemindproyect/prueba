@@ -394,7 +394,7 @@ export function contacto3D(pj: Personaje3D, n: Pose3D, giro = 0, elev = 5): { bo
   const ang = Math.atan2(arr[0] - ment[0], -(arr[1] - ment[1]));
   const fw = mv(T.cabeza.R, [0, 0, 1]);
   const th = Math.atan2(fw[0] * cg + fw[2] * sg, -fw[0] * sg + fw[2] * cg);
-  const bx = BOCA_AFUERA * pj.escala * 31 * Math.sin(th), by = 0.68 * pj.escala * (122 - 135);
+  const bx = bocaAfuera(th) * pj.escala * 31 * Math.sin(th), by = 0.68 * pj.escala * (122 - 135);
   const boca: [number, number] = [ment[0] + bx * Math.cos(ang) - by * Math.sin(ang), ment[1] + bx * Math.sin(ang) + by * Math.cos(ang)];
   const p = peneDe(T, n);
   return { boca, entrada: proy(ap3(T.pelvis, [120, 276, 1])), raiz: proy(p.raiz), punta: proy(p.punta) };
@@ -535,6 +535,8 @@ const NUCA_CORTA = (c: Colores) => `<path d="M86 90 C82 50 100 34 122 34 C146 34
 /** Qué tan afuera va la boca al girar la cabeza (1 = en la orilla). Abajo la cara es más angosta que la
  * esfera: con más de esto, de perfil la boca se sale del óvalo. */
 const BOCA_AFUERA = 0.6;
+/** De perfil la boca queda casi en el borde de la cara (ahí la alcanza un beso o una verga); de frente, donde siempre. */
+const bocaAfuera = (th: number): number => BOCA_AFUERA + 0.3 * Math.abs(Math.sin(th)) ** 10;
 
 /** Rasgos sobre una esfera: girar la cabeza los desliza; el gesto mueve cejas, ojos y boca. */
 function cara(pj: Personaje3D, ge: Gesto, th: number, uid: string): string {
@@ -578,7 +580,7 @@ function cara(pj: Personaje3D, ge: Gesto, th: number, uid: string): string {
     const cc = C(0), o = ver(cc), k = Math.max(0.25, cc), s = Math.sign(Math.sin(th)) || 1;
     // La nariz queda en la orilla; la boca va más abajo, donde la cara ya es más angosta: va más
     // adentro (como en `contacto3D`) para no salirse del óvalo de perfil.
-    const xn = X(0), x = 120 + BOCA_AFUERA * R * Math.sin(th);
+    const xn = X(0), x = 120 + bocaAfuera(th) * R * Math.sin(th);
     // De perfil la nariz ya la dibuja la silueta: la línea se desvanece.
     const sal = clamp((Math.abs(Math.sin(th)) - 0.45) / 0.45, 0, 1) * ver(cc + 0.5);
     if (o > 0) {

@@ -231,7 +231,7 @@ export function Mamada({
   const capasEl = dibujarCapas3D(pjEl, poseEl, { gesto: gestoEl, uid: `mh${uid.current}`, giro: giroEl, elev: ELEV, ropaEl: null, brillo });
   // Lo que queda afuera de su boca se pinta encima de su cara, con sus labios alrededor.
   const kEl = contacto3D(pjEl, poseEl, giroEl, ELEV);
-  const afuera = esPerrito ? '' : troncoEnBoca(aEscena(kEl.raiz, otroX, 1, 0, PISO_M), enc.punto, 8.2, oscurecer(pjEl.c.piel, 0.06), pjEl.c.contorno, pjElla.c.boca);
+  const afuera = esPerrito ? '' : troncoEnBoca(aEscena(kEl.raiz, otroX, 1, 0, PISO_M), aEscena(kEl.punta, otroX, 1, 0, PISO_M), enc.punto, 8.6, pjEl.c.piel, pjEl.c.contorno, pjElla.c.boca, `mv${uid.current}`);
 
   const capa = ({ quien, capa: c }: { quien: 'ella' | 'el'; capa: Capa3D }) =>
     quien === 'ella' ? (
