@@ -199,7 +199,7 @@ export function velloPubico(contorno: readonly P2[], puntos: readonly P2[], colo
       return `M${f(x)} ${f(y)} q${f(s * a * 0.6)} ${f(-a * 0.3)} ${f(s * a * 0.25)} ${f(-a * 0.8)} q${f(-s * a * 0.3)} ${f(-a * 0.3)} ${f(s * a * 0.1)} ${f(-a * 0.6)}`;
     })
     .join(' ');
-  return `<path d="M${forma}Z" fill="${color}" fill-opacity="0.32" stroke="${color}" stroke-opacity="0.22" stroke-width="${f(2.4 * k)}" stroke-linejoin="round"/>` +
+  return `<path d="M${forma}Z" fill="${color}" fill-opacity="0.26" stroke="${color}" stroke-opacity="0.16" stroke-width="${f(3 * k)}" stroke-linejoin="round"/>` +
     `<path d="${pelitos}" fill="none" stroke="${color}" stroke-width="${f(0.42 * k)}" stroke-linecap="round" opacity="0.6"/>`;
 }
 
