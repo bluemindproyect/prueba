@@ -147,15 +147,15 @@ function brazo(a: readonly [number, number], b: readonly [number, number], c: re
  */
 function cabezaDeElla(o: MamadaDeCerca, abre: number, cachete: number): string {
   const c = o.ella, linea = c.contorno;
-  const labio = mezclar(c.boca, c.piel, 0.22), labioOsc = mezclar(c.boca, '#4a141c', 0.45);
+  const labio = mezclar(c.boca, '#ff9aa8', 0.5), labioOsc = mezclar(c.boca, '#8a3a48', 0.3);
   // qué tanto baja la quijada (la boca tiene que abrazar el grueso que le toca)
   const q = abre;
   // la cara redonda de ella, sin nariz marcada: apenas un botón
   const cara =
-    `M-20 -122 C0 -116 10 -96 10 -74 C10 -60 7.6 -48 7.6 -41 C9.6 -38.4 13 -35.4 12.4 -31.6 C11.8 -28 8.4 -27 6.8 -24.6 C7.6 -20 8.4 -16 4.4 -${f(q)} ` +
-    `L4.4 ${f(q)} C8 ${f(q + 4)} 7.6 ${f(q + 9)} 5 ${f(q + 13)} C3 ${f(q + 23)} -6 ${f(q + 35)} -22 ${f(q + 39)} ` +
-    `C-50 ${f(q + 43)} -84 ${f(q + 27)} -96 ${f(q - 2)} C-112 -40 -104 -100 -70 -122 C-54 -130 -36 -128 -20 -122 Z`;
-  const ojoY = -56, ojoX = -17;
+    `M-22 -116 C-4 -112 8 -96 9 -76 C9.4 -62 7 -50 7.4 -42 C9.4 -39.6 12.6 -36.6 12 -33 C11.4 -29.6 8.4 -28.6 6.8 -26 C7.4 -21 8 -16 4.4 -${f(q)} ` +
+    `L4.4 ${f(q)} C7.4 ${f(q + 3)} 7 ${f(q + 7)} 4.6 ${f(q + 10)} C2.6 ${f(q + 17)} -4 ${f(q + 24)} -16 ${f(q + 26)} ` +
+    `C-40 ${f(q + 28)} -66 ${f(q + 16)} -80 ${f(q - 8)} C-100 -30 -100 -92 -70 -114 C-54 -122 -36 -120 -22 -116 Z`;
+  const ojoY = -50, ojoX = -20;
   const parpadea = o.t % 3.7 < 0.13;
   const ojo =
     o.ojos === 'cerrados' || parpadea
@@ -173,41 +173,41 @@ function cabezaDeElla(o: MamadaDeCerca, abre: number, cachete: number): string {
           );
         })();
   // la ceja: sube del lado de la nariz (cara de esfuerzo)
-  const ceja = `<path d="M-34 -77 C-27 -80.6 -15 -81.4 -5 -${o.ojos === 'mira' ? 79 : 75}" fill="none" stroke="${mezclar(c.pelo, '#6a5a60', 0.35)}" stroke-width="3.6" stroke-linecap="round"/>`;
+  const ceja = `<path d="M-34 -75 C-27 -78.6 -15 -79.4 -6 -${o.ojos === 'mira' ? 77.6 : 74}" fill="none" stroke="${mezclar(c.pelo, '#6a5a60', 0.35)}" stroke-width="2.6" stroke-linecap="round"/>`;
   const pelo = c.pelo, luz = c.peloLuz;
   // su pelo: la melena lisa que cae por la espalda y el casco redondo con el fleco parejo
   const melena = `M-152 -60 C-154 20 -156 120 -162 250 L-66 250 C-62 170 -62 90 -70 30 Z`;
   const fleco =
-    `M8 -80 C16 -90 14 -110 4 -124 C-10 -146 -40 -158 -70 -156 C-120 -152 -152 -112 -152 -60 C-152 -20 -150 20 -148 60 L-96 44 ` +
-    `C-80 30 -66 8 -58 -14 C-52 -28 -50 -44 -48 -58 C-46 -70 -42 -80 -36 -87 C-22 -85 -6 -82 8 -80 Z`;
-  const brilloPelo = `M-92 -122 C-74 -134 -50 -136 -30 -126`;
+    `M8 -80 C15 -90 13 -104 4 -116 C-10 -134 -40 -142 -68 -140 C-114 -136 -146 -106 -148 -60 C-150 -20 -150 20 -148 60 L-92 40 ` +
+    `C-78 24 -66 4 -60 -16 C-54 -30 -52 -46 -50 -58 C-48 -70 -44 -78 -38 -85 C-22 -83 -6 -81 8 -80 Z`;
+  // un mechón suelto que le cae delante de la oreja
+  const mechon = `M-46 -84 C-52 -56 -54 -24 -50 4 C-49 12 -52 20 -56 26 C-62 6 -64 -30 -60 -60 C-58 -72 -54 -80 -46 -84 Z`;
+  const brilloPelo = `M-96 -112 C-78 -124 -52 -126 -30 -116`;
   const oreja = `M-64 -56 C-76 -56 -82 -44 -80 -32 C-78 -22 -70 -16 -62 -20 C-54 -24 -52 -36 -54 -46 C-55 -52 -59 -56 -64 -56 Z`;
   return (
     `<path d="${melena}" fill="${pelo}"/>` +
     `<path d="${cara}" fill="${c.piel}" stroke="${linea}" stroke-width="1.6" stroke-opacity="0.6" stroke-linejoin="round"/>` +
     // el cachete: rubor y, cuando va honda, el bulto que le hace por dentro
-    `<ellipse cx="-30" cy="-24" rx="${f(18 + 3 * o.calor)}" ry="${f(11 + 2 * o.calor)}" fill="${c.rubor}" opacity="${f(0.55 + 0.3 * o.calor)}"/>` +
-    (cachete > 0.02
-      ? `<path d="M-52 ${f(-8)} C-44 ${f(-14 - 5 * cachete)} -26 ${f(-15 - 6 * cachete)} -12 ${f(-11 - 3 * cachete)}" fill="none" stroke="#fff" stroke-width="${f(3 + 3 * cachete)}" stroke-linecap="round" opacity="${f(0.3 * cachete + 0.12)}"/>` +
-        `<path d="M-50 ${f(q + 2)} C-40 ${f(q + 8 + 3 * cachete)} -24 ${f(q + 9 + 3 * cachete)} -12 ${f(q + 5)}" fill="none" stroke="${mezclar(c.piel, '#a8625a', 0.5)}" stroke-width="2" stroke-linecap="round" opacity="${f(0.5 * cachete)}"/>`
-      : '') +
-    ojo + ceja +
+    `<ellipse cx="-36" cy="-22" rx="${f(17 + 3 * o.calor)}" ry="${f(11 + 2 * o.calor)}" fill="${c.rubor}" opacity="${f(0.55 + 0.3 * o.calor)}"/>` +
+    (cachete > 0.02 ? `<ellipse cx="-30" cy="${f(-6)}" rx="${f(12 + 5 * cachete)}" ry="${f(5 + 3 * cachete)}" fill="#fff" opacity="${f(0.16 * cachete)}"/>` : '') +
+    `<g transform="translate(${ojoX} ${ojoY}) scale(1.32) translate(${-ojoX} ${-ojoY})">${ojo}</g>` + ceja +
     // la nariz, apenas una sombra, y el pliegue junto a la boca
     `<path d="M9 -31 C7 -30 6 -28.4 6.6 -26.4" fill="none" stroke="${linea}" stroke-width="1.4" stroke-linecap="round" opacity="0.6"/>` +
-    `<path d="M-9 -${f(q + 6)} C-13 -${f(q * 0.3)} -13 ${f(q * 0.3)} -9 ${f(q + 6)}" fill="none" stroke="${mezclar(c.piel, '#a8625a', 0.5)}" stroke-width="1.8" stroke-linecap="round" opacity="0.7"/>` +
     // los labios: el de arriba y el de abajo, estirados alrededor de lo que tiene en la boca
-    `<g transform="translate(4 -${f(q)}) scale(0.9) translate(-4 ${f(q)})">` +
+    `<g transform="translate(4 -${f(q)}) scale(0.8) translate(-4 ${f(q)})">` +
     `<path d="M3 -${f(q + 12.6)} C7 -${f(q + 12)} 12.4 -${f(q + 9)} 12.8 -${f(q + 4.6)} C13 -${f(q + 1)} 9 -${f(q - 1.6)} 4.6 -${f(q - 1)} C1.6 -${f(q - 0.4)} 0 -${f(q + 2)} -0.6 -${f(q + 5)} C-0.6 -${f(q + 9)} 0.6 -${f(q + 11.6)} 3 -${f(q + 12.6)} Z" fill="${labio}" stroke="${labioOsc}" stroke-width="1.2" stroke-linejoin="round"/>` +
     `<path d="M6 -${f(q + 9.4)} C8.6 -${f(q + 8.4)} 10 -${f(q + 6.4)} 10 -${f(q + 4.4)}" fill="none" stroke="#fff" stroke-width="1.6" stroke-linecap="round" opacity="0.55"/>` +
     `</g>` +
-    `<g transform="translate(4 ${f(q)}) scale(0.9) translate(-4 -${f(q)})">` +
+    `<g transform="translate(4 ${f(q)}) scale(0.8) translate(-4 -${f(q)})">` +
     `<path d="M4.6 ${f(q - 1)} C9 ${f(q - 1.6)} 13.4 ${f(q + 1.6)} 13 ${f(q + 6.4)} C12.6 ${f(q + 11)} 7.6 ${f(q + 13.4)} 3.4 ${f(q + 13.6)} C0.6 ${f(q + 12.6)} -0.6 ${f(q + 9.6)} -0.6 ${f(q + 5.4)} C-0.2 ${f(q + 2)} 1.6 ${f(q - 0.4)} 4.6 ${f(q - 1)} Z" fill="${labio}" stroke="${labioOsc}" stroke-width="1.2" stroke-linejoin="round"/>` +
     `<path d="M6.4 ${f(q + 3.4)} C9 ${f(q + 4.4)} 10.2 ${f(q + 6.6)} 9.8 ${f(q + 9)}" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" opacity="0.6"/>` +
     `</g>` +
     `<path d="${fleco}" fill="${pelo}"/>` +
     `<path d="${brilloPelo}" fill="none" stroke="${luz}" stroke-width="4.4" stroke-linecap="round" opacity="0.9"/>` +
     `<path d="${oreja}" fill="${c.piel}" stroke="${linea}" stroke-width="1.4" stroke-opacity="0.6" stroke-linejoin="round"/>` +
-    `<path d="M-66 -48 C-72 -44 -72 -34 -67 -28" fill="none" stroke="${mezclar(c.piel, '#a8625a', 0.45)}" stroke-width="2.2" stroke-linecap="round"/>`
+    `<path d="M-66 -48 C-72 -44 -72 -34 -67 -28" fill="none" stroke="${mezclar(c.piel, '#a8625a', 0.45)}" stroke-width="2.2" stroke-linecap="round"/>` +
+    `<path d="${mechon}" fill="${pelo}"/>` +
+    `<path d="M-120 -40 C-124 40 -128 130 -134 230 M-100 20 C-102 90 -104 160 -108 236" fill="none" stroke="${luz}" stroke-width="2.2" stroke-linecap="round" opacity="0.45"/>`
   );
 }
 
@@ -243,14 +243,14 @@ export function mamadaDeCerca(o: MamadaDeCerca): string {
   const respira = Math.sin(o.t * 2.4) * 1.4;
   // cuello, hombros, espalda y pecho de ella (arrodillada, inclinada hacia él)
   const torso =
-    `M${f(cx - 118)} 450 C${f(cx - 126)} 380 ${f(cx - 128)} 320 ${f(cx - 112)} ${f(cy + 104)} C${f(cx - 100)} ${f(cy + 82)} ${f(cx - 96)} ${f(cy + 70)} ${f(mx - 74)} ${f(my + 34)} ` +
-    `L${f(mx - 30)} ${f(my + 44)} C${f(mx - 24)} ${f(my + 62)} ${f(cx - 22)} ${f(cy + 72)} ${f(cx - 12)} ${f(cy + 92)} ` +
-    `C${f(cx + 2)} ${f(cy + 108 + respira)} ${f(cx + 30)} ${f(cy + 128 + respira)} ${f(cx + 36)} ${f(cy + 150 + respira)} C${f(cx + 40)} ${f(cy + 170 + respira)} ${f(cx + 22)} ${f(cy + 184)} ${f(cx + 2)} ${f(cy + 184)} ` +
-    `C${f(cx - 2)} ${f(cy + 210)} ${f(cx - 6)} 400 ${f(cx - 10)} 450 Z`;
-  const teta = `M${f(cx - 12)} ${f(cy + 92)} C${f(cx + 2)} ${f(cy + 108 + respira)} ${f(cx + 30)} ${f(cy + 128 + respira)} ${f(cx + 36)} ${f(cy + 150 + respira)} C${f(cx + 40)} ${f(cy + 170 + respira)} ${f(cx + 22)} ${f(cy + 184)} ${f(cx + 2)} ${f(cy + 184)}`;
-  const pezon = `<path d="M${f(cx + 34)} ${f(cy + 150 + respira)} c5 -1.6 8.4 1 8 4.6 c-0.4 3.4 -4.4 5 -8.4 3.6 Z" fill="${mezclar(ella.piel, '#b8606e', 0.5)}" stroke="${ella.contorno}" stroke-width="1.4" stroke-linejoin="round"/>`;
+    `M${f(cx - 118)} 450 C${f(cx - 126)} 380 ${f(cx - 128)} 320 ${f(cx - 112)} ${f(cy + 104)} C${f(cx - 100)} ${f(cy + 82)} ${f(cx - 96)} ${f(cy + 70)} ${f(mx - 68)} ${f(my + 22)} ` +
+    `L${f(mx - 30)} ${f(my + 30)} C${f(mx - 24)} ${f(my + 62)} ${f(cx - 22)} ${f(cy + 72)} ${f(cx - 12)} ${f(cy + 84)} ` +
+    `C${f(cx + 2)} ${f(cy + 96 + respira)} ${f(cx + 30)} ${f(cy + 110 + respira)} ${f(cx + 36)} ${f(cy + 128 + respira)} C${f(cx + 40)} ${f(cy + 146 + respira)} ${f(cx + 22)} ${f(cy + 158)} ${f(cx + 2)} ${f(cy + 158)} ` +
+    `C${f(cx - 2)} ${f(cy + 188)} ${f(cx - 6)} 400 ${f(cx - 10)} 450 Z`;
+  const teta = `M${f(cx - 12)} ${f(cy + 84)} C${f(cx + 2)} ${f(cy + 96 + respira)} ${f(cx + 30)} ${f(cy + 110 + respira)} ${f(cx + 36)} ${f(cy + 128 + respira)} C${f(cx + 40)} ${f(cy + 146 + respira)} ${f(cx + 22)} ${f(cy + 158)} ${f(cx + 2)} ${f(cy + 158)}`;
+  const pezon = `<path d="M${f(cx + 34)} ${f(cy + 128 + respira)} c5 -1.6 8.4 1 8 4.6 c-0.4 3.4 -4.4 5 -8.4 3.6 Z" fill="${mezclar(ella.piel, '#b8606e', 0.5)}" stroke="${ella.contorno}" stroke-width="1.4" stroke-linejoin="round"/>`;
   // su brazo de acá: del hombro al muslo de él
-  const hombro: [number, number] = [cx - 62, cy + 108];
+  const hombro: [number, number] = [cx - 62, cy + 96];
   const mano: [number, number] = [224, 334];
   const codo: [number, number] = [hombro[0] + 30, hombro[1] + 118];
   const manoElla =
@@ -289,7 +289,7 @@ export function mamadaDeCerca(o: MamadaDeCerca): string {
     `<defs><linearGradient id="te${o.uid}" gradientUnits="userSpaceOnUse" x1="${f(cx - 120)}" y1="0" x2="${f(cx + 40)}" y2="0"><stop offset="0" stop-color="${sombraElla}"/><stop offset="0.6" stop-color="${ella.piel}"/><stop offset="1" stop-color="${mezclar(ella.piel, '#ffffff', 0.08)}"/></linearGradient></defs>` +
     `<path d="${torso}" fill="url(#te${o.uid})" stroke="${ella.contorno}" stroke-width="2.4" stroke-linejoin="round"/>` +
     `<path d="${teta}" fill="none" stroke="${ella.contorno}" stroke-width="2.4" stroke-linecap="round"/>` +
-    `<path d="M${f(cx + 2)} ${f(cy + 184)} C${f(cx - 10)} ${f(cy + 182)} ${f(cx - 20)} ${f(cy + 174)} ${f(cx - 24)} ${f(cy + 164)}" fill="none" stroke="${sombraElla}" stroke-width="2.4" stroke-linecap="round"/>` +
+    `<path d="M${f(cx + 2)} ${f(cy + 158)} C${f(cx - 10)} ${f(cy + 156)} ${f(cx - 20)} ${f(cy + 150)} ${f(cx - 24)} ${f(cy + 142)}" fill="none" stroke="${sombraElla}" stroke-width="2.4" stroke-linecap="round"/>` +
     pezon +
     `<g transform="translate(${f(mx)} ${f(my)}) rotate(${f(giro)})">${cabezaDeElla(o, abre, cachete)}</g>` +
     brazoEl +
