@@ -154,11 +154,14 @@ function geometria(pj: Omit<Personaje3D, 'FILAS' | 'CADERA_X' | 'HOMBRO_X' | 'L'
   const m = pj.medidas, v = m.bustoVolumen;
   const ho = m.hombros / 2, bu = m.bustoAncho / 2, ci = m.cintura / 2, ca = m.cadera / 2;
   const FILAS: Fila[] = pj.femenino ? [
+    // Ella: el busto en gota (lo más lleno abajo, no en pico), la cintura entra y se arquea, la cadera
+    // se abre redonda y las nalgas van hacia atrás.
     ['cuello', 116, 7.4, 7.2, -1.5], ['cuello', 128, 7.8, 7.6, -2], ['cuello', 136, 8.6, 8.6, -2.5],
     ['pecho', 142, 17, 10, -3], ['pecho', 146, ho - 3.5, 11, -2.5], ['pecho', 152, ho, 12, -1.5],
-    ['pecho', 162, lerp(ho, bu, 0.6), 12.5 + v * 0.08, v * 0.08], ['pecho', 176, bu, 12 + v * 0.2, v * 0.2], ['pecho', 190, lerp(bu, ci, 0.55), 11.5 + v * 0.04, 1 + v * 0.03],
-    ['cintura', 200, ci + 0.8, 10.5, 1.5], ['cintura', 210, ci, 10.5, 2], ['cintura', 224, lerp(ci, ca, 0.3), 12, 1.5],
-    ['pelvis', 238, ca - 3, 14, 0], ['pelvis', 250, ca, 16, -2.5], ['pelvis', 262, ca - 1.5, 17.75, -2.75], ['pelvis', 270, ca * 0.65, 14, -3], ['pelvis', 275, 7, 8, -3],
+    ['pecho', 160, lerp(ho, bu, 0.5), 12.4 + v * 0.05, v * 0.05], ['pecho', 168, lerp(ho, bu, 0.8) + 0.5, 12.2 + v * 0.14, v * 0.14], ['pecho', 175, bu + 0.5, 12 + v * 0.21, v * 0.21],
+    ['pecho', 181, bu, 12 + v * 0.215, v * 0.215], ['pecho', 186, lerp(bu, ci, 0.3), 11.8 + v * 0.14, v * 0.13], ['pecho', 191, lerp(bu, ci, 0.55), 11.4 + v * 0.03, 1 + v * 0.02],
+    ['cintura', 200, ci + 0.8, 10.3, 1.8], ['cintura', 208, ci, 10, 2.2], ['cintura', 216, ci + 1.2, 10.6, 2], ['cintura', 226, lerp(ci, ca, 0.42), 12, 1.2],
+    ['pelvis', 238, ca - 2.5, 14.2, -0.3], ['pelvis', 248, ca - 0.3, 16.4, -2.4], ['pelvis', 256, ca, 17.6, -3.4], ['pelvis', 264, ca - 1.2, 17.6, -3.6], ['pelvis', 270, ca * 0.68, 14.5, -3.4], ['pelvis', 275, 7, 8, -3],
   ] : [
     // Él: el trapecio baja del cuello al hombro, el pecho sale a la altura de los pectorales, la
     // cintura entra y las nalgas van hacia atrás (de perfil ya no es una tabla).
@@ -247,7 +250,8 @@ function hueso(s: number, incl: number, L: number, abre: number, giro = 0): V3 {
 /**
  * El grosor de brazos y piernas de él a lo largo de cada hueso: [dónde (0 a 1), radio, cuánto sale
  * hacia adelante (+) o atrás (-)]. Con esto el brazo tiene hombro, bíceps y codo; el antebrazo su
- * panza; el muslo se llena arriba y la pantorrilla abulta hacia atrás. Ella sigue con sus tres radios.
+ * panza; el muslo se llena arriba y la pantorrilla abulta hacia atrás. Los de ella son más finos, con
+ * el muslo lleno arriba (la curva de la cadera sigue en la pierna), rodilla y tobillo delgados.
  */
 type Perfil = readonly (readonly [number, number, number?])[];
 const PERFIL_EL: Record<'muslo' | 'pierna' | 'brazo' | 'ante', Perfil> = {
@@ -255,6 +259,12 @@ const PERFIL_EL: Record<'muslo' | 'pierna' | 'brazo' | 'ante', Perfil> = {
   pierna: [[0, 8.2, 0.9], [0.1, 7.8, 0], [0.28, 8.8, -2.3], [0.45, 8, -1.9], [0.62, 6.4, -0.8], [0.8, 5.2, 0], [1, 4.6, 0]],
   brazo: [[0, 8.4], [0.12, 9.2], [0.3, 8.7], [0.5, 8], [0.7, 7.2], [0.88, 6.1], [1, 5.6]],
   ante: [[0, 5.6], [0.15, 6.4], [0.35, 6.2], [0.6, 5], [0.82, 4.1], [1, 3.9]],
+};
+const PERFIL_ELLA: typeof PERFIL_EL = {
+  muslo: [[0, 15.5, 0], [0.12, 16.3, 0.3], [0.3, 15.2, 1], [0.5, 12.8, 0.8], [0.7, 10.1, 0.4], [0.88, 8.1, 0.5], [1, 7.5, 0.8]],
+  pierna: [[0, 7.5, 0.8], [0.1, 7.1, 0], [0.28, 8, -2], [0.45, 7.1, -1.6], [0.62, 5.5, -0.6], [0.8, 4.4, 0], [1, 4, 0]],
+  brazo: [[0, 6.6], [0.12, 7], [0.3, 6.6], [0.5, 6.2], [0.7, 5.6], [0.88, 4.9], [1, 4.6]],
+  ante: [[0, 4.6], [0.15, 5], [0.35, 4.8], [0.6, 4], [0.82, 3.4], [1, 3.3]],
 };
 
 const J: Record<string, V3> = { pelvis: [120, 256, 0], cintura: [120, 232, 0], pecho: [120, 200, 0], cuello: [120, 140, -2], cabeza: [120, 124, -1.5] };
@@ -431,6 +441,11 @@ function casco(pts: Pt[]): string {
 const partes = (d: string): string => d.split(/(?=M)/).filter((p) => p.trim()).map((p) => `<path d="${p}"/>`).join('');
 const unir = (d: string, relleno: string, borde: string, ancho = 1.7): string => !d ? '' :
   `<g fill="${borde}" stroke="${borde}" stroke-width="${ancho}" stroke-linejoin="round">${partes(d)}</g><g fill="${relleno}">${partes(d)}</g>`;
+/** Mezcla dos colores #rrggbb: 0 deja el primero, 1 el segundo. */
+const mezclaHex = (a: string, b: string, t: number): string => {
+  const n = (h: string, i: number) => parseInt(h.slice(1 + i * 2, 3 + i * 2), 16);
+  return '#' + [0, 1, 2].map((i) => Math.round(n(a, i) + (n(b, i) - n(a, i)) * t).toString(16).padStart(2, '0')).join('');
+};
 const trazo = (d: string, ancho: number, o: number, color: string): string => `<path d="${d}" fill="none" stroke="${color}" stroke-width="${ancho}" stroke-opacity="${o}" stroke-linecap="round" stroke-linejoin="round"/>`;
 const dosLados = (svg: string): string => `${svg}<g transform="matrix(-1 0 0 1 240 0)">${svg}</g>`;
 const enMedio = (A: Pt, B: Pt, t: number): [number, number] => [lerp(A[0], B[0], t), lerp(A[1], B[1], t)];
@@ -588,8 +603,8 @@ export function dibujarCuerpo3D(pj: Personaje3D, n: Pose3D, op: OpcionesCuerpo):
   const conZapatos = pj.femenino ? !desnudaElla : !!ropaEl;
   const piernas = g.piernas.map((p) => ({ ...p, h: proy(p.H), kk: proy(p.K), a: proy(p.A), b: proy(p.B), t: proy(p.T), ta: proy(p.talon), atras: false }));
   const tipoElla = op.ropaElla?.tipo ?? 'vestido';
-  // Él: cada hueso con su perfil de músculo, en 3D (la pantorrilla abulta hacia atrás desde cualquier ángulo).
-  const el = !pj.femenino;
+  // Cada hueso con su perfil, en 3D (la pantorrilla abulta hacia atrás desde cualquier ángulo).
+  const el = !pj.femenino, PERF = el ? PERFIL_EL : PERFIL_ELLA;
   const latR = norm(mv(T.raiz.R, [1, 0, 0]));
   type Cadena = [Pt, number][];
   const perfil3 = (A: V3, B: V3, perf: Perfil, extra = 0): Cadena => {
@@ -598,9 +613,9 @@ export function dibujarCuerpo3D(pj: Personaje3D, n: Pose3D, op: OpcionesCuerpo):
   };
   // Las cadenas de piel de cada capa, para darles volumen (sombra de un lado, luz del otro).
   const volFrente: Cadena[] = [], volAtras: Cadena[] = [], volBrazos: Cadena[] = [];
-  /** El pie de él: cortes anchos y bajos (talón, tobillo, empeine, bola, dedos), no una fila de círculos. Con zapato lleva suela; descalzo, los dedos. */
+  /** El pie: cortes anchos y bajos (talón, tobillo, empeine, bola, dedos), no una fila de círculos. Él con zapato lleva suela; descalzos, los dedos. El de ella es más chico y fino. */
   const pieEl = (p: Pierna, zapato: boolean): { forma: string; suela: string; dedos: string } => {
-    const extra = zapato ? 0.8 : 0;
+    const extra = zapato ? (el ? 0.8 : 0.5) : 0, kp = el ? 1 : 0.84;
     const dir = norm(sub(p.T, p.talon));
     let lat = cruz(dir, norm(sub(p.K, p.A)));
     lat = largo(lat) < 0.3 ? latR : norm(lat);
@@ -608,14 +623,14 @@ export function dibujarCuerpo3D(pj: Personaje3D, n: Pose3D, op: OpcionesCuerpo):
     const abajo = norm(cruz(dir, lat));
     const corte = (P: V3, w: number, h: number, ex = extra): P2[] => {
       const C = add(P, mul(abajo, (4.2 - h + (zapato ? 0.6 : 0)) * k)), out: P2[] = [];
-      for (let i = 0; i < 12; i++) { const a = (i / 12) * Math.PI * 2; out.push(proy(add(C, add(mul(lat, Math.cos(a) * (w + ex) * k), mul(abajo, Math.sin(a) * (h + ex * 0.6) * k))))); }
+      for (let i = 0; i < 12; i++) { const a = (i / 12) * Math.PI * 2; out.push(proy(add(C, add(mul(lat, Math.cos(a) * (w * kp + ex) * k), mul(abajo, Math.sin(a) * (h + ex * 0.6) * k))))); }
       return out;
     };
     const puntos: [V3, number, number][] = [[add(p.talon, mul(dir, -0.6 * k)), 2.6, 3], [p.talon, 3.5, 4], [p.A, 4.1, 4.7], [mix(p.A, p.B, 0.55), 4.7, 3.4], [p.B, 5.1, 2.7], [p.T, 4.3, 1.9], [add(p.T, mul(dir, 1.8 * k)), 2.8, 1.3]];
     const une = (cs: P2[][]): string => cs.slice(1).map((c2, i) => casco([...cs[i], ...c2])).join('');
     const forma = une(puntos.map(([P, w, h]) => corte(P, w, h)));
     // la suela: los mismos cortes, pero solo una tira pegada al piso (sin el tobillo, que no pisa)
-    const suela = zapato ? une(puntos.filter((_, i) => i !== 2).map(([P, w]) => corte(P, w + 0.5, 0.85, 0.5))) : '';
+    const suela = zapato && el ? une(puntos.filter((_, i) => i !== 2).map(([P, w]) => corte(P, w + 0.5, 0.85, 0.5))) : '';
     // los dedos: cuatro rayitas entre la bola y la punta, por encima
     const arribaPie = (P: V3, i: number, w: number, h: number): P2 => proy(add(P, add(mul(lat, i * w * k), mul(abajo, (4.2 - 2 * h) * k))));
     const dedos = zapato || camDir(dir) < 0.15 ? '' : [-1.5, -0.5, 0.5, 1.5].map((i) => { const q0 = arribaPie(mix(p.B, p.T, 0.45), i, 1.9, 2.3), q1 = arribaPie(add(p.T, mul(dir, 1.2 * k)), i, 1.35, 1.5); return `M${f(q0[0])} ${f(q0[1])}L${f(q1[0])} ${f(q1[1])}`; }).join('');
@@ -626,26 +641,22 @@ export function dibujarCuerpo3D(pj: Personaje3D, n: Pose3D, op: OpcionesCuerpo):
   // datos de cada pierna para sus detalles (rodilla, espinilla, tobillo, pliegues del pantalón)
   const datosPiernas: { p: typeof piernas[number]; de: number; musloAtras: boolean; piernaAtras: boolean }[] = [];
   for (const p of piernas) {
-    const mA = atrasDe(p.H, p.K), eA = atrasDe(p.K, p.A);
+    // con la pierna casi derecha, muslo y pantorrilla van en la misma capa: si no, la rodilla deja un arco suelto
+    const dM = norm(sub(p.K, p.H)), dP = norm(sub(p.A, p.K)), derecha = dM[0] * dP[0] + dM[1] * dP[1] + dM[2] * dP[2] > 0.8;
+    const mA = atrasDe(p.H, p.K), eA = derecha ? mA : atrasDe(p.K, p.A);
     const cm = mA ? atras : frente, ceL = eA ? atras : frente;
-    const muslo: Cadena = el ? perfil3(p.H, p.K, PERFIL_EL.muslo) : [[p.h, R.muslo[0] * k], [enMedio(p.h, p.kk, 0.45), R.muslo[1] * k], [p.kk, R.muslo[2] * k]];
-    const pierna: Cadena = el ? perfil3(p.K, p.A, PERFIL_EL.pierna) : [[p.kk, R.pierna[0] * k], [enMedio(p.kk, p.a, 0.3), R.pierna[1] * k], [p.a, R.pierna[2] * k]];
+    const muslo = perfil3(p.H, p.K, PERF.muslo), pierna = perfil3(p.K, p.A, PERF.pierna);
     cm.piel.push(cadena(muslo));
     ceL.piel.push(cadena(pierna));
     (mA ? volAtras : volFrente).push(muslo);
     (eA ? volAtras : volFrente).push(pierna);
-    let pie: string;
-    if (el) {
-      const pe = pieEl(p, conZapatos);
-      pie = pe.forma;
-      if (pe.suela) (eA ? suelasAtras : suelas).push(pe.suela);
-      if (!eA) dedosPies += pe.dedos;
-      datosPiernas.push({ p, de: camDir(norm(cruz(latR, norm(sub(p.A, p.K))))), musloAtras: mA, piernaAtras: eA });
-    } else pie = cadena([[p.ta, R.pie[0] * 0.85 * k], [p.a, R.pie[0] * k], [p.b, R.pie[1] * k], [p.t, R.pie[2] * k]]);
-    (conZapatos ? ceL.pie : ceL.piel).push(pie);
+    const pe = pieEl(p, conZapatos);
+    if (pe.suela) (eA ? suelasAtras : suelas).push(pe.suela);
+    if (!eA) dedosPies += pe.dedos;
+    datosPiernas.push({ p, de: camDir(norm(cruz(latR, norm(sub(p.A, p.K))))), musloAtras: mA, piernaAtras: eA });
+    (conZapatos ? ceL.pie : ceL.piel).push(pe.forma);
     if (pj.femenino) {
-      if (tipoElla === 'escena') cm.abajo.push(tramo(p.h, enMedio(p.h, p.kk, 0.3), (R.muslo[0] + 1) * k, (R.muslo[0] - 0.5) * k));
-      else if (tipoElla === 'bikini' || tipoElla === 'topFuera') cm.abajo.push(tramo(p.h, enMedio(p.h, p.kk, 0.1), (R.muslo[0] + 0.6) * k, (R.muslo[0]) * k));
+      if (tipoElla === 'escena') cm.abajo.push(cadena(perfil3(p.H, p.K, PERF.muslo, 1).slice(0, 3)));
     } else if (ropaEl) {
       cm.abajo.push(cadena(perfil3(p.H, p.K, PERFIL_EL.muslo, 1.1)));
       // el pantalón cae recto de la pantorrilla al tobillo
@@ -656,9 +667,7 @@ export function dibujarCuerpo3D(pj: Personaje3D, n: Pose3D, op: OpcionesCuerpo):
   const brazos = g.brazos.map((b) => {
     const sP = proy(b.S), eP = proy(b.E), wP = proy(b.W), nP = proy(b.nudillo);
     const mano = cadena([[wP, R.ante[2] * k], [nP, (R.ante[2] + 1.1) * k]]) + b.dedos.map(([a, z]) => tramo(proy(a), proy(z), 1.35 * k, 1.05 * k)).join('') + tramo(proy(b.pulgar[0]), proy(b.pulgar[1]), 1.6 * k, 1.25 * k);
-    const huesos: Cadena = el
-      ? [...perfil3(b.S, b.E, PERFIL_EL.brazo), ...perfil3(b.E, b.W, PERFIL_EL.ante).slice(1)]
-      : [[sP, R.brazo[0] * k], [enMedio(sP, eP, 0.35), R.brazo[1] * k], [eP, R.brazo[2] * k], [enMedio(eP, wP, 0.3), R.ante[1] * k], [wP, R.ante[2] * k]];
+    const huesos: Cadena = [...perfil3(b.S, b.E, PERF.brazo), ...perfil3(b.E, b.W, PERF.ante).slice(1)];
     const forma = cadena(huesos) + mano;
     const mangaPts: Cadena = el && ropaEl ? perfil3(b.S, b.E, PERFIL_EL.brazo, 0.8).slice(0, 4) : [];
     const manga = mangaPts.length ? cadena(mangaPts) : '';
@@ -669,10 +678,10 @@ export function dibujarCuerpo3D(pj: Personaje3D, n: Pose3D, op: OpcionesCuerpo):
   const cerca = brazos.filter((b) => !b.atras);
   for (const b of brazos) {
     if (b.atras) { atras.piel.push(b.forma); if (b.manga) atras.arriba.push(b.manga); }
-    else frente.piel.push(el ? cadena([[b.sP, 8.4 * k], [enMedio(b.sP, b.eP, 0.12), 9.2 * k], [enMedio(b.sP, b.eP, 0.3), 8.6 * k]]) : cadena([[b.sP, R.brazo[0] * k], [enMedio(b.sP, b.eP, 0.3), (R.brazo[0] - 0.4) * k]]));
+    else frente.piel.push(cadena(PERF.brazo.slice(0, 3).map(([t, r]): [Pt, number] => [enMedio(b.sP, b.eP, t), r * k])));
   }
 
-  // VOLUMEN (él): la luz viene de arriba a la izquierda. Cada pieza redonda lleva una sombra suave del
+  // VOLUMEN: la luz viene de arriba a la izquierda. Cada pieza redonda lleva una sombra suave del
   // lado contrario y un brillo del lado de la luz; lo de atrás queda además más apagado.
   const volumen = (cs: Cadena[], color: string, oS: number, oL: number, ancho = false): string => {
     let sombra = '', luz = '';
@@ -693,14 +702,15 @@ export function dibujarCuerpo3D(pj: Personaje3D, n: Pose3D, op: OpcionesCuerpo):
   };
   // el torso como una cadena más: el centro de cada corte y su medio ancho en pantalla
   const torsoVol: Cadena = pasos(146, 270, 8).map((y): [Pt, number] => { const e = elipseEn(y, 0); return [proy(e.C), Math.hypot(e.U[0] * cg + e.U[2] * sg, e.V[0] * cg + e.V[2] * sg)]; });
-  const tono = oscurecer(c.piel, 0.34);
-  const volCuerpo = el ? volumen([torsoVol], tono, 0.5, 0.16, true) + volumen(volFrente, tono, 0.36, 0.2) : '';
-  const volAtrasSvg = el && atras.piel.length ? `<g clip-path="url(#ca${uid})"><rect x="-300" y="-100" width="840" height="700" fill="${tono}" fill-opacity="0.16"/>${volumen(volAtras, tono, 0.42, 0.12)}</g>` : '';
+  // la sombra de ella es más rosada y más suave
+  const tono = el ? oscurecer(c.piel, 0.34) : '#b9735f', oV = el ? 1 : 0.78;
+  const volCuerpo = volumen([torsoVol], tono, 0.5 * oV, 0.16, true) + volumen(volFrente, tono, 0.36 * oV, 0.2);
+  const volAtrasSvg = atras.piel.length ? `<g clip-path="url(#ca${uid})"><rect x="-300" y="-100" width="840" height="700" fill="${tono}" fill-opacity="${f(0.16 * oV)}"/>${volumen(volAtras, tono, 0.42 * oV, 0.12)}</g>` : '';
   let defsRopa = '';
-  const defsEl = el ? `<filter id="fv${uid}" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="2.2"/></filter><filter id="fw${uid}" x="-30%" y="-20%" width="160%" height="140%"><feGaussianBlur stdDeviation="4.5"/></filter>` +
+  const defsEl = `<filter id="fv${uid}" filterUnits="userSpaceOnUse" x="-300" y="-300" width="900" height="1200"><feGaussianBlur stdDeviation="2.2"/></filter><filter id="fw${uid}" filterUnits="userSpaceOnUse" x="-300" y="-300" width="900" height="1200"><feGaussianBlur stdDeviation="4.5"/></filter>` +
     (cerca.length ? `<clipPath id="cb${uid}">${partes(cerca.map((b) => b.forma).join(''))}</clipPath>` : '') +
     (cerca.length && ropaEl ? `<clipPath id="cm${uid}">${partes(cerca.map((b) => b.manga).join(''))}</clipPath>` : '') +
-    (atras.piel.length ? `<clipPath id="ca${uid}">${partes(atras.piel.join(''))}</clipPath>` : '') : '';
+    (atras.piel.length ? `<clipPath id="ca${uid}">${partes(atras.piel.join(''))}</clipPath>` : '');
 
   // Piezas planas pegadas a la superficie de un hueso: de frente, de espaldas o de abajo.
   const pieza = (seg: string, z: number, lado: 'frente' | 'espalda' | 'abajo', svg: string, fuerza = 1): string => {
@@ -717,46 +727,64 @@ export function dibujarCuerpo3D(pj: Personaje3D, n: Pose3D, op: OpcionesCuerpo):
   const fs = `filter="url(#fs${uid})"`;
   const sepRod = Math.hypot(g.piernas[1].K[0] - g.piernas[0].K[0], g.piernas[1].K[2] - g.piernas[0].K[2]) / k;
   const apertura = clamp((sepRod - 2 * pj.CADERA_X - 9.5) / 55 + Math.max(0, n.cadera - 15) / 130 + Math.max(0, n.giro - 8) / 80, 0, 1);
+  // Los tonos de adentro salen de su piel, corridos hacia el rosa: así sirven para cualquier color de piel.
+  const rosa = (t: number, hacia = '#c46a72'): string => mezclaHex(c.piel, hacia, t);
+  const cLabio = rosa(0.2), cDentro = rosa(0.66, '#d27680'), cHondo = rosa(0.85, '#84384a'), cBordeV = rosa(0.6, '#9c5058');
+  // Vulva vista de frente: el monte, los dos labios de afuera con su bulto y la rajita; al abrir las
+  // piernas asoman los labios de adentro y el capuchón.
   const vulva = (): string => {
-    const a = apertura, w = 3.2 + a * 3.4, iw = a * 2.6, y0 = 266.5, y1 = 280.5 + a * 1.5, ym = (y0 + y1) / 2 + 1;
-    let s = `<path d="M120 ${y0} Q${f(120 - w * 1.15)} ${f(ym - 2)} ${f(120 - w * 0.7)} ${f(ym + 4)} Q${f(120 - w * 0.35)} ${f(y1 - 0.5)} 120 ${f(y1)} Q${f(120 + w * 0.35)} ${f(y1 - 0.5)} ${f(120 + w * 0.7)} ${f(ym + 4)} Q${f(120 + w * 1.15)} ${f(ym - 2)} 120 ${y0}Z" fill="${S}" fill-opacity="${f(0.32 + a * 0.15)}" ${fs}/>`;
-    s += tz(`M${f(110.5 - a * 2)} 265 Q${f(114.5 - a * 1.5)} 272 ${f(120 - w * 0.6)} ${f(ym + 3)}`, 1.1, 0.22) + tz(`M${f(129.5 + a * 2)} 265 Q${f(125.5 + a * 1.5)} 272 ${f(120 + w * 0.6)} ${f(ym + 3)}`, 1.1, 0.22);
-    if (iw < 0.35) s += tz(`M120 ${y0 + 3} L120 ${f(y1 - 1.5)}`, 1.1, 0.55, '#c48776');
-    else { const t1 = y0 + 3, t2 = y1 - 1.2; s += `<path d="M120 ${t1} Q${f(120 - iw)} ${f((t1 + t2) / 2)} 120 ${f(t2)} Q${f(120 + iw)} ${f((t1 + t2) / 2)} 120 ${t1}Z" fill="#d98b86" fill-opacity="${f(0.45 + a * 0.3)}"/>`; }
+    const a = apertura, w = 3.5 + a * 2.6, y0 = 265.5, y1 = 280.5 + a * 1.5, ym = (y0 + y1) / 2, iw = 0.42 + a * 2.3;
+    const X2 = (v: number) => f(120 + v);
+    const forma = `M120 ${y0} C${X2(-w * 0.9)} ${f(y0 + 1.5)} ${X2(-w * 1.15)} ${f(ym + 2)} ${X2(-w * 0.55)} ${f(y1 - 1.5)} Q120 ${f(y1 + 0.6)} ${X2(w * 0.55)} ${f(y1 - 1.5)} C${X2(w * 1.15)} ${f(ym + 2)} ${X2(w * 0.9)} ${f(y0 + 1.5)} 120 ${y0}Z`;
+    let s = tz(`M${f(110.5 - a * 2)} 265 Q${f(114.5 - a * 1.5)} 272 ${X2(-w * 0.75)} ${f(ym + 4)}`, 1.1, 0.24) + tz(`M${f(129.5 + a * 2)} 265 Q${f(125.5 + a * 1.5)} 272 ${X2(w * 0.75)} ${f(ym + 4)}`, 1.1, 0.24);
+    s += `<path d="${forma}" fill="${S}" fill-opacity="0.34" ${fs}/><path d="${forma}" fill="${cLabio}" fill-opacity="0.8" stroke="${c.contorno}" stroke-width="0.4" stroke-opacity="0.3"/>`;
+    s += [-1, 1].map((sg) => `<ellipse cx="${X2(sg * w * 0.52)}" cy="${f(ym - 0.5)}" rx="${f(w * 0.2)}" ry="${f((y1 - y0) * 0.2)}" fill="#fff" fill-opacity="0.26" ${fs}/>`).join('');
+    const t1 = y0 + 2.6, t2 = y1 - 1.2, tm = (t1 + t2) / 2;
+    s += `<path d="M120 ${f(t1 - 0.6)} L120 ${f(t2)}" stroke="${cHondo}" stroke-width="${f(1.7 + a * 2.2)}" stroke-opacity="0.34" stroke-linecap="round" fill="none" ${fs}/>`;
+    s += `<path d="M120 ${f(t1)} Q${X2(-iw)} ${f(tm)} 120 ${f(t2)} Q${X2(iw)} ${f(tm)} 120 ${f(t1)}Z" fill="${a > 0.3 ? cDentro : cBordeV}" fill-opacity="${f(0.8 + a * 0.15)}"/>`;
+    if (a > 0.3) {
+      // los labios de adentro: dos pliegues finos a los lados de la abertura
+      s += [-1, 1].map((sg) => `<path d="M120 ${f(t1 + 1.4)} Q${X2(sg * iw * 1.1)} ${f(tm - 0.5)} 120 ${f(t2 - 0.6)} Q${X2(sg * iw * 0.45)} ${f(tm)} 120 ${f(t1 + 1.4)}Z" fill="${rosa(0.6, '#c06672')}" stroke="${cBordeV}" stroke-width="0.3" stroke-opacity="0.7"/>`).join('');
+      s += `<ellipse cx="120" cy="${f(lerp(t1, t2, 0.66))}" rx="${f(iw * 0.3)}" ry="${f(0.8 + a * 1.1)}" fill="${cHondo}" fill-opacity="0.85"/>`;
+    }
+    // el capuchón, arriba, donde se juntan
+    s += `<path d="M120 ${f(t1 - 1.3)} q${f(-0.9 - a * 0.5)} 1.5 0 ${f(2.9)} q${f(0.9 + a * 0.5)} -1.4 0 -2.9Z" fill="${mezclaHex(cLabio, cBordeV, 0.45)}" stroke="${cBordeV}" stroke-width="0.25" stroke-opacity="0.6"/>`;
+    if (a > 0.3) s += `<circle cx="120" cy="${f(t1 + 1)}" r="${f(0.5 + a * 0.2)}" fill="${rosa(0.7, '#e3939a')}"/><circle cx="119.8" cy="${f(t1 + 0.8)}" r="0.18" fill="#fff" fill-opacity="0.8"/>`;
     return s;
   };
   const busto0 = tipoElla === 'desnuda' || tipoElla === 'topFuera';
-  const piezasFrente = [
-    pieza('cuello', 6, 'frente', `<path d="M110 122 Q120 139 130 122 L130 114 L110 114Z" fill="${S}" fill-opacity="0.8"/>` + dosLados(tz('M113.5 127 Q115.5 134 118.5 141', 1.2, 0.7))),
-    pieza('pecho', 9, 'frente', tz('M117 143.5 Q120 148 123 143.5', 1.4, 0.9) + dosLados(
-      tz(`M117.5 145.5 C111 144.5 104 146 ${f(120 - ho + 6)} 149`, 1.8, 0.95) + tz(`M117.5 143.6 C111 142.6 104 144.1 ${f(120 - ho + 6)} 147.1`, 1.1, 0.4, '#fff') +
-      tz(`M${f(120 - ho + 1)} 148 Q${f(120 - ho - 1.5)} 156 ${f(120 - ho + 1.5)} 165`, 3.2, 0.5) + tz(`M${f(120 - ho + 6)} 165 Q${f(120 - ho + 8.5)} 172 ${f(120 - bu + 3)} 178`, 1.4, 0.55) +
-      tz(`M${f(120 - bu + 1.5)} 182 Q${f(120 - bu + 4.5)} 191 ${f(120 - bajoBusto + 3)} 198`, 2.8, 0.45) +
-      (pj.femenino ? '' : tz(`M118 184 Q${f(120 - bu * 0.5)} 190 ${f(120 - bu + 6)} 182`, 1.6, 0.5)))),
-    pieza('cintura', 11, 'frente', dosLados(tz(`M${f(120 - ci + 1.5)} 202 Q${f(120 - ci + 4)} 213 ${f(120 - ci + 1.2)} 226`, 2.8, 0.45)) + tz('M120 206 L120 221', 1, 0.45) + `<ellipse cx="120" cy="226" rx="1.2" ry="2" fill="${S}"/>` +
-      (pj.femenino ? '' : dosLados(tz('M114 208 L126 208 M114 216 L126 216', 0.9, 0.3)))),
-    pieza('pelvis', 12, 'frente', dosLados(tz(`M${f(120 - ca + 7)} 241 Q${f(120 - ca + 12)} 255 113 267`, 1.3, 0.6) + tz(`M${f(120 - ca + 1.5)} 243 Q${f(120 - ca + 3.5)} 253 ${f(120 - ca + 2)} 264`, 2.8, 0.4))),
-    desnudaElla ? pieza('pelvis', 7, 'frente', vulva()) + pieza('pelvis', 14, 'frente', `<ellipse cx="120" cy="261" rx="9" ry="5.5" fill="#fff" fill-opacity="0.14" ${fs}/>` + tz('M111.5 265.5 Q120 271 128.5 265.5', 2.2, 0.22)) : '',
-    // Pezones de él, sin camisa.
-    !pj.femenino && !ropaEl ? pieza('pecho', 14.5, 'frente', dosLados(`<circle cx="${f(120 - bu * 0.55)}" cy="180" r="2.6" fill="${S}"/><circle cx="${f(120 - bu * 0.55)}" cy="180" r="1.1" fill="${oscurecer(c.piel, 0.32)}"/>`)) : '',
-  ].join('');
-  const piezasEspalda = [
-    pieza('pecho', -12, 'espalda', tz('M120 146 L120 198', 1.4, 0.55) + dosLados(tz(`M${f(120 - ho + 9)} 158 Q${f(120 - ho + 5)} 172 ${f(120 - ho + 12)} 186`, 2.4, 0.5) + tz(`M${f(120 - ho + 1)} 148 Q${f(120 - ho - 1.5)} 156 ${f(120 - ho + 1.5)} 165`, 3.2, 0.5))),
-    pieza('cintura', -10, 'espalda', tz('M120 200 L120 230', 1.6, 0.6) + dosLados(tz(`M${f(120 - ci + 1.5)} 202 Q${f(120 - ci + 4)} 213 ${f(120 - ci + 1.2)} 226`, 2.8, 0.45))),
-    pieza('pelvis', pj.femenino ? -19 : -16, 'espalda', tz('M120 247 Q119.5 259 120 273', 1.7, 0.85) + `<ellipse cx="112" cy="240" rx="1.6" ry="1.2" fill="${S}"/><ellipse cx="128" cy="240" rx="1.6" ry="1.2" fill="${S}"/>` +
-      dosLados(tz(`M119 272 Q110 278 ${f(120 - ca + 7)} 270`, 1.8, 0.55) + tz(`M${f(120 - ca + 1.5)} 243 Q${f(120 - ca + 3.5)} 253 ${f(120 - ca + 2)} 264`, 2.8, 0.4))),
-  ].join('');
+  // Vista desde abajo o desde atrás (en cuatro, agachada, piernas arriba): la raya, el ano con sus
+  // pliegues, el perineo y la vulva completa. El frente del cuerpo queda en y positivo.
   const piezaAbajo = desnudaElla ? pieza('pelvis', 274, 'abajo', (() => {
-    const a = apertura, w = 2.6 + a * 2.6, iw = a * 2.2, v0 = -5, v1 = 7;
-    let s = tz('M120 -19 L120 -13.5', 1.5, 0.7);
-    s += `<ellipse cx="120" cy="-10.5" rx="2.4" ry="2" fill="#c98f80" fill-opacity="0.55" ${fs}/><ellipse cx="120" cy="-10.5" rx="0.9" ry="0.8" fill="#b5715f" fill-opacity="0.8"/>`;
-    s += [0, 60, 120, 180, 240, 300].map((gg) => { const cs = Math.cos(rad(gg)), sn = Math.sin(rad(gg)); return tz(`M${f(120 + cs * 1.1)} ${f(-10.5 + sn)} L${f(120 + cs * 2.4)} ${f(-10.5 + sn * 2.1)}`, 0.5, 0.35, '#b5715f'); }).join('');
-    s += `<path d="M120 ${v0} Q${f(120 - w)} ${f((v0 + v1) / 2)} 120 ${v1} Q${f(120 + w)} ${f((v0 + v1) / 2)} 120 ${v0}Z" fill="${S}" fill-opacity="${f(0.4 + a * 0.15)}" ${fs}/>`;
-    // los labios de afuera, gorditos, con su brillo
-    const labio = oscurecer(c.piel, 0.08), ym2 = (v0 + v1) / 2;
-    s += [-1, 1].map((sg) => `<ellipse cx="${f(120 + sg * (w * 0.55 + iw * 0.4))}" cy="${f(ym2)}" rx="${f(w * 0.62)}" ry="${f((v1 - v0) * 0.56)}" fill="${labio}" stroke="${c.contorno}" stroke-width="0.5" stroke-opacity="0.55"/>` +
-      `<ellipse cx="${f(120 + sg * (w * 0.75 + iw * 0.4))}" cy="${f(ym2 - 1.6)}" rx="${f(w * 0.2)}" ry="1.6" fill="#fff" fill-opacity="0.35"/>`).join('');
-    s += iw < 0.35 ? tz(`M120 ${v0 + 1.5} L120 ${v1 - 1}`, 1.1, 0.6, '#c48776') : `<path d="M120 ${v0 + 1.5} Q${f(120 - iw)} ${f((v0 + v1) / 2)} 120 ${v1 - 1} Q${f(120 + iw)} ${f((v0 + v1) / 2)} 120 ${v0 + 1.5}Z" fill="#d98b86" fill-opacity="${f(0.45 + a * 0.3)}"/>`;
+    const a = apertura, W = 4.1 + a * 1.5, v0 = -6, v1 = 8.5, L = v1 - v0, iw = 0.5 + a * 2.3, yA = -12.2;
+    const X2 = (v: number) => f(120 + v), Y = (t: number) => f(v0 + L * t);
+    let s = `<path d="M120 -22 L120 ${f(yA + 3)}" stroke="${S}" stroke-width="3.4" stroke-opacity="0.4" stroke-linecap="round" fill="none" ${fs}/>` + tz(`M120 -22 L120 ${f(yA - 2.4)}`, 1.1, 0.7);
+    // el ano: la piel más oscura alrededor, el aro fruncido, los pliegues en estrella y el centro
+    const cAno = rosa(0.42, '#a45c4c'), cAro = rosa(0.62, '#9d5449'), cRaya = rosa(0.88, '#73383a');
+    s += `<ellipse cx="120" cy="${f(yA)}" rx="3.7" ry="3.2" fill="${cAno}" fill-opacity="0.6" ${fs}/><ellipse cx="120" cy="${f(yA)}" rx="1.95" ry="1.7" fill="${cAro}" fill-opacity="0.75"/>`;
+    s += Array.from({ length: 12 }, (_, i) => { const gg = rad(i * 30 + (i % 2 ? 9 : 0)), cs = Math.cos(gg), sn = Math.sin(gg), r1 = 1.75 + (i % 3) * 0.38; return tz(`M${X2(cs * 0.5)} ${f(yA + sn * 0.5)} L${X2(cs * r1)} ${f(yA + sn * r1 * 0.9)}`, 0.3, 0.6, cRaya); }).join('');
+    s += `<ellipse cx="120" cy="${f(yA)}" rx="0.5" ry="0.62" fill="${rosa(0.95, '#582a30')}" fill-opacity="0.9"/>` + tz(`M${X2(-1.5)} ${f(yA - 1.3)} Q120 ${f(yA - 2)} ${X2(1.5)} ${f(yA - 1.3)}`, 0.35, 0.3, '#fff');
+    // el perineo, y la sombra del hueco entre las piernas
+    s += tz(`M120 ${f(yA + 2.5)} L120 ${f(v0 - 0.3)}`, 0.55, 0.32, cBordeV);
+    s += `<ellipse cx="120" cy="${Y(0.5)}" rx="${f(W * 1.3)}" ry="${f(L * 0.62)}" fill="${S}" fill-opacity="0.34" ${fs}/>`;
+    // los labios de afuera: una almendra gordita, más ancha hacia adelante
+    const medio = (sg: number): string => `C${X2(sg * W * 0.3)} ${Y(1.1)} ${X2(sg * W * 0.85)} ${Y(0.98)} ${X2(sg * W * 0.97)} ${Y(0.7)} C${X2(sg * W * 1.1)} ${Y(0.4)} ${X2(sg * W * 0.72)} ${Y(0.02)} 120 ${Y(-0.04)}`;
+    const mitad = (sg: number): string => `M120 ${Y(1.1)} ${medio(sg)} L120 ${Y(1.1)}Z`;
+    const forma = mitad(-1) + mitad(1);
+    s += `<clipPath id="cv${uid}"><path d="${forma}"/></clipPath><path d="${forma}" fill="${cLabio}" stroke="${c.contorno}" stroke-width="0.45" stroke-opacity="0.55"/>`;
+    s += `<g clip-path="url(#cv${uid})"><path d="${forma}" fill="none" stroke="${S}" stroke-width="1.7" stroke-opacity="0.45" ${fs}/>` +
+      `<path d="M120 ${Y(0.02)} L120 ${Y(1)}" stroke="${cHondo}" stroke-width="${f(2.4 + a * 2.4)}" stroke-opacity="0.4" stroke-linecap="round" fill="none" ${fs}/>` +
+      [-1, 1].map((sg) => `<ellipse cx="${X2(sg * W * 0.6)}" cy="${Y(0.56)}" rx="${f(W * 0.2)}" ry="${f(L * 0.2)}" fill="#fff" fill-opacity="0.34" ${fs}/>`).join('') + '</g>';
+    // adentro: la abertura, los labios finos, la entrada, el capuchón y el clítoris
+    const t1 = v0 + L * 0.07, t2 = v0 + L * 0.88, tm = (t1 + t2) / 2;
+    s += `<path d="M120 ${f(t1)} Q${X2(-iw)} ${f(tm)} 120 ${f(t2)} Q${X2(iw)} ${f(tm)} 120 ${f(t1)}Z" fill="${a > 0.2 ? cDentro : cBordeV}" fill-opacity="0.9"/>`;
+    if (a > 0.2) {
+      s += [-1, 1].map((sg) => `<path d="M120 ${f(t2 - 0.9)} C${X2(sg * iw * 0.9)} ${f(t2 - 2.2)} ${X2(sg * iw * 1.25)} ${f(tm + 0.5)} ${X2(sg * iw * 0.8)} ${f(tm - 2)} Q${X2(sg * iw * 0.5)} ${f(t1 + 1)} 120 ${f(t1 + 0.5)} Q${X2(sg * iw * 0.35)} ${f(tm)} 120 ${f(t2 - 0.9)}Z" fill="${rosa(0.62, '#bf6470')}" stroke="${cBordeV}" stroke-width="0.3" stroke-opacity="0.75"/>`).join('');
+      s += `<ellipse cx="120" cy="${f(lerp(t1, t2, 0.3))}" rx="${f(iw * 0.36)}" ry="${f(0.9 + a * 1.3)}" fill="${cHondo}" fill-opacity="0.9"/>`;
+      s += `<ellipse cx="${X2(-iw * 0.12)}" cy="${f(lerp(t1, t2, 0.56))}" rx="0.22" ry="0.7" fill="#fff" fill-opacity="0.5"/>`;
+    }
+    s += `<path d="M120 ${Y(1.0)} C${X2(-1.25 - a * 0.4)} ${Y(0.95)} ${X2(-1.05 - a * 0.4)} ${Y(0.85)} 120 ${Y(0.8)} C${X2(1.05 + a * 0.4)} ${Y(0.85)} ${X2(1.25 + a * 0.4)} ${Y(0.95)} 120 ${Y(1.0)}Z" fill="${mezclaHex(cLabio, cBordeV, 0.45)}" stroke="${cBordeV}" stroke-width="0.28" stroke-opacity="0.65"/>`;
+    s += `<circle cx="120" cy="${Y(0.83)}" r="${f(0.5 + a * 0.25)}" fill="${rosa(0.7, '#e3939a')}"/><circle cx="119.8" cy="${f(v0 + L * 0.83 - 0.15)}" r="0.18" fill="#fff" fill-opacity="0.8"/>`;
     return s;
   })()) : '';
   const ropaE = op.ropaElla;
@@ -764,32 +792,36 @@ export function dibujarCuerpo3D(pj: Personaje3D, n: Pose3D, op: OpcionesCuerpo):
   const rx = bu / 2, ry = m.bustoVolumen / 2, cyB = 176;
   const busto = ry < 1 ? '' : pieza('pecho', 12 + m.bustoVolumen * 0.25, 'frente', [-1, 1].map((s) => {
     const cx = 120 + s * rx;
-    return `<ellipse cx="${f(cx)}" cy="${cyB}" rx="${f(rx)}" ry="${f(ry)}" fill="url(#gb${uid}${s < 0 ? 'I' : 'D'})" ${fs}/><path d="M${f(cx - rx * 0.95)} ${f(cyB + ry * 0.15)}Q${f(cx)} ${f(cyB + ry * 1.25)} ${f(cx + rx * 0.95)} ${f(cyB + ry * 0.15)}Q${f(cx)} ${f(cyB + ry * 0.8)} ${f(cx - rx * 0.95)} ${f(cyB + ry * 0.15)}Z" fill="${sombraTop}" fill-opacity="0.5" ${fs}/>` +
-      // Pezones de ella, sin top.
-      (busto0 ? `<circle cx="${f(cx + s * rx * 0.08)}" cy="${f(cyB + ry * 0.12)}" r="4.4" fill="${S}" fill-opacity="0.6"/><circle cx="${f(cx + s * rx * 0.08)}" cy="${f(cyB + ry * 0.12)}" r="1.7" fill="#b5715f"/>` : '');
+    return `<ellipse cx="${f(cx)}" cy="${cyB}" rx="${f(rx)}" ry="${f(ry)}" fill="url(#gb${uid}${s < 0 ? 'I' : 'D'})" ${fs}/><path d="M${f(cx - rx * 0.95)} ${f(cyB + ry * 0.15)}Q${f(cx)} ${f(cyB + ry * 1.25)} ${f(cx + rx * 0.95)} ${f(cyB + ry * 0.15)}Q${f(cx)} ${f(cyB + ry * 0.8)} ${f(cx - rx * 0.95)} ${f(cyB + ry * 0.15)}Z" fill="${sombraTop}" fill-opacity="${busto0 ? 0.5 : 0.3}" ${fs}/>` +
+      // el pliegue de abajo y el brillo de arriba, hacia el centro
+      `<path d="M${f(cx - rx * 0.9)} ${f(cyB + ry * 0.42)}Q${f(cx)} ${f(cyB + ry * 1.2)} ${f(cx + rx * 0.92)} ${f(cyB + ry * 0.38)}" fill="none" stroke="${sombraTop}" stroke-width="1" stroke-opacity="0.4" stroke-linecap="round"/>` +
+      `<ellipse cx="${f(cx - s * rx * 0.2)}" cy="${f(cyB - ry * 0.3)}" rx="${f(rx * 0.5)}" ry="${f(ry * 0.36)}" fill="#fff" fill-opacity="0.16" ${fs}/>` +
+      // Pezones de ella, sin top: la areola difuminada, su centro y la punta con su brillo.
+      (busto0 ? (() => { const nx = cx + s * rx * 0.1, ny = cyB + ry * 0.16; return `<ellipse cx="${f(nx)}" cy="${f(ny)}" rx="4.3" ry="4" fill="#d79a89" fill-opacity="0.75" ${fs}/><ellipse cx="${f(nx)}" cy="${f(ny)}" rx="2.7" ry="2.5" fill="#cf8b7b" fill-opacity="0.75"/><circle cx="${f(nx)}" cy="${f(ny)}" r="1.45" fill="#b26a5c"/><circle cx="${f(nx - 0.5)}" cy="${f(ny - 0.55)}" r="0.45" fill="#fff" fill-opacity="0.55"/>`; })() : '');
   }).join('') + `<path d="M120 ${f(cyB - ry * 0.05)}L120 ${f(cyB + ry * 0.5)}" stroke="${sombraTop}" stroke-width="1.4" stroke-opacity="0.55" stroke-linecap="round" ${fs}/>`);
   const gluteos = pieza('pelvis', -16, 'espalda', [-1, 1].map((s) => `<ellipse cx="${f(120 + s * ca * 0.48)}" cy="258" rx="${f(ca * 0.5)}" ry="15" fill="url(#gb${uid}${s < 0 ? 'I' : 'D'})" ${fs}/>` +
     // el brillo de cada nalga, arriba y hacia afuera, y la sombra donde se juntan
-    `<ellipse cx="${f(120 + s * ca * 0.62)}" cy="252" rx="${f(ca * 0.2)}" ry="5.5" fill="#fff" fill-opacity="${pj.femenino ? 0.32 : 0.07}" ${fs}/>`).join('') +
+    `<ellipse cx="${f(120 + s * ca * 0.62)}" cy="252" rx="${f(ca * 0.2)}" ry="5.5" fill="#fff" fill-opacity="${pj.femenino ? 0.15 : 0.07}" ${fs}/>`).join('') +
     `<path d="M120 246 Q118.5 262 120 276" stroke="${S}" stroke-width="3.4" stroke-opacity="0.45" fill="none" ${fs}/>`, pj.femenino ? 1 : ropaEl ? 0 : 0.8);
 
-  // ANATOMÍA DE ÉL: lo que hace que el torso se lea como un cuerpo y no como un tubo. Formas suaves
+  // ANATOMÍA: lo que hace que el torso se lea como un cuerpo y no como un tubo. La de él marca el
+  // músculo; la de ella es más suave: clavículas, costillas apenas, cintura, ombligo, cadera y espalda. Formas suaves
   // (difuminadas) para el volumen y líneas finas para los bordes de cada músculo; todo en el mismo
   // tono de sombra y con la misma luz, para que se vea parejo desde cualquier ángulo.
   let anatFrente = '', anatEspalda = '', detPiernas = '', detBrazos = '', detPantalon = '', dobladillos = '';
   const enHueso = (P: Pt, Q: Pt, svg: string, o = 1): string => o < 0.04 || !svg ? '' :
     `<g transform="translate(${f(P[0])} ${f(P[1])}) rotate(${f((Math.atan2(Q[1] - P[1], Q[0] - P[0]) * 180) / Math.PI - 90)}) scale(${k.toFixed(3)})" opacity="${o.toFixed(2)}">${svg}</g>`;
   const dist = (P: Pt, Q: Pt): number => Math.hypot(Q[0] - P[0], Q[1] - P[1]) / k;
-  if (el) {
-    const tA = oscurecer(c.piel, 0.3), tF = oscurecer(c.piel, 0.52);
+  {
+    const tA = el ? oscurecer(c.piel, 0.3) : '#b9735f', tF = oscurecer(c.piel, 0.52), df = el ? 1 : 0.75;
     const suave = (d: string, o: number, col = tA): string => `<path d="${d}" fill="${col}" fill-opacity="${o}" ${fs}/>`;
     const lz = (cx: number, cy: number, rx: number, ry: number, o: number): string => `<ellipse cx="${f(cx)}" cy="${f(cy)}" rx="${f(rx)}" ry="${f(ry)}" fill="#fff" fill-opacity="${o}" ${fs}/>`;
     const X = (dx: number): string => f(120 + dx);
     const px = -bu * 0.52; // el centro de cada pectoral
     // cuello: la sombra bajo la barbilla, los dos músculos que bajan al esternón y la nuez
     anatFrente = pieza('cuello', 6, 'frente', `<path d="M110 122 Q120 139 130 122 L130 114 L110 114Z" fill="${S}" fill-opacity="0.8"/>` +
-      dosLados(tz('M113.5 127 Q115.5 134 118.5 141', 1.2, 0.6)) + tz('M119 126 Q121.8 128.8 119 131.6', 1, 0.4) + lz(119.4, 128.8, 1.4, 2, 0.2));
-    if (!ropaEl) {
+      dosLados(tz('M113.5 127 Q115.5 134 118.5 141', 1.2, 0.6)) + (el ? tz('M119 126 Q121.8 128.8 119 131.6', 1, 0.4) + lz(119.4, 128.8, 1.4, 2, 0.2) : ''));
+    if (el && !ropaEl) {
       anatFrente += [
         pieza('pecho', 13, 'frente', tz('M117 143.5 Q120 148 123 143.5', 1.4, 0.9) + tz('M120 151 L120 186', 1.2, 0.34) + dosLados(
           // clavícula (sombra y brillo), trapecio y el hombro
@@ -834,6 +866,36 @@ export function dibujarCuerpo3D(pj: Personaje3D, n: Pose3D, op: OpcionesCuerpo):
             `<ellipse cx="${X(-ca * 0.74)}" cy="257" rx="3.4" ry="8" fill="${tA}" fill-opacity="0.12" ${fs}/>`)),
       ].join('');
     }
+    if (!el) {
+      anatFrente += [
+        // clavículas, hombro, la línea de la axila al busto, el costado y las costillas apenas
+        pieza('pecho', 9, 'frente', tz('M117 143.5 Q120 148 123 143.5', 1.3, 0.8) + lz(120, 158, 9, 6, 0.1) + dosLados(
+          tz(`M117.5 145.5 C111 144.5 104 146 ${X(-ho + 6)} 149`, 1.6, 0.85) + tz(`M117.5 143.6 C111 142.6 104 144.1 ${X(-ho + 6)} 147.1`, 1, 0.4, '#fff') +
+          tz(`M${X(-ho + 1)} 148 Q${X(-ho - 1.5)} 156 ${X(-ho + 1.5)} 165`, 3, 0.4) + tz(`M${X(-ho + 6)} 165 Q${X(-ho + 8.5)} 172 ${X(-bu + 3)} 178`, 1.2, 0.4) +
+          tz(`M${X(-bu + 1.5)} 184 Q${X(-bu + 4.5)} 192 ${X(-bajoBusto + 3)} 199`, 2.6, 0.36) +
+          tz(`M${X(-bu + 5)} 193.5 q4 1.2 7 0.4 M${X(-bu + 5.5)} 198 q3.6 1 6.4 0.2`, 1, 0.14))),
+        // vientre: la línea del centro, dos sombras suaves a los lados y el ombligo
+        pieza('cintura', 11, 'frente', tz('M120 194 L120 221.5', 1.1, 0.32) + dosLados(
+          tz(`M${X(-ci + 1.5)} 202 Q${X(-ci + 4)} 213 ${X(-ci + 1.2)} 226`, 2.6, 0.38) + tz('M113.4 198 Q111.8 210 114 224', 1.2, 0.15) + lz(116.3, 209, 2.6, 9, 0.1)) +
+          `<ellipse cx="120" cy="225.6" rx="1.2" ry="2.5" fill="${tF}" fill-opacity="0.7"/>` + tz('M118.6 223.6 Q120 222 121.4 223.6', 0.9, 0.5) + tz('M118.9 228.6 Q120 229.8 121.1 228.6', 0.8, 0.5, '#fff')),
+        // cadera: el hueso que asoma, las líneas de la ingle y el brillo del bajo vientre
+        pieza('pelvis', 12, 'frente', lz(120, 247, 9, 6.5, 0.1) + dosLados(tz(`M${X(-ca + 7)} 241 Q${X(-ca + 12)} 255 113 267`, 1.3, 0.5) + tz(`M${X(-ca + 1.5)} 243 Q${X(-ca + 3.5)} 253 ${X(-ca + 2)} 264`, 2.8, 0.34) +
+          tz(`M${X(-ca + 9.5)} 239.5 q3.2 2.4 4.6 6.2`, 1.2, 0.2) + lz(120 - ca + 14, 244, 3, 3.4, 0.12))),
+        desnudaElla ? pieza('pelvis', 7, 'frente', vulva()) + pieza('pelvis', 14, 'frente', `<ellipse cx="120" cy="261" rx="9" ry="5.5" fill="#fff" fill-opacity="0.14" ${fs}/>` + tz('M111.5 265.5 Q120 271 128.5 265.5', 2.2, 0.22)) : '',
+      ].join('');
+      anatEspalda = [
+        // espalda: el canal de la columna, los omóplatos apenas y el hombro
+        pieza('pecho', -12, 'espalda', suave('M119 146 L121 146 L120.8 198 L119.2 198Z', 0.28) + tz('M120 146 L120 198', 1, 0.4) + dosLados(
+          tz(`M${X(-19)} 158 Q${X(-22.5)} 169 ${X(-14)} 181 Q${X(-10)} 175 ${X(-9)} 164`, 1, 0.2) + lz(120 - 15.5, 168, 4, 6, 0.07) +
+          tz(`M${X(-ho + 1)} 148 Q${X(-ho - 1.5)} 156 ${X(-ho + 1.5)} 165`, 3, 0.4))),
+        pieza('cintura', -10, 'espalda', suave('M118.8 198 L121.2 198 L121 232 L119 232Z', 0.4) + tz('M120 200 L120 230', 1.1, 0.5) +
+          dosLados(tz(`M${X(-ci + 1.5)} 202 Q${X(-ci + 4)} 213 ${X(-ci + 1.2)} 226`, 2.6, 0.38) + lz(114.6, 214, 2.8, 11, 0.08))),
+        // la raya, los hoyuelos, el pliegue bajo cada nalga
+        pieza('pelvis', -19, 'espalda', tz('M120 247 Q119.5 259 120 273', 1.7, 0.85) + tz('M112.4 240.4 L120 247.6 L127.6 240.4', 0.9, 0.2) +
+          `<ellipse cx="112" cy="240" rx="1.6" ry="1.2" fill="${S}"/><ellipse cx="128" cy="240" rx="1.6" ry="1.2" fill="${S}"/>` +
+          dosLados(tz(`M119 272 Q110 278.5 ${X(-ca + 6)} 270`, 1.8, 0.55) + tz(`M${X(-ca + 1.5)} 243 Q${X(-ca + 3.5)} 253 ${X(-ca + 2)} 264`, 2.8, 0.34))),
+      ].join('');
+    }
     // PIERNAS: de frente la rótula, la espinilla y el tobillo; por atrás la corva, la pantorrilla y el talón de Aquiles.
     const pelvisX = proy(ap3(T.pelvis, [120, 256, 0]))[0];
     for (const { p, de, musloAtras, piernaAtras } of datosPiernas) {
@@ -851,18 +913,19 @@ export function dibujarCuerpo3D(pj: Personaje3D, n: Pose3D, op: OpcionesCuerpo):
       if (!piernaAtras) detPiernas +=
         enHueso(p.kk, p.a, lz(0, -1.5, 4, 4.8, 0.1) + tz('M-4.6 1.8 Q0 7.6 4.6 1.8', 1.2, 0.4) + tz('M-5.9 -4.5 Q-6.9 0 -5.5 3.6 M5.9 -4.5 Q6.9 0 5.5 3.6', 1, 0.22) +
           (Ls > 30 ? tz(`M0.9 9 L0.5 ${f(Ls * 0.78)}`, 1.4, 0.1, '#fff') + tz(`M${W(-2.2)} 10 Q${W(-3.6)} ${f(Ls * 0.3)} ${W(-1.2)} ${f(Ls * 0.55)}`, 1, 0.17) : '') +
-          `<circle cx="${W(3.5)}" cy="${f(Ls - 2)}" r="1.7" fill="#fff" fill-opacity="0.2"/>` + tz(`M${W(2.3)} ${f(Ls - 0.2)} q${W(1.6)} 1.2 ${W(2.7)} -0.6`, 0.8, 0.3), frenteK) +
+          `<circle cx="${W(3.5)}" cy="${f(Ls - 2)}" r="1.7" fill="#fff" fill-opacity="0.2"/>` + tz(`M${W(2.3)} ${f(Ls - 0.2)} q${W(1.6)} 1.2 ${W(2.7)} -0.6`, 0.8, 0.3), frenteK * df) +
         enHueso(p.kk, p.a, tz('M-4.6 -0.4 Q0 1.8 4.6 -0.4', 1.1, 0.34) + tz('M-4.4 -7 Q-3.6 -3.5 -4.2 -1.5 M4.4 -7 Q3.6 -3.5 4.2 -1.5', 1, 0.16) +
-          (Ls > 30 ? tz(`M0 9 Q-0.7 ${f(Ls * 0.28)} 0 ${f(Ls * 0.5)}`, 1.1, 0.24) + lz(-3.2, Ls * 0.27, 2.6, Ls * 0.12, 0.12) + tz(`M-1.8 ${f(Ls * 0.72)} L-1.5 ${f(Ls * 0.97)} M1.8 ${f(Ls * 0.72)} L1.5 ${f(Ls * 0.97)}`, 0.9, 0.26) : ''), atrasK);
+          (Ls > 30 ? tz(`M0 9 Q-0.7 ${f(Ls * 0.28)} 0 ${f(Ls * 0.5)}`, 1.1, 0.24) + lz(-3.2, Ls * 0.27, 2.6, Ls * 0.12, 0.12) + tz(`M-1.8 ${f(Ls * 0.72)} L-1.5 ${f(Ls * 0.97)} M1.8 ${f(Ls * 0.72)} L1.5 ${f(Ls * 0.97)}`, 0.9, 0.26) : ''), atrasK * df);
       if (!musloAtras && Lt > 30) detPiernas +=
-        enHueso(p.h, p.kk, tz(`M${W(4.6)} ${f(Lt * 0.22)} Q${W(6.6)} ${f(Lt * 0.55)} ${W(3.6)} ${f(Lt * 0.86)}`, 1.1, 0.18) + tz(`M${W(-5.4)} ${f(Lt * 0.74)} Q${W(-2.4)} ${f(Lt * 0.86)} ${W(-4.2)} ${f(Lt * 0.96)}`, 1, 0.22) + lz(0, Lt * 0.45, 4, Lt * 0.2, 0.1), frenteK) +
-        enHueso(p.h, p.kk, tz(`M0 ${f(Lt * 0.24)} L0 ${f(Lt * 0.9)}`, 1.1, 0.18), atrasK);
+        enHueso(p.h, p.kk, (el ? tz(`M${W(4.6)} ${f(Lt * 0.22)} Q${W(6.6)} ${f(Lt * 0.55)} ${W(3.6)} ${f(Lt * 0.86)}`, 1.1, 0.18) + tz(`M${W(-5.4)} ${f(Lt * 0.74)} Q${W(-2.4)} ${f(Lt * 0.86)} ${W(-4.2)} ${f(Lt * 0.96)}`, 1, 0.22) : '') + lz(so * -1.5, Lt * 0.42, 4.5, Lt * 0.22, 0.11), frenteK) +
+        enHueso(p.h, p.kk, el ? tz(`M0 ${f(Lt * 0.24)} L0 ${f(Lt * 0.9)}`, 1.1, 0.18) : lz(0, Lt * 0.5, 4, Lt * 0.2, 0.08), atrasK);
     }
     // BRAZOS de adelante: el borde del hombro, el bíceps, el pliegue del codo y la muñeca.
     for (const b of cerca) {
       const La = dist(b.sP, b.eP), Lf = dist(b.eP, b.wP);
-      if (!ropaEl && La > 20) detBrazos += enHueso(b.sP, b.eP, tz(`M-6.5 ${f(La * 0.24)} Q0 ${f(La * 0.37)} 6.5 ${f(La * 0.24)}`, 1.1, 0.22) + tz(`M1 ${f(La * 0.4)} Q2.1 ${f(La * 0.62)} 0.6 ${f(La * 0.86)}`, 1, 0.16) + lz(-2, La * 0.52, 2.4, La * 0.14, 0.12));
-      if (Lf > 18) detBrazos += enHueso(b.eP, b.wP, tz('M-3.2 -0.4 Q0 2 3.2 -0.4', 1.1, 0.34) + tz(`M1.6 4 Q2.7 ${f(Lf * 0.3)} 0.6 ${f(Lf * 0.62)}`, 1, 0.16) + lz(-1.5, Lf * 0.25, 1.8, Lf * 0.14, 0.12) + tz(`M-3 ${f(Lf - 1.6)} Q0 ${f(Lf - 0.5)} 3 ${f(Lf - 1.6)}`, 0.9, 0.3));
+      if (!el && La > 20) detBrazos += enHueso(b.sP, b.eP, lz(-1.6, La * 0.45, 2, La * 0.2, 0.12));
+      if (el && !ropaEl && La > 20) detBrazos += enHueso(b.sP, b.eP, tz(`M-6.5 ${f(La * 0.24)} Q0 ${f(La * 0.37)} 6.5 ${f(La * 0.24)}`, 1.1, 0.22) + tz(`M1 ${f(La * 0.4)} Q2.1 ${f(La * 0.62)} 0.6 ${f(La * 0.86)}`, 1, 0.16) + lz(-2, La * 0.52, 2.4, La * 0.14, 0.12));
+      if (Lf > 18) detBrazos += enHueso(b.eP, b.wP, tz('M-3.2 -0.4 Q0 2 3.2 -0.4', 1.1, 0.34) + tz(`M1.6 4 Q2.7 ${f(Lf * 0.3)} 0.6 ${f(Lf * 0.62)}`, 1, 0.16) + lz(-1.5, Lf * 0.25, 1.8, Lf * 0.14, 0.12) + tz(`M-3 ${f(Lf - 1.6)} Q0 ${f(Lf - 0.5)} 3 ${f(Lf - 1.6)}`, 0.9, 0.3), df);
       // la orilla de la manga
       if (ropaEl && La > 12) dobladillos += enHueso(b.sP, b.eP, tz(`M-8.4 ${f(La * 0.5 - 1.6)} Q0 ${f(La * 0.5 - 0.2)} 8.4 ${f(La * 0.5 - 1.6)}`, 1.1, 0.5, oscurecer(ropaEl.arriba, 0.4)));
     }
@@ -922,20 +985,49 @@ export function dibujarCuerpo3D(pj: Personaje3D, n: Pose3D, op: OpcionesCuerpo):
     const tiras = (z1: number, z2: number, y1: number, y2: number) => [-1, 1].map((s) => tramo(proy(ap3(T.pecho, [120 + s * 9, y1, z1])), proy(ap3(T.pecho, [120 + s * 11, y2, z2])), 1.6, 1.8)).join('');
     const cf = deFrente('pecho') >= 0;
     const abajo = frente.abajo.join('');
+    const X = (dx: number): string => f(120 + dx);
+    // Cada prenda lleva encima la misma luz que el cuerpo (recortada a su forma) y sus costuras.
+    let nTela = 0;
+    const tela = (d: string, color: string, borde: string, w: number, det: string, vol: Cadena[] = [torsoVol], piernas = false, oS = 0.22): string => {
+      const id = `cr${uid}${nTela++}`;
+      defsRopa += `<clipPath id="${id}">${partes(d)}</clipPath>`;
+      return unir(d, color, borde, w) + `<g clip-path="url(#${id})">${volumen(vol, '#000', oS, 0.16, true)}${piernas ? volumen(volFrente, '#000', 0.1, 0.08) : ''}${det}</g>`;
+    };
     if (tipoElla === 'escena') {
-      ropaTorso = unir(tubo(pasos(236, 275, 3), 0.9) + abajo, ropaE.abajo, bB, 1.6) + unir(tubo(pasos(156, 198, 3), 0.9) + tiras(cf ? 7 : -9, cf ? 11 : -11.5, 143, 158), ropaE.arriba, bA, 1.6) +
+      // short: pretina, costura del centro y pliegues de la ingle; top: escote en V y el doblez de abajo
+      const shortDet = pieza('pelvis', 15, 'frente', tz(`M${X(-ca + 1)} 240.5 Q120 243.5 ${X(ca - 1)} 240.5`, 1, 0.5, bB) + tz('M120 242 L120 271', 0.8, 0.4, bB) + `<circle cx="120" cy="238.6" r="1" fill="${oscurecer(ropaE.abajo, -0.35)}" stroke="${bB}" stroke-width="0.4"/>` +
+          dosLados(tz('M118.5 269 Q112 267.5 107.5 262', 1.1, 0.28, bB) + tz(`M${X(-ca + 2.5)} 243 Q${X(-ca + 7)} 249 ${X(-ca + 1.5)} 253`, 0.9, 0.4, bB))) +
+        pieza('pelvis', -17, 'espalda', tz(`M${X(-ca + 1)} 240.5 Q120 243 ${X(ca - 1)} 240.5`, 1, 0.5, bB) + tz('M120 242 Q119.5 258 120 273', 1, 0.45, bB) + dosLados(tz(`M119 272 Q110 277.5 ${X(-ca + 6)} 270`, 1.3, 0.35, bB)));
+      const topDet = pieza('pecho', 15, 'frente', tz(`M${X(-bajoBusto - 2)} 195.5 Q120 198.5 ${X(bajoBusto + 2)} 195.5`, 0.9, 0.4, bA) + dosLados(tz('M112 190 Q113.5 193 112.6 196', 0.8, 0.22, bA))) +
+        pieza('pecho', -13, 'espalda', tz('M120 160 L120 196', 0.8, 0.25, bA));
+      ropaTorso = tela(tubo(pasos(236, 275, 3), 0.9) + abajo, ropaE.abajo, bB, 1.6, shortDet, [torsoVol], true) + tela(tubo(pasos(156, 198, 3), 0.9) + tiras(cf ? 7 : -9, cf ? 11 : -11.5, 143, 158), ropaE.arriba, bA, 1.6, topDet) +
         pieza('pecho', 15, 'frente', `<path d="M109 156.5 L120 170 L131 156.5Z" fill="${c.piel}"/>` + trazo('M109 156.5 L120 170 L131 156.5', 1.4, 0.9, bA));
     } else if (tipoElla === 'bikini' || tipoElla === 'topFuera') {
-      ropaTorso = unir(tubo(pasos(250, 275, 3), 0.6) + abajo, ropaE.abajo, bB, 1.5) +
-        (tipoElla === 'bikini' ? unir(tubo(pasos(166, 188, 3), 0.8) + tiras(cf ? 9 : -9, cf ? 14 : -11, 143, 166), ropaE.arriba, bA, 1.5) : '');
+      // calzón: el elástico de arriba, las orillas de la pierna y un moñito a cada lado; top: la orilla y el nudo del centro
+      const mono = `<path d="M${X(-ca + 1.5)} 252.5 q-2.6 -2.4 -3 0.6 q0.4 2.4 3 -0.6 q0.3 3.2 2.4 3.6 q1.2 -1.6 -2.4 -3.6Z" fill="${ropaE.abajo}" stroke="${bB}" stroke-width="0.5"/>`;
+      const calzonDet = pieza('pelvis', 15.5, 'frente', tz(`M${X(-ca + 1)} 251.6 Q120 255 ${X(ca - 1)} 251.6`, 0.9, 0.5, bB) + tz('M120 262 L120 272', 0.6, 0.25, bB) + dosLados(mono + tz(`M${X(-ca + 2)} 259 Q112 266 118 274`, 0.8, 0.35, bB))) +
+        pieza('pelvis', -17.5, 'espalda', tz(`M${X(-ca + 1)} 251.6 Q120 254 ${X(ca - 1)} 251.6`, 0.9, 0.5, bB) + tz('M120 253 Q119.6 263 120 274', 0.9, 0.4, bB));
+      const topDet = pieza('pecho', 16, 'frente', tz(`M${X(-bu - 1)} 187 Q120 189.5 ${X(bu + 1)} 187`, 0.9, 0.45, bA) + `<path d="M117.6 176 q2.4 1.6 4.8 0 l0 3.4 q-2.4 -1.5 -4.8 0Z" fill="${ropaE.arriba}" stroke="${bA}" stroke-width="0.5"/>`) +
+        pieza('pecho', -13, 'espalda', `<path d="M118 176 q-3.4 -2.6 -3.6 1 q0.4 2.6 3.6 -1 q3.4 -2.6 3.6 1 q-0.4 2.6 -3.6 -1Z" fill="${ropaE.arriba}" stroke="${bA}" stroke-width="0.5"/>` + tz('M118 177 l-1.6 6 M118 177 l1.8 5.6', 0.7, 0.8, bA));
+      ropaTorso = tela(tubo(pasos(250, 275, 3), 0.6) + abajo, ropaE.abajo, bB, 1.5, calzonDet) +
+        (tipoElla === 'bikini' ? tela(tubo(pasos(166, 188, 3), 0.8) + tiras(cf ? 9 : -9, cf ? 14 : -11, 143, 166), ropaE.arriba, bA, 1.5, topDet) : '');
     } else {
       // Vestido: torso y una falda que se abre desde la cadera.
       const falda = (y: number, extra: number) => {
         const t = clamp((y - 236) / 86, 0, 1);
         return { C: ap3(T.pelvis, [120, y, lerp(0, -1, t)]), U: mv(T.pelvis.R, [lerp(ca + 1, ca + 15, t) + extra, 0, 0]), V: mv(T.pelvis.R, [0, 0, lerp(15, 25, t) + extra]) };
       };
-      ropaTorso = unir(tubo(pasos(146, 238, 3), 1) + tubo(pasos(236, 322, 4), 0.5, falda), ropaE.arriba, bA, 1.6) +
-        pieza('pelvis', 20, 'frente', tz('M120 246 L120 318', 1, 0.3, bA) + dosLados(tz(`M${f(120 - ca)} 260 Q${f(120 - ca - 4)} 290 ${f(120 - ca - 9)} 318`, 1, 0.3, bA)));
+      const faldaVol: Cadena = pasos(236, 322, 6).map((y): [Pt, number] => { const e = falda(y, 0); return [proy(e.C), Math.hypot(e.U[0] * cg + e.U[2] * sg, e.V[0] * cg + e.V[2] * sg)]; });
+      // el escote redondo, la costura de la cintura, los pliegues de la falda y el dobladillo
+      const pliegue = (x0: number, x1: number, o: number): string => tz(`M${f(x0)} 248 Q${f((x0 + x1) / 2 - 1)} 285 ${f(x1)} 319`, 1.3, o, bA);
+      const vestDet = pieza('pecho', 15, 'frente', `<path d="M111.5 146 Q120 162 128.5 146Z" fill="${c.piel}"/>` + trazo('M111.5 146 Q120 162 128.5 146', 1.3, 0.85, bA) + dosLados(tz('M113 189 Q114.5 193 113.4 198', 0.8, 0.2, bA))) +
+        pieza('pecho', -13, 'espalda', `<path d="M112.5 146 Q120 154 127.5 146Z" fill="${c.piel}"/>` + trazo('M112.5 146 Q120 154 127.5 146', 1.2, 0.8, bA) + tz('M120 154 L120 198', 0.7, 0.3, bA)) +
+        pieza('cintura', 12.5, 'frente', tz(`M${X(-ci - 1)} 222 Q120 225 ${X(ci + 1)} 222`, 0.9, 0.4, bA) + dosLados(tz(`M${X(-ci + 2)} 224 q2 4 1 9`, 0.8, 0.22, bA))) +
+        pieza('cintura', -11, 'espalda', tz(`M${X(-ci - 1)} 222 Q120 224.5 ${X(ci + 1)} 222`, 0.9, 0.4, bA) + tz('M120 200 L120 236', 0.7, 0.3, bA)) +
+        pieza('pelvis', 21, 'frente', pliegue(120, 120, 0.22) + dosLados(pliegue(120 - ca * 0.45, 120 - ca * 0.75, 0.2) + pliegue(120 - ca * 0.85, 120 - ca - 7, 0.26)) +
+          tz(`M${X(-ca - 14)} 318 Q120 324 ${X(ca + 14)} 318`, 1, 0.4, bA)) +
+        pieza('pelvis', -24, 'espalda', pliegue(120, 120, 0.2) + dosLados(pliegue(120 - ca * 0.6, 120 - ca - 3, 0.22)) + tz(`M${X(-ca - 14)} 318 Q120 323 ${X(ca + 14)} 318`, 1, 0.4, bA));
+      ropaTorso = tela(tubo(pasos(146, 238, 3), 1) + tubo(pasos(236, 322, 4), 0.5, falda), ropaE.arriba, bA, 1.6, vestDet, [[...torsoVol.slice(0, -2), ...faldaVol]], false, 0.17);
     }
     ropaAtras = unir(atras.abajo.join(''), ropaE.abajo, bB, 1.6);
   } else if (ropaEl) {
@@ -1014,29 +1106,21 @@ export function dibujarCuerpo3D(pj: Personaje3D, n: Pose3D, op: OpcionesCuerpo):
   const colorRopaArriba = ropaEl?.arriba ?? c.piel;
   const brazosSvg = cerca.map((b, i) => `<g fill="${c.contorno}" stroke="${c.contorno}" stroke-width="2.2" stroke-linejoin="round" mask="url(#m${uid}${i})">${partes(b.forma)}</g>`).join('') +
     (cerca.length ? `<g fill="${c.piel}">${partes(cerca.map((b) => b.forma).join(''))}</g>` : '') +
-    (el && cerca.length ? `<g clip-path="url(#cb${uid})">${volumen(volBrazos, tono, 0.42, 0.2)}${detBrazos}</g>` : '') +
+    (cerca.length ? `<g clip-path="url(#cb${uid})">${volumen(volBrazos, tono, 0.42 * oV, 0.2)}${detBrazos}</g>` : '') +
     unir(cerca.map((b) => b.manga).join(''), colorRopaArriba, oscurecer(colorRopaArriba, 0.4), 1.6) +
     (el && ropaEl && cerca.length ? `<g clip-path="url(#cm${uid})">${volumen(cerca.map((b) => b.mangaPts), '#000', 0.22, 0.12)}</g>${dobladillos}` : '') +
-    (el ? '' : cerca.map((b) => `<circle cx="${f(b.eP[0])}" cy="${f(b.eP[1])}" r="1.6" fill="${S}" fill-opacity="0.6"/>`).join(''));
+    '';
 
   const pielCuerpo = torso + frente.piel.join('');
   const colorPie = pj.femenino ? op.ropaElla?.zapatos ?? '#f4efe6' : ropaEl?.zapatos ?? '#3a2f2a';
   const colorSuela = oscurecer(colorPie, -1.1);
-  const sombrasPiernas = el ? '' : piernas.filter((p) => !p.atras).map((p) => {
-    const s = p.h[0] < p.kk[0] ? -1 : 1, ddx = p.kk[0] - p.h[0], ddy = p.kk[1] - p.h[1], lg = Math.hypot(ddx, ddy) || 1;
-    let nx = -ddy / lg, ny = ddx / lg;
-    if (nx * s > 0) { nx = -nx; ny = -ny; }
-    const a = enMedio(p.h, p.kk, 0.2), b = enMedio(p.h, p.kk, 0.85), dob = Math.min(1, n.rodilla / 90);
-    return tz(`M${f(a[0] + nx * 9 * k)} ${f(a[1] + ny * 9 * k)}L${f(b[0] + nx * 5 * k)} ${f(b[1] + ny * 5 * k)}`, 2.6, 0.35) +
-      (dob > 0.15 ? tz(`M${f(p.kk[0] - 5)} ${f(p.kk[1] - 0.5)}Q${f(p.kk[0])} ${f(p.kk[1] + 3 * dob)} ${f(p.kk[0] + 5)} ${f(p.kk[1] - 0.5)}`, 1.3, 0.4 + dob * 0.5) : '');
-  }).join('');
 
-  const defs = `<defs>${mascaras}${defsEl}${defsRopa}<filter id="fs${uid}" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="1.3"/></filter>
+  const defs = `<defs>${mascaras}${defsEl}${defsRopa}<filter id="fs${uid}" filterUnits="userSpaceOnUse" x="-300" y="-300" width="900" height="1200"><feGaussianBlur stdDeviation="1.3"/></filter>
     <clipPath id="c${uid}">${partes(pielCuerpo)}</clipPath><clipPath id="piso${uid}"><rect x="-600" y="-600" width="1500" height="${PISO + 600}"/></clipPath>
-    ${['I', 'D'].map((l) => `<radialGradient id="gb${uid}${l}" cx="${l === 'I' ? '35%' : '65%'}" cy="20%" r="85%"><stop offset="0" stop-color="${sombraTop}" stop-opacity="0"/><stop offset="0.55" stop-color="${sombraTop}" stop-opacity="0"/><stop offset="1" stop-color="${sombraTop}" stop-opacity="0.85"/></radialGradient>`).join('')}</defs>`;
+    ${['I', 'D'].map((l) => `<radialGradient id="gb${uid}${l}" cx="${l === 'I' ? '35%' : '65%'}" cy="20%" r="85%"><stop offset="0" stop-color="${sombraTop}" stop-opacity="0"/><stop offset="0.55" stop-color="${sombraTop}" stop-opacity="0"/><stop offset="1" stop-color="${sombraTop}" stop-opacity="${busto0 ? 0.85 : 0.5}"/></radialGradient>`).join('')}</defs>`;
   const cabezaAtrasSvg = cabezaLejos ? peloDetras + cuelloAtras + cabeza + peloDelante : '';
   if (op.soloBrazos) return `${defs}${brazosSvg}`;
   return `${defs}${cabezaAtrasSvg}${cabezaLejos ? '' : peloDetras}${peneAtras ? pene : ''}${unir(atras.piel.join(''), c.piel, c.contorno)}${volAtrasSvg}${unir(atras.pie.join(''), colorPie, oscurecer(colorPie, 0.3), 2)}${unir(suelasAtras.join(''), colorSuela, oscurecer(colorSuela, 0.35), 1.2)}${ropaAtras}` +
-    `${unir(pielCuerpo, c.piel, c.contorno)}<g clip-path="url(#c${uid})">${volCuerpo}${el ? anatFrente + anatEspalda : piezasFrente + piezasEspalda}${gluteos}${piezaAbajo}${sombrasPiernas}${detPiernas}${dedosPies ? tz(dedosPies, 0.8, 0.45, c.contorno) : ''}</g>` +
+    `${unir(pielCuerpo, c.piel, c.contorno)}<g clip-path="url(#c${uid})">${volCuerpo}${anatFrente}${anatEspalda}${gluteos}${piezaAbajo}${detPiernas}${dedosPies ? tz(dedosPies, 0.8, 0.45, c.contorno) : ''}</g>` +
     `${unir(frente.pie.join(''), colorPie, oscurecer(colorPie, 0.3), 2)}${unir(suelas.join(''), colorSuela, oscurecer(colorSuela, 0.35), 1.2)}${ropaTorso}${encajeSvg}${busto}${peneAtras ? '' : pene}${cabezaLejos ? '' : peloDelante}${brazosSvg}${cabezaLejos ? '' : cabeza}`;
 }
