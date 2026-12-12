@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { cambiarModo, nivelDe, resultadoM, startMamada, tickMamada, zoomDe } from '../reacciones/reacciones-mamada';
 import { HONDO_MAMADA, PAREJA_MAMADA, fondo, posesDe, profundidadDe, vaiven as vaivenM } from '../animaciones/animacion-mamada';
-import { POSTURAS, aEscena, agarrar, capasDe, conVida, encajar, encajarInclinada, gestoVivo, posesDePostura, rebotes } from '../animaciones/animacion-posturas';
+import { POSTURAS, aEscena, agarrar, capasDe, conVida, encajar, gestoVivo, posesDePostura, rebotes } from '../animaciones/animacion-posturas';
 import type { Pulso } from '../animaciones/animacion-posturas';
 import type { Estado, Modo, ResultadoM } from '../reacciones/reacciones-mamada';
 import { LOOK_EL } from '../datos/datos-lugares-personas-y-tiempos';
@@ -13,7 +13,7 @@ import type { Gesto } from '../caras/caras-lista-de-gestos';
 // Los dos cuerpos son 3D: se dibujan con una cámara en el marco de siempre (x = 120, piso = 438).
 import { ELLA_3D, contacto3D, dibujarCapas3D, hombre3D, oscurecer, poseDeElla, poseDeEl, ropaDeElla } from '../cuerpo3d/cuerpo-3d';
 import type { Capa3D, Pose3D } from '../cuerpo3d/cuerpo-3d';
-import { troncoEnBoca } from '../cuerpo3d/verga-2d';
+import { VISTA_MAMADA, mamadaDeCerca } from './dibujo-mamada-de-cerca';
 import { ROPA_DESNUDA } from '../chica/chica-cuerpo-ropa-y-poses';
 import { ACTOS, variable } from '../ajustes/ajustes';
 import { SEPARACION_M } from '../reacciones/reacciones-mamada';
@@ -212,7 +212,7 @@ export function Mamada({
       piso: PISO_M,
     });
   // En la mamada él no se mueve: ella se dobla desde la cintura sin despegar las rodillas.
-  const puesta = esPerrito ? { n: sueltaElla, enc: encaja(sueltaElla) } : encajarInclinada(sueltaElla, 120 + sep, encaja);
+  const puesta = { n: sueltaElla, enc: encaja(sueltaElla) };
   const enc = puesta.enc;
   const ellaX = enc.ellaX, otroX = enc.otroX;
   // La cámara de perrito sigue el punto donde se tocan, suavizada para que no tiemble con el vaivén.
@@ -229,9 +229,19 @@ export function Mamada({
   const brillo = Math.min(1, nivel / 90 + s.orgasmos * 0.3);
   const capasElla = dibujarCapas3D(pjElla, poseElla, { gesto: gestoElla, uid: `me${uid.current}`, giro: giroElla, elev: ELEV, ropaElla, brillo, ...cuelga });
   const capasEl = dibujarCapas3D(pjEl, poseEl, { gesto: gestoEl, uid: `mh${uid.current}`, giro: giroEl, elev: ELEV, ropaEl: null, brillo });
-  // Lo que queda afuera de su boca se pinta encima de su cara, con sus labios alrededor.
-  const kEl = contacto3D(pjEl, poseEl, giroEl, ELEV);
-  const afuera = esPerrito ? '' : troncoEnBoca(aEscena(kEl.raiz, otroX, 1, 0, PISO_M), aEscena(kEl.punta, otroX, 1, 0, PISO_M), enc.punto, 8.6, pjEl.c.piel, pjEl.c.contorno, pjElla.c.boca, `mv${uid.current}`);
+  // La mamada no usa los muñecos: es una ilustración de cerca, de perfil.
+  const deCerca = esPerrito
+    ? ''
+    : mamadaDeCerca({
+        hondo,
+        t: reloj.current,
+        ella: pjElla.c,
+        el: pjEl.c,
+        calor: brillo,
+        ojos: corrida || prof === 'garganta' ? 'cerrados' : prof === 'honda' ? 'entre' : 'mira',
+        leche: corrida ? 0.85 : manchas.current ? 0.45 : 0,
+        uid: `mc${uid.current}`,
+      });
 
   const capa = ({ quien, capa: c }: { quien: 'ella' | 'el'; capa: Capa3D }) =>
     quien === 'ella' ? (
@@ -272,18 +282,22 @@ export function Mamada({
         }}
       >
         <svg
-          viewBox={esPerrito ? `${(centroP.current - 150).toFixed(1)} 210 220 240` : '40 -34 180 474'}
+          viewBox={esPerrito ? `${(centroP.current - 150).toFixed(1)} 210 220 240` : VISTA_MAMADA}
           preserveAspectRatio="xMidYMid meet"
           role="img"
           aria-label={corrida ? 'Se está viniendo' : esPerrito ? 'Él la empuja por detrás' : 'Ella se la chupa'}
         >
-          {/* el piso */}
-          <path d="M-40 438 H320" stroke="#000" strokeOpacity="0.14" strokeWidth="2" />
-          <ellipse cx={(ellaX + otroX) / 2} cy="438" rx="90" ry="7" fill="#000" opacity="0.12" />
-          {/* Cada cuerpo por capas, intercaladas: lo de allá, el centro y lo de acá. */}
-          {capasDe(pareja).map(capa)}
-          {/* encima de todo: de perfil, su muslo de acá le taparía la raíz */}
-          {afuera && <g dangerouslySetInnerHTML={{ __html: afuera }} />}
+          {esPerrito ? (
+            <>
+              {/* el piso */}
+              <path d="M-40 438 H320" stroke="#000" strokeOpacity="0.14" strokeWidth="2" />
+              <ellipse cx={(ellaX + otroX) / 2} cy="438" rx="90" ry="7" fill="#000" opacity="0.12" />
+              {/* Cada cuerpo por capas, intercaladas: lo de allá, el centro y lo de acá. */}
+              {capasDe(pareja).map(capa)}
+            </>
+          ) : (
+            <g dangerouslySetInnerHTML={{ __html: deCerca }} />
+          )}
         </svg>
       </div>
 

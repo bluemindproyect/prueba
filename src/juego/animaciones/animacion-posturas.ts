@@ -211,29 +211,6 @@ export function encajarPlantada(postura: PosturaAjuste, ella: Lado, elev: number
   return { n, enc: encaja(n) };
 }
 
-/**
- * Para la mamada: él se queda parado en `otroX` y ella, sin mover las rodillas, se dobla desde la
- * cintura hasta que su boca llega a donde toca. `encaja` es `encajar` (con `mueve: 'el'` y sin
- * reparto) con todo menos la pose de ella.
- */
-export function encajarInclinada(ella: Pose3D, otroX: number, encaja: (n: Pose3D) => Encaje): { n: Pose3D; enc: Encaje } {
-  // la cabeza no se agacha con la espalda: sigue de frente a él, con la boca hacia la verga
-  const con = (d: number): Pose3D => ({ ...ella, cinturaF: ella.cinturaF + d * 0.5, pechoF: ella.pechoF + d * 0.4, cuelloF: ella.cuelloF + d * 0.1, cabezaF: ella.cabezaF - d * 0.85 });
-  // cuánto tendría que moverse él si ella se dobla `d` grados: buscamos que no se mueva
-  const falta = (d: number): number => encaja(con(d)).otroX - otroX;
-  let a = -35, b = 75, fa = falta(a), fb = falta(b);
-  if (fa * fb > 0) { const n = con(Math.abs(fa) < Math.abs(fb) ? a : b); return { n, enc: encaja(n) }; }
-  let c = 0;
-  for (let i = 0; i < 7; i++) {
-    c = i % 2 ? (a + b) / 2 : a - (fa * (b - a)) / (fb - fa);
-    const fc = falta(c);
-    if (Math.abs(fc) < 0.08) break;
-    if (fc * fa > 0) { a = c; fa = fc; } else { b = c; fb = fc; }
-  }
-  const n = con(c);
-  return { n, enc: encaja(n) };
-}
-
 /** Lo que cuelga y rebota: las tetas (unidades del cuerpo) y el pelo (grados). */
 export function rebotes(p: Pulso): { rebote: number; pelo: number } {
   const k = fuerzaDe(p);
