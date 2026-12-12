@@ -179,7 +179,7 @@ Ritmo: `lento` = profundidad y mirada; `firme` = empuje constante, frases de él
 
 - Mensajes de commit en español, imperativo, con el qué y el porqué. Cuerpo con guiones
   si hace falta detalle.
-- Cierra con `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>`.
+- Cierra con `Co-Authored-By: Claude Fable 5.2 <noreply@anthropic.com>`.
 - No commitees `package-lock.json` roto ni `.env.local`.
 
 ## 6. Qué NO hacer

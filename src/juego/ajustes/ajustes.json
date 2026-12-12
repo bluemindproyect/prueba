@@ -746,6 +746,67 @@
           "sep": 0,
           "baja": 0
         }
+      },
+      "pareja": {
+        "agarres": {
+          "el": {
+            "aca": {
+              "de": "otro",
+              "en": "cabeza",
+              "lado": "aca",
+              "mas": [
+                0,
+                -6,
+                -6
+              ]
+            },
+            "alla": {
+              "de": "otro",
+              "en": "cabeza",
+              "lado": "alla",
+              "mas": [
+                0,
+                -4,
+                -4
+              ]
+            }
+          },
+          "ella": {
+            "aca": {
+              "de": "otro",
+              "en": "muslo",
+              "lado": "aca",
+              "mas": [
+                0,
+                -14,
+                10
+              ]
+            },
+            "alla": {
+              "de": "otro",
+              "en": "cadera",
+              "lado": "alla",
+              "mas": [
+                0,
+                6,
+                4
+              ]
+            }
+          }
+        },
+        "orden": [
+          "el.lejos",
+          "ella.lejos",
+          "el.centro",
+          "ella.centro",
+          "ella.cerca",
+          "el.cerca"
+        ],
+        "extra": {
+          "ella": {
+            "cabezaGiro": 10
+          }
+        }
       }
     },
     "momento": {

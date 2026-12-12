@@ -264,3 +264,22 @@ export function lecheDeOtro(x: number, y: number, ancho: number, alto: number, c
     .join('');
   return s;
 }
+
+/**
+ * Lo que queda afuera de su boca: el tronco de `raiz` a `boca`, sin glande (ya entró), y los labios
+ * de ella cerrados alrededor. Se pinta encima de su cara, que tapa todo lo demás.
+ */
+export function troncoEnBoca(raiz: P2, boca: P2, grueso: number, piel: string, borde: string, labios: string): string {
+  const dx = boca[0] - raiz[0], dy = boca[1] - raiz[1], L = Math.hypot(dx, dy) || 1;
+  const nx = (-dy / L) * grueso * 0.5, ny = (dx / L) * grueso * 0.5;
+  const ang = (Math.atan2(dy, dx) * 180) / Math.PI;
+  const ida = `M${f(raiz[0] + nx * 1.06)} ${f(raiz[1] + ny * 1.06)} L${f(boca[0] + nx)} ${f(boca[1] + ny)}`;
+  const vuelta = `M${f(raiz[0] - nx * 1.06)} ${f(raiz[1] - ny * 1.06)} L${f(boca[0] - nx)} ${f(boca[1] - ny)}`;
+  return (
+    `<path d="M${f(raiz[0] + nx * 1.06)} ${f(raiz[1] + ny * 1.06)} L${f(boca[0] + nx)} ${f(boca[1] + ny)} L${f(boca[0] - nx)} ${f(boca[1] - ny)} L${f(raiz[0] - nx * 1.06)} ${f(raiz[1] - ny * 1.06)}Z" fill="${piel}"/>` +
+    `<path d="${ida} ${vuelta}" fill="none" stroke="${borde}" stroke-width="0.9" stroke-linecap="round"/>` +
+    // la vena del lomo, el brillo de la saliva y los labios
+    `<path d="M${f(raiz[0] + dx * 0.15 - nx * 0.35)} ${f(raiz[1] + dy * 0.15 - ny * 0.35)} L${f(raiz[0] + dx * 0.85 - nx * 0.3)} ${f(raiz[1] + dy * 0.85 - ny * 0.3)}" stroke="#fff" stroke-opacity="0.45" stroke-width="${f(grueso * 0.16)}" stroke-linecap="round"/>` +
+    `<ellipse cx="${f(boca[0])}" cy="${f(boca[1])}" rx="${f(grueso * 0.26)}" ry="${f(grueso * 0.64)}" transform="rotate(${f(ang)} ${f(boca[0])} ${f(boca[1])})" fill="none" stroke="${labios}" stroke-width="${f(grueso * 0.22)}"/>`
+  );
+}

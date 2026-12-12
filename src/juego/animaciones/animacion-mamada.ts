@@ -113,6 +113,11 @@ export function profundidadDe(excitacion: number): Profundidad {
   return e >= NIVEL_GARGANTA ? 'garganta' : e >= NIVEL_HONDA ? 'honda' : 'suave';
 }
 
+/** Qué tanto le entra en la boca (0 la punta, 1 toda) en lo más afuera y lo más adentro del vaivén. */
+export const HONDO_MAMADA: Record<Profundidad, [number, number]> = { suave: [0.12, 0.45], honda: [0.3, 0.75], garganta: [0.55, 1] };
+/** Dónde ponen las manos, en qué orden se pintan sus capas y hacia dónde voltea ella la cabeza. */
+export const PAREJA_MAMADA = M.pareja ?? {};
+
 /** El gesto que le toca a ella en cada profundidad. */
 export const CARA_DE: Record<Profundidad, string> = M.caras;
 

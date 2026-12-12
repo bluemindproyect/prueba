@@ -166,7 +166,7 @@ export interface Ajustes {
   el: { parado: PoseChicoAjuste };
   actos: {
     abrazo: Acto;
-    mamada: Acto & { ritmo: Record<Ritmo, number>; fondo: Record<Ritmo, number>; caras: Record<'suave' | 'honda' | 'garganta', string> };
+    mamada: Acto & { ritmo: Record<Ritmo, number>; fondo: Record<Ritmo, number>; caras: Record<'suave' | 'honda' | 'garganta', string>; pareja?: Pick<PosturaAjuste, 'agarres' | 'orden' | 'extra'> };
     momento: Acto & {
       mecer: Record<Ritmo, number>;
       empuje: Record<Ritmo, number>;

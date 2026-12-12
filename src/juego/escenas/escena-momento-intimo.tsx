@@ -11,7 +11,7 @@ import { SC, SE, poner } from '../escenario/escenario-caminar';
 import { Mamada as MamadaJuego } from './escena-mamada';
 import { nivelDe as nivelMamada } from '../reacciones/reacciones-mamada';
 import type { Estado as EstadoMamada, ResultadoM } from '../reacciones/reacciones-mamada';
-import { ELLA_AGACHA, ELLA_TRAGA, EL_MANOS, SEPARACION, T_BAJAR, Y_RODILLAS, anticipo, fondo, mezclaChico, mezclaPose, posesDe, profundidadDe, vaiven as vaivenM } from '../animaciones/animacion-mamada';
+import { ELLA_AGACHA, ELLA_TRAGA, EL_MANOS, HONDO_MAMADA, SEPARACION, T_BAJAR, Y_RODILLAS, anticipo, fondo, mezclaChico, mezclaPose, posesDe, profundidadDe, vaiven as vaivenM } from '../animaciones/animacion-mamada';
 import { REACCIONES, elegirReaccion } from '../reacciones/reacciones-momento-a-solas';
 import type { Reaccion } from '../reacciones/reacciones-momento-a-solas';
 import { LOOK_EL } from '../datos/datos-lugares-personas-y-tiempos';
@@ -110,7 +110,6 @@ const SUBE_ACTO: Record<ActoMomento, number> = {
 /** Qué tanto entra de pie, de frente (0 la punta, 1 hasta el fondo). */
 const HONDO_DEPIE: [number, number] = [0.2, 0.85];
 /** En la mamada: qué tanto le entra en la boca en cada profundidad. */
-const HONDO_MAMADA: Record<'suave' | 'honda' | 'garganta', [number, number]> = { suave: [0.12, 0.45], honda: [0.3, 0.75], garganta: [0.55, 1] };
 type Ritmo = 'lento' | 'firme' | 'rapido';
 
 const g = (id: string): Gesto => gestoPorId(id) ?? (gestoPorId('neutra') as Gesto);

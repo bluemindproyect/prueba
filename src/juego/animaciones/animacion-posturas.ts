@@ -158,7 +158,7 @@ const fuerzaDe = (p: Pulso): number => 0.35 + 0.65 * Math.max(0, Math.min(1, p.i
  * La pose con vida: la espalda se arquea, la cabeza se va hacia atrás con cada embestida (un instante
  * después que la cadera), los hombros suben y el pecho respira. Va ANTES de `encajar`.
  */
-export function conVida(postura: PosturaAjuste, quien: 'ella' | 'el', n: Pose3D, p: Pulso): Pose3D {
+export function conVida(postura: Pick<PosturaAjuste, 'mueve' | 'vida'>, quien: 'ella' | 'el', n: Pose3D, p: Pulso): Pose3D {
   const k = fuerzaDe(p) * (postura.vida?.[quien] ?? 1);
   const u = golpe(p, 0), u1 = golpe(p, 0.55), u2 = golpe(p, 1.1);
   const aire = Math.sin(p.t * (1.7 + p.intensidad / 60));
@@ -205,6 +205,29 @@ export function encajarPlantada(postura: PosturaAjuste, ella: Lado, elev: number
     c = i % 2 ? (a + b) / 2 : a - (fa * (b - a)) / (fb - fa);
     const fc = falta(c);
     if (Math.abs(fc) < 0.05) break;
+    if (fc * fa > 0) { a = c; fa = fc; } else { b = c; fb = fc; }
+  }
+  const n = con(c);
+  return { n, enc: encaja(n) };
+}
+
+/**
+ * Para la mamada: él se queda parado en `otroX` y ella, sin mover las rodillas, se dobla desde la
+ * cintura hasta que su boca llega a donde toca. `encaja` es `encajar` (con `mueve: 'el'` y sin
+ * reparto) con todo menos la pose de ella.
+ */
+export function encajarInclinada(ella: Pose3D, otroX: number, encaja: (n: Pose3D) => Encaje): { n: Pose3D; enc: Encaje } {
+  // la cabeza no se agacha con la espalda: sigue de frente a él, con la boca hacia la verga
+  const con = (d: number): Pose3D => ({ ...ella, cinturaF: ella.cinturaF + d * 0.5, pechoF: ella.pechoF + d * 0.4, cuelloF: ella.cuelloF + d * 0.1, cabezaF: ella.cabezaF - d * 0.85 });
+  // cuánto tendría que moverse él si ella se dobla `d` grados: buscamos que no se mueva
+  const falta = (d: number): number => encaja(con(d)).otroX - otroX;
+  let a = -35, b = 75, fa = falta(a), fb = falta(b);
+  if (fa * fb > 0) { const n = con(Math.abs(fa) < Math.abs(fb) ? a : b); return { n, enc: encaja(n) }; }
+  let c = 0;
+  for (let i = 0; i < 7; i++) {
+    c = i % 2 ? (a + b) / 2 : a - (fa * (b - a)) / (fb - fa);
+    const fc = falta(c);
+    if (Math.abs(fc) < 0.08) break;
     if (fc * fa > 0) { a = c; fa = fc; } else { b = c; fb = fc; }
   }
   const n = con(c);
@@ -271,7 +294,7 @@ function manos(yo: Puesto, otro: Puesto, cfg: { aca?: AgarreAjuste; alla?: Agarr
  * del otro… Va DESPUÉS de `encajar`, con cada cuerpo ya en su lugar. Primero él (ella no se mueve
  * por sus manos) y luego ella, que se agarra de él ya acomodado.
  */
-export function agarrar(postura: PosturaAjuste, ella: Puesto, el: Puesto, elev: number, piso: number): { ella: Pose3D; el: Pose3D } {
+export function agarrar(postura: Pick<PosturaAjuste, 'agarres'>, ella: Puesto, el: Puesto, elev: number, piso: number): { ella: Pose3D; el: Pose3D } {
   const nEl = manos(el, ella, postura.agarres?.el, elev, piso);
   const nElla = manos(ella, { ...el, n: nEl }, postura.agarres?.ella, elev, piso);
   return { ella: nElla, el: nEl };
@@ -279,7 +302,7 @@ export function agarrar(postura: PosturaAjuste, ella: Puesto, el: Puesto, elev: 
 
 const ORDEN: CapaPareja[] = ['el.lejos', 'ella.lejos', 'el.centro', 'ella.centro', 'ella.cerca', 'el.cerca'];
 /** En qué orden se pintan las capas de los dos (de atrás hacia adelante). */
-export function capasDe(postura: PosturaAjuste): { quien: 'ella' | 'el'; capa: Capa3D }[] {
+export function capasDe(postura: Pick<PosturaAjuste, 'orden'>): { quien: 'ella' | 'el'; capa: Capa3D }[] {
   return (postura.orden ?? ORDEN).map((c) => {
     const [quien, capa] = c.split('.') as ['ella' | 'el', Capa3D];
     return { quien, capa };

@@ -2,17 +2,18 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { cambiarModo, nivelDe, resultadoM, startMamada, tickMamada, zoomDe } from '../reacciones/reacciones-mamada';
-import { fondo, posesDe, profundidadDe, vaiven as vaivenM } from '../animaciones/animacion-mamada';
+import { HONDO_MAMADA, PAREJA_MAMADA, fondo, posesDe, profundidadDe, vaiven as vaivenM } from '../animaciones/animacion-mamada';
+import { POSTURAS, aEscena, agarrar, capasDe, conVida, encajar, encajarInclinada, gestoVivo, posesDePostura, rebotes } from '../animaciones/animacion-posturas';
+import type { Pulso } from '../animaciones/animacion-posturas';
 import type { Estado, Modo, ResultadoM } from '../reacciones/reacciones-mamada';
-import { POSES } from '../chica/chica-cuerpo-ropa-y-poses';
-import type { Pose } from '../chica/chica-cuerpo-ropa-y-poses';
-import type { PoseChico } from '../chico/chico-cuerpo-y-poses';
 import { LOOK_EL } from '../datos/datos-lugares-personas-y-tiempos';
 import type { Look } from '../datos/datos-lugares-personas-y-tiempos';
 import { gestoPorId } from '../caras/caras-lista-de-gestos';
 import type { Gesto } from '../caras/caras-lista-de-gestos';
 // Los dos cuerpos son 3D: se dibujan con una cámara en el marco de siempre (x = 120, piso = 438).
-import { ELLA_3D, hombre3D, poseDeElla, poseDeEl, ropaDeElla, dibujarCuerpo3D } from '../cuerpo3d/cuerpo-3d';
+import { ELLA_3D, contacto3D, dibujarCapas3D, hombre3D, oscurecer, poseDeElla, poseDeEl, ropaDeElla } from '../cuerpo3d/cuerpo-3d';
+import type { Capa3D, Pose3D } from '../cuerpo3d/cuerpo-3d';
+import { troncoEnBoca } from '../cuerpo3d/verga-2d';
 import { ROPA_DESNUDA } from '../chica/chica-cuerpo-ropa-y-poses';
 import { ACTOS, variable } from '../ajustes/ajustes';
 import { SEPARACION_M } from '../reacciones/reacciones-mamada';
@@ -24,14 +25,18 @@ import styles from './escena-mamada.module.css';
 
 const PASO = 90;
 const GIRO = 60;
+/** La mamada se ve de perfil: así la boca queda en el borde de la cara y su muslo no tapa la verga. */
+const GIRO_MAMADA = 84;
 const ELEV = 8;
 
-/** De perrito: ella doblada, él encima de su cadera. */
-// De perrito: ella en cuatro arqueada y él arrodillado detrás (ajustes.json → actos.minijuego).
-const PERRO_ELLA: Pose = ACTOS.minijuego.ella.PERRO_ELLA;
-const PERRO_EL: PoseChico = ACTOS.minijuego.el.PERRO_EL;
-
-const lerp = (a: number, b: number, k: number): number => a + (b - a) * Math.max(0, Math.min(1, k));
+/** El piso del marco de los cuerpos, para `encajar` (aquí se dibujan sin escalar). */
+const PISO_M = 437;
+/** De perrito se usa la misma postura que en el momento a solas (ajustes.json → actos.momento.posturas.perrito). */
+const PERRITO = POSTURAS.perrito;
+/** En la mamada la que se mueve es ella. */
+const MUEVE_ELLA = { mueve: 'ella' } as const;
+/** Segundos de cada vaivén según el ritmo. */
+const RITMO_M = ACTOS.mamada.ritmo;
 
 const g = (id: string): Gesto => gestoPorId(id) ?? (gestoPorId('neutra') as Gesto);
 
@@ -67,6 +72,7 @@ export function Mamada({
   // Reloj propio para el vaivén y los id únicos de los degradados.
   const reloj = useRef(0);
   const uid = useRef(0);
+  const centroP = useRef<number | null>(null);
   uid.current += 1;
   const cbs = useRef({ onProgreso, onOrgasm, onFinish });
   cbs.current = { onProgreso, onOrgasm, onFinish };
@@ -166,39 +172,76 @@ export function Mamada({
   const pjElla = ELLA_3D;
   const pjEl = hombre3D(look);
   // El vaivén va más rápido mientras aprietas; el fondo del ritmo lo pone el modo.
-  const vv = vaivenM(reloj.current, aprietaUI || corrida ? 'rapido' : 'firme');
+  const ritmoV = aprietaUI || corrida ? 'rapido' : 'firme';
+  const vv = vaivenM(reloj.current, ritmoV);
   const env = fondo('firme') + (1 - fondo('firme')) * vv;
   const prof = corrida ? 'garganta' : profundidadDe(nivel);
   const poses = posesDe(prof, env);
-  const poseElla = esPerrito
-    ? { ...poseDeElla(PERRO_ELLA), apoyo: 1, cab: PERRO_ELLA.cab + env * 4 }
-    : // arrodillada derecha: con apoyo se tumbaba en el piso
-      { ...poseDeElla(poses.ella), apoyo: 0 };
-  const poseEl = esPerrito
-    ? poseDeEl({ ...PERRO_EL, dobla: (PERRO_EL.dobla ?? 0) + env * 6 })
-    : poseDeEl(poses.el);
-  const caraElla = esPerrito ? (corrida ? 'rendido' : 'ojoscerrados') : (poses.ella.cara ?? 'ojoscerrados');
+  // El pulso: con él se mueven la espalda y la cabeza, cambia la cara y rebota lo que cuelga.
+  const pulso: Pulso = { fase: (reloj.current / RITMO_M[ritmoV]) * Math.PI * 2 - Math.PI / 2, intensidad: Math.max(nivel, aprietaUI ? 70 : 35), t: reloj.current };
   const caraEl = corrida ? 'rendido' : esPerrito ? 'ojoscerrados' : 'embobado';
   const ropaElla = ropaDeElla(ROPA_DESNUDA, ELLA_3D.c.piel);
-  // Al empujar se acerca; ella se echa un poco hacia delante.
-  const empuje = esPerrito ? env * 5 : env * 2;
   // Medio hueco entre los dos (en unidades del cuerpo): perrito SEPARACION_M; mamada, la del acto.
   const sep = esPerrito ? SEPARACION_M : variable('mamada', 'SEPARACION', 40);
-  const ellaX = 120 - sep - (esPerrito ? empuje * 0.4 : 0);
-  const otroX = 120 + sep - empuje;
-  const giroElla = esPerrito ? GIRO + 180 : GIRO;
+  const giroBase = esPerrito ? GIRO : GIRO_MAMADA;
+  const giroElla = esPerrito ? GIRO + 180 : giroBase;
+  const giroEl = -giroBase;
+  const pareja = esPerrito ? PERRITO : PAREJA_MAMADA;
 
-  const ellaG = (
-    <g transform={`translate(${ellaX - 120} 0)`}>
-      <g dangerouslySetInnerHTML={{ __html: dibujarCuerpo3D(pjElla, poseElla, { gesto: g(caraElla), uid: `me${uid.current}`, giro: giroElla, elev: ELEV, ropaElla }) }} />
-      {manchas.current && <g dangerouslySetInnerHTML={{ __html: manchasSvg(articulaciones3D(pjElla, poseElla, giroElla, ELEV), manchas.current, 1, manchasFuerza) }} />}
-    </g>
-  );
-  const elG = (soloBrazos: boolean) => (
-    <g key={soloBrazos ? 'brazos' : 'cuerpo'} transform={`translate(${otroX - 120} 0)`}>
-      <g dangerouslySetInnerHTML={{ __html: dibujarCuerpo3D(pjEl, poseEl, { gesto: g(caraEl), uid: `mh${soloBrazos ? 'b' : ''}${uid.current}`, giro: -GIRO, elev: ELEV, ropaEl: null, soloBrazos }) }} />
-    </g>
-  );
+  // Las poses sueltas, con vida. En la mamada la que se mueve es ella; de perrito, él.
+  const sueltaElla: Pose3D = esPerrito
+    ? conVida(PERRITO, 'ella', posesDePostura(PERRITO).ella, pulso)
+    : conVida(MUEVE_ELLA, 'ella', { ...poseDeElla(poses.ella), ...PAREJA_MAMADA.extra?.ella, apoyo: 0 }, pulso);
+  const sueltoEl: Pose3D = esPerrito
+    ? conVida(PERRITO, 'el', { ...posesDePostura(PERRITO).el, ereccion: 1 }, pulso)
+    : conVida(MUEVE_ELLA, 'el', { ...poseDeEl({ ...poses.el, ereccion: 1 }), ...PAREJA_MAMADA.extra?.el }, pulso);
+  // Que embonen: su boca (o su entrada) llega a la verga con lo hondo que pide el vaivén.
+  const [h0, h1] = esPerrito ? PERRITO.hondo : HONDO_MAMADA[prof];
+  const hondo = corrida ? h1 : h0 + (h1 - h0) * env;
+  const encaja = (n: Pose3D) =>
+    encajar({
+      ella: { pj: pjElla, n, giro: giroElla, escala: 1 },
+      el: { pj: pjEl, n: sueltoEl, giro: giroEl, escala: 1 },
+      elev: ELEV,
+      ellaX: 120 - sep,
+      otroX: 120 + sep,
+      hacia: esPerrito ? 'entrada' : 'boca',
+      hondo,
+      mueve: 'el',
+      reparto: esPerrito ? PERRITO.reparto : 0,
+      piso: PISO_M,
+    });
+  // En la mamada él no se mueve: ella se dobla desde la cintura sin despegar las rodillas.
+  const puesta = esPerrito ? { n: sueltaElla, enc: encaja(sueltaElla) } : encajarInclinada(sueltaElla, 120 + sep, encaja);
+  const enc = puesta.enc;
+  const ellaX = enc.ellaX, otroX = enc.otroX;
+  // La cámara de perrito sigue el punto donde se tocan, suavizada para que no tiemble con el vaivén.
+  if (centroP.current == null || !esPerrito) centroP.current = enc.punto[0];
+  else centroP.current += (enc.punto[0] - centroP.current) * 0.12;
+  // Las manos: él le agarra la cabeza (o la cadera) y ella se sostiene de sus piernas.
+  const manos = agarrar(pareja, { pj: pjElla, n: puesta.n, giro: giroElla, escala: 1, x: ellaX, sube: 0 }, { pj: pjEl, n: { ...sueltoEl, pene: enc.pene }, giro: giroEl, escala: 1, x: otroX, sube: 0 }, ELEV, PISO_M);
+  const poseElla = manos.ella, poseEl = manos.el;
+  const caraElla = esPerrito ? (corrida ? 'rendido' : 'jadeo') : (poses.ella.cara ?? 'ojoscerrados');
+  // En la mamada lo mira hacia arriba; de perrito la cara sigue cada embestida.
+  const gestoElla = esPerrito ? gestoVivo(g(caraElla), 'ella', pulso) : { ...g(caraElla), my: -0.7, mx: 0.5, abre: (reloj.current % 3.1 < 0.12 ? 0.05 : g(caraElla).abre) };
+  const gestoEl = gestoVivo(g(caraEl), 'el', pulso);
+  const cuelga = rebotes(pulso);
+  const brillo = Math.min(1, nivel / 90 + s.orgasmos * 0.3);
+  const capasElla = dibujarCapas3D(pjElla, poseElla, { gesto: gestoElla, uid: `me${uid.current}`, giro: giroElla, elev: ELEV, ropaElla, brillo, ...cuelga });
+  const capasEl = dibujarCapas3D(pjEl, poseEl, { gesto: gestoEl, uid: `mh${uid.current}`, giro: giroEl, elev: ELEV, ropaEl: null, brillo });
+  // Lo que queda afuera de su boca se pinta encima de su cara, con sus labios alrededor.
+  const kEl = contacto3D(pjEl, poseEl, giroEl, ELEV);
+  const afuera = esPerrito ? '' : troncoEnBoca(aEscena(kEl.raiz, otroX, 1, 0, PISO_M), enc.punto, 8.2, oscurecer(pjEl.c.piel, 0.06), pjEl.c.contorno, pjElla.c.boca);
+
+  const capa = ({ quien, capa: c }: { quien: 'ella' | 'el'; capa: Capa3D }) =>
+    quien === 'ella' ? (
+      <g key={`ella${c}`} transform={`translate(${ellaX - 120} 0)`}>
+        <g dangerouslySetInnerHTML={{ __html: capasElla[c] }} />
+        {c === 'centro' && manchas.current && <g dangerouslySetInnerHTML={{ __html: manchasSvg(articulaciones3D(pjElla, poseElla, giroElla, ELEV), manchas.current, 1, manchasFuerza) }} />}
+      </g>
+    ) : (
+      <g key={`el${c}`} transform={`translate(${otroX - 120} 0)`} dangerouslySetInnerHTML={{ __html: capasEl[c] }} />
+    );
 
   return (
     <div className={styles.panel} role="dialog" aria-label="La mamada">
@@ -229,19 +272,18 @@ export function Mamada({
         }}
       >
         <svg
-          viewBox={esPerrito ? '10 210 220 240' : '52 92 136 356'}
+          viewBox={esPerrito ? `${(centroP.current - 150).toFixed(1)} 210 220 240` : '40 -34 180 474'}
           preserveAspectRatio="xMidYMid meet"
           role="img"
           aria-label={corrida ? 'Se está viniendo' : esPerrito ? 'Él la empuja por detrás' : 'Ella se la chupa'}
         >
           {/* el piso */}
           <path d="M-40 438 H320" stroke="#000" strokeOpacity="0.14" strokeWidth="2" />
-          <ellipse cx={(ellaX + otroX) / 2} cy="438" rx="66" ry="7" fill="#000" opacity="0.12" />
-          {/* De perrito ella y luego él; en la mamada él detrás, ella encima y al final los brazos de él. */}
-          {esPerrito && ellaG}
-          {elG(false)}
-          {!esPerrito && ellaG}
-          {!esPerrito && elG(true)}
+          <ellipse cx={(ellaX + otroX) / 2} cy="438" rx="90" ry="7" fill="#000" opacity="0.12" />
+          {/* Cada cuerpo por capas, intercaladas: lo de allá, el centro y lo de acá. */}
+          {capasDe(pareja).map(capa)}
+          {/* encima de todo: de perfil, su muslo de acá le taparía la raíz */}
+          {afuera && <g dangerouslySetInnerHTML={{ __html: afuera }} />}
         </svg>
       </div>
 
