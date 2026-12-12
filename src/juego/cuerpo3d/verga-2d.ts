@@ -1,7 +1,8 @@
 /**
  * La verga dibujada en 2D, para lo que el cuerpo 3D no alcanza a mostrar de cerca: el lente de rayos X,
  * la parte que entró (vista a través de ella) y la vista de él desde arriba.
- * Tronco que se angosta un poco, venas, glande más ancho con su corona y la abertura, y los huevos.
+ * Curvada, con la raíz ancha, el tronco abultado, venas, el glande en casco con su corona inclinada,
+ * el frenillo y la abertura, y los huevos.
  * Archivo puro: devuelve SVG en texto.
  */
 
@@ -21,62 +22,111 @@ export const colorGlande = (piel: string): string => mezclar(piel, '#b8606e', 0.
 
 /**
  * De lado, con la raíz en (0, 0) y la punta hacia +x; el lomo hacia -y. `grueso` es el diámetro del
- * tronco. Más ancha en la raíz, se angosta antes de la corona; el glande es más ancho que el tronco,
- * con su borde, su abertura y su brillo. Con `huevos` dibuja los huevos colgando bajo la raíz.
+ * tronco. No es un tubo: va curvada (`curva`, en radios: positiva se arquea hacia el lomo, como
+ * parada; negativa cuelga), la raíz se ensancha y se redondea para perderse en el cuerpo, el tronco
+ * se abulta a la mitad y por abajo (el canal), y se angosta en el cuello. El glande es un casco: la
+ * corona sobresale del tronco y va inclinada (más atrás por el lomo, más adelante en el frenillo), y
+ * la punta queda un poco abajo del centro. Con `huevos` dibuja la bolsa colgando bajo la raíz.
  * `prepucio` (0 a 1) es cuánto del glande tapa la piel: floja lo cubre casi todo, dura nada.
  */
-export function vergaDeLado(largo: number, grueso: number, piel: string, borde: string, huevos = true, prepucio = 0): string {
+export function vergaDeLado(largo: number, grueso: number, piel: string, borde: string, huevos = true, prepucio = 0, curva = 0.3): string {
   const r = grueso / 2;
-  const cab = Math.min(largo * 0.24, grueso * 1.25); // largo del glande
-  const xc = largo - cab; // la corona
-  const tronco =
-    `M0 ${f(-r * 1.14)} C${f(largo * 0.18)} ${f(-r * 1.02)} ${f(xc * 0.5)} ${f(-r * 1.06)} ${f(xc * 0.76)} ${f(-r * 0.98)} ` +
-    `C${f(xc * 0.9)} ${f(-r * 0.94)} ${f(xc * 0.97)} ${f(-r * 0.86)} ${f(xc)} ${f(-r * 0.86)} ` +
-    `L${f(xc)} ${f(r * 0.86)} C${f(xc * 0.97)} ${f(r * 0.9)} ${f(xc * 0.9)} ${f(r * 0.98)} ${f(xc * 0.76)} ${f(r * 1.0)} ` +
-    `C${f(xc * 0.5)} ${f(r * 1.08)} ${f(largo * 0.18)} ${f(r * 1.02)} 0 ${f(r * 1.14)} Z`;
-  // la panza del tronco, más oscura, y la línea que corre por abajo hasta el frenillo
-  const panza =
-    `M0 ${f(r * 0.42)} C${f(largo * 0.3)} ${f(r * 0.56)} ${f(xc * 0.65)} ${f(r * 0.5)} ${f(xc)} ${f(r * 0.4)} ` +
-    `L${f(xc)} ${f(r * 0.86)} C${f(xc * 0.9)} ${f(r * 0.98)} ${f(xc * 0.5)} ${f(r * 1.08)} 0 ${f(r * 1.14)} Z`;
-  const rafe = `M${f(largo * 0.04)} ${f(r * 0.78)} C${f(largo * 0.35)} ${f(r * 0.86)} ${f(xc * 0.75)} ${f(r * 0.8)} ${f(xc + cab * 0.15)} ${f(r * 0.62)}`;
+  const cab = Math.min(largo * 0.26, grueso * 1.3); // largo del glande
+  const xc = largo - cab; // el cuello, donde empieza el glande
+  const h = curva * r;
+  // Un punto del dibujo: `x` a lo largo y `o` hacia el lomo (-) o la panza (+), en radios, siguiendo la curva.
+  const pt = (x: number, o: number): [number, number] => {
+    const t = x / largo;
+    const dy = 4 * h * (1 - 2 * t), n = Math.hypot(largo, dy) || 1;
+    return [x - (dy / n) * o * r, 4 * h * t * (1 - t) + (largo / n) * o * r];
+  };
+  const P = (x: number, o: number): string => { const q = pt(x, o); return `${f(q[0])} ${f(q[1])}`; };
+  // una línea suave por una lista de puntos
+  const suave = (ps: readonly (readonly [number, number])[]): string => {
+    let d = `${f(ps[0][0])} ${f(ps[0][1])}`;
+    for (let i = 1; i < ps.length - 1; i++) d += ` Q${f(ps[i][0])} ${f(ps[i][1])} ${f((ps[i][0] + ps[i + 1][0]) / 2)} ${f((ps[i][1] + ps[i + 1][1]) / 2)}`;
+    const u = ps[ps.length - 1];
+    return `${d} L${f(u[0])} ${f(u[1])}`;
+  };
+  const paso = (a: number, b: number, x: number): number => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+  // Medio ancho del tronco por el lomo y por la panza (u de 0 en la raíz a 1 en el cuello).
+  const lomo = (u: number): number => 0.97 + 0.3 * Math.exp(-u / 0.1) + 0.06 * Math.sin(Math.PI * u) - 0.1 * paso(0.78, 1, u);
+  const panzaW = (u: number): number => 0.98 + 0.24 * Math.exp(-u / 0.12) + 0.12 * Math.sin(Math.PI * Math.pow(u, 0.8)) - 0.12 * paso(0.8, 1, u);
+  const N = 14;
+  const us = Array.from({ length: N + 1 }, (_, i) => i / N);
+  const finL = xc + cab * 0.15, finP = xc + cab * 0.4; // el tronco sigue un poco debajo del glande
+  const arriba = us.map((u) => pt(finL * u, -lomo(u)));
+  const abajo = us.map((u) => pt(finP * u, panzaW(u)));
+  const tronco = `M${suave(arriba)} L${suave(abajo.slice().reverse())} Q${P(-r * 0.5, 0)} ${f(arriba[0][0])} ${f(arriba[0][1])}Z`;
+  // la panza del tronco, más oscura, y la costura que corre por abajo hasta el frenillo
+  const medio = us.map((u) => pt(finP * u, panzaW(u) * 0.42));
+  const panza = `M${suave(medio)} L${suave(abajo.slice().reverse())}Z`;
+  const rafe = `M${suave(us.filter((u) => u > 0.04).map((u) => pt(finP * u, panzaW(u) * 0.78)))}`;
+  // El glande. xD: la corona por el lomo; xV: el frenillo, más adelante.
+  const xD = xc - cab * 0.06, xV = xc + cab * 0.34;
+  const fl = 1 - 0.22 * Math.max(0, Math.min(1, prepucio)); // floja, el casco abulta menos bajo la piel
   const glande =
-    `M${f(xc - cab * 0.12)} ${f(-r * 1.08)} C${f(xc + cab * 0.55)} ${f(-r * 1.22)} ${f(largo)} ${f(-r * 0.62)} ${f(largo)} 0 ` +
-    `C${f(largo)} ${f(r * 0.62)} ${f(xc + cab * 0.55)} ${f(r * 1.22)} ${f(xc - cab * 0.12)} ${f(r * 1.08)} ` +
-    `C${f(xc + cab * 0.12)} ${f(r * 0.4)} ${f(xc + cab * 0.12)} ${f(-r * 0.4)} ${f(xc - cab * 0.12)} ${f(-r * 1.08)} Z`;
+    `M${P(xD, -1.24 * fl)} C${P(xD + cab * 0.34, -1.36 * fl)} ${P(largo - cab * 0.32, -1.04 * fl)} ${P(largo - cab * 0.07, -0.42)} ` +
+    `C${P(largo + cab * 0.03, -0.12)} ${P(largo + cab * 0.03, 0.4)} ${P(largo - cab * 0.1, 0.62)} ` +
+    `C${P(largo - cab * 0.3, 0.92)} ${P(xV + cab * 0.24, 1.04)} ${P(xV, 0.9)} ` +
+    `C${P(xV - cab * 0.22, 0.5)} ${P(xc - cab * 0.02, -0.35)} ${P(xD - cab * 0.1, -0.98 * fl)} ` +
+    `Q${P(xD - cab * 0.13, -1.22 * fl)} ${P(xD, -1.24 * fl)}Z`;
+  const orilla = `M${P(xD - cab * 0.1, -0.98 * fl)} C${P(xc - cab * 0.02, -0.35)} ${P(xV - cab * 0.22, 0.5)} ${P(xV, 0.9)}`;
+  // lo de abajo del glande, más oscuro, y el frenillo que sube a la abertura
+  const bajoGlande =
+    `M${P(xV, 0.9)} C${P(xV + cab * 0.24, 1.04)} ${P(largo - cab * 0.3, 0.92)} ${P(largo - cab * 0.1, 0.62)} ` +
+    `C${P(largo - cab * 0.35, 0.5)} ${P(xV + cab * 0.2, 0.55)} ${P(xV - cab * 0.1, 0.62)}Z`;
+  const sombraCuello = `M${P(xD - cab * 0.2, -0.62)} C${P(xc - cab * 0.14, -0.25)} ${P(xV - cab * 0.4, 0.25)} ${P(xV - cab * 0.22, 0.55)}`;
+  const frenillo = `M${P(xV, 0.86)} Q${P(xV + cab * 0.3, 0.6)} ${P(largo - cab * 0.12, 0.34)}`;
+  const raja = `M${P(largo - cab * 0.03, 0)} Q${P(largo - cab * 0.13, 0.17)} ${P(largo - cab * 0.05, 0.36)}`;
   // dos venas: una larga que serpentea por el lomo y una rama más corta
-  const vena = `M${f(largo * 0.06)} ${f(-r * 0.3)} C${f(largo * 0.25)} ${f(-r * 0.78)} ${f(largo * 0.4)} ${f(r * 0.05)} ${f(largo * 0.55)} ${f(-r * 0.5)} S${f(xc * 0.9)} ${f(-r * 0.2)} ${f(xc - 1)} ${f(-r * 0.55)}`;
-  const rama = `M${f(largo * 0.33)} ${f(-r * 0.32)} C${f(largo * 0.4)} ${f(r * 0.2)} ${f(largo * 0.48)} ${f(r * 0.05)} ${f(xc * 0.72)} ${f(r * 0.3)}`;
-  const brillo = `M${f(largo * 0.1)} ${f(-r * 0.66)} C${f(largo * 0.35)} ${f(-r * 0.74)} ${f(xc * 0.6)} ${f(-r * 0.7)} ${f(xc * 0.88)} ${f(-r * 0.62)}`;
+  const vena = `M${P(largo * 0.05, -0.45)} C${P(largo * 0.22, -0.85)} ${P(largo * 0.36, 0)} ${P(largo * 0.5, -0.5)} S${P(xc * 0.88, -0.2)} ${P(xc - cab * 0.2, -0.6)}`;
+  const rama = `M${P(largo * 0.3, -0.34)} C${P(largo * 0.38, 0.2)} ${P(largo * 0.46, 0.05)} ${P(xc * 0.74, 0.32)}`;
+  const brillo = `M${P(largo * 0.12, -0.74)} C${P(largo * 0.35, -0.76)} ${P(xc * 0.6, -0.76)} ${P(xc * 0.86, -0.62)}`;
   const glandeColor = colorGlande(piel);
+  const oscuro = mezclar(glandeColor, '#5a2030', 0.45);
   const anchoVena = Math.max(0.5, r * 0.15);
+  // la bolsa: cuelga atrás de la raíz, un huevo más abajo que el otro, con su costura y sus arrugas
+  const colorBolsa = mezclar(piel, '#7a4a44', 0.18);
   const bolsa = huevos
-    ? `<ellipse cx="${f(-r * 0.2)}" cy="${f(r * 1.7)}" rx="${f(r * 1.25)}" ry="${f(r * 1.05)}" fill="${mezclar(piel, '#7a4a44', 0.18)}" stroke="${borde}" stroke-width="0.8"/>` +
-      `<path d="M${f(-r * 0.2)} ${f(r * 0.9)} L${f(-r * 0.2)} ${f(r * 2.5)}" stroke="${borde}" stroke-width="0.6" opacity="0.6"/>`
+    ? `<path d="M${f(-r * 0.9)} ${f(r * 0.5)} C${f(-r * 2.1)} ${f(r * 0.9)} ${f(-r * 2.2)} ${f(r * 3.1)} ${f(-r * 0.9)} ${f(r * 3.3)} ` +
+      `C${f(-r * 0.3)} ${f(r * 3.4)} ${f(r * 0.1)} ${f(r * 3.0)} ${f(r * 0.5)} ${f(r * 2.95)} ` +
+      `C${f(r * 1.7)} ${f(r * 2.8)} ${f(r * 2.1)} ${f(r * 1.5)} ${f(r * 1.3)} ${f(r * 0.6)}Z" fill="${colorBolsa}" stroke="${borde}" stroke-width="0.8" stroke-linejoin="round"/>` +
+      `<path d="M${f(-r * 1.5)} ${f(r * 2.4)} Q${f(-r * 0.8)} ${f(r * 3.1)} ${f(r * 0.9)} ${f(r * 2.5)}" fill="none" stroke="${mezclar(piel, '#4a2a2a', 0.35)}" stroke-width="${f(r * 0.4)}" stroke-linecap="round" opacity="0.3"/>` +
+      `<path d="M${f(r * 0.1)} ${f(r * 1.2)} C${f(-r * 0.1)} ${f(r * 1.9)} ${f(r * 0.2)} ${f(r * 2.4)} ${f(r * 0.05)} ${f(r * 3.0)}" fill="none" stroke="${borde}" stroke-width="0.6" opacity="0.5"/>` +
+      [[-1.2, 1.4], [-0.6, 1.7], [0.8, 1.5]].map(([x, y]) => `<path d="M${f(r * x)} ${f(r * y)} q${f(r * 0.16)} ${f(r * 0.25)} ${f(r * 0.04)} ${f(r * 0.55)}" fill="none" stroke="${borde}" stroke-width="0.45" opacity="0.4"/>`).join('')
     : '';
-  // la piel que cubre el glande cuando no está dura: una funda con la orilla arrugada
+  // la piel que cubre el glande cuando no está dura: lo envuelve y, si lo tapa todo, acaba en un pico arrugado
   const p = Math.max(0, Math.min(1, prepucio));
-  const hasta = xc + cab * 0.95 * p;
+  const hasta = xc + cab * 0.98 * p;
+  const pico = cab * 0.2 * paso(0.6, 1, p);
   const funda = p > 0.04
-    ? `<path d="M${f(xc - 1)} ${f(-r * 0.92)} C${f(xc + cab * 0.4 * p)} ${f(-r * 1.0)} ${f(hasta - cab * 0.15)} ${f(-r * 0.86)} ${f(hasta)} ${f(-r * 0.52)} ` +
-      `C${f(hasta + cab * 0.14)} ${f(-r * 0.22)} ${f(hasta + cab * 0.14)} ${f(r * 0.22)} ${f(hasta)} ${f(r * 0.52)} ` +
-      `C${f(hasta - cab * 0.15)} ${f(r * 0.86)} ${f(xc + cab * 0.4 * p)} ${f(r * 1.0)} ${f(xc - 1)} ${f(r * 0.92)} Z" fill="${piel}" stroke="${borde}" stroke-width="0.8" stroke-linejoin="round"/>` +
+    ? `<path d="M${P(xc - cab * 0.35, -lomo(0.93))} C${P(xc, -1.02)} ${P(xc + (hasta - xc) * 0.55, -1.28)} ${P(hasta - cab * 0.12, -0.78)} ` +
+      `C${P(hasta + pico * 0.5, -0.5)} ${P(hasta + pico, -0.3)} ${P(hasta + pico, 0.04)} ` +
+      `C${P(hasta + pico, 0.4)} ${P(hasta + pico * 0.5, 0.6)} ${P(hasta - cab * 0.12, 0.84)} ` +
+      `C${P(xc + (hasta - xc) * 0.6, 1.1)} ${P(xc + cab * 0.1, 0.96)} ${P(xc - cab * 0.35, panzaW(0.8))}" fill="${piel}" stroke="${borde}" stroke-width="0.8" stroke-linejoin="round"/>` +
+      `<path d="M${P(xc - cab * 0.3, panzaW(0.8) * 0.6)} Q${P(xc + (hasta - xc) * 0.5, 0.78)} ${P(hasta - cab * 0.16, 0.56)}" fill="none" stroke="${mezclar(piel, '#5a3030', 0.3)}" stroke-width="${f(r * 0.4)}" stroke-linecap="round" opacity="0.35"/>` +
       // las arrugas de la orilla y, si lo tapa todo, la abertura asomando
-      `<path d="M${f(hasta - cab * 0.12)} ${f(-r * 0.42)} q${f(-cab * 0.1)} ${f(r * 0.2)} ${f(-cab * 0.02)} ${f(r * 0.4)} M${f(hasta - cab * 0.16)} ${f(r * 0.1)} q${f(-cab * 0.08)} ${f(r * 0.18)} 0 ${f(r * 0.34)}" fill="none" stroke="${borde}" stroke-width="0.5" opacity="0.5"/>` +
-      (p > 0.6 ? `<ellipse cx="${f(hasta + cab * 0.08)}" cy="0" rx="${f(Math.max(0.5, cab * 0.05))}" ry="${f(r * 0.2)}" fill="${mezclar(glandeColor, '#5a2030', 0.3)}"/>` : '')
+      `<path d="M${P(hasta - cab * 0.1, -0.5)} Q${P(hasta - cab * 0.22, -0.2)} ${P(hasta - cab * 0.08, 0)} M${P(hasta - cab * 0.14, 0.14)} Q${P(hasta - cab * 0.26, 0.4)} ${P(hasta - cab * 0.12, 0.6)} M${P(hasta - cab * 0.4, -0.7)} Q${P(hasta - cab * 0.5, -0.3)} ${P(hasta - cab * 0.42, 0)}" fill="none" stroke="${borde}" stroke-width="0.5" opacity="0.45"/>` +
+      (p > 0.6 ? `<ellipse cx="${f(pt(hasta + pico * 0.85, 0.04)[0])}" cy="${f(pt(hasta + pico * 0.85, 0.04)[1])}" rx="${f(Math.max(0.5, cab * 0.05))}" ry="${f(r * 0.2)}" fill="${mezclar(glandeColor, '#5a2030', 0.3)}"/>` : '')
     : '';
   return (
     bolsa +
     `<path d="${tronco}" fill="${piel}" stroke="${borde}" stroke-width="0.9" stroke-linejoin="round"/>` +
-    `<path d="${panza}" fill="${mezclar(piel, '#5a3030', 0.3)}" fill-opacity="0.45"/>` +
-    `<path d="${rafe}" fill="none" stroke="${mezclar(piel, '#5a3030', 0.4)}" stroke-width="${f(Math.max(0.4, r * 0.1))}" stroke-linecap="round" opacity="0.6"/>` +
+    `<path d="${panza}" fill="${mezclar(piel, '#5a3030', 0.3)}" fill-opacity="0.4"/>` +
+    `<path d="${rafe}" fill="none" stroke="${mezclar(piel, '#5a3030', 0.4)}" stroke-width="${f(Math.max(0.4, r * 0.1))}" stroke-linecap="round" opacity="0.55"/>` +
     `<path d="${vena}" fill="none" stroke="${mezclar(piel, '#6a4a6a', 0.38)}" stroke-width="${f(anchoVena)}" stroke-linecap="round" opacity="0.8"/>` +
     `<path d="${rama}" fill="none" stroke="${mezclar(piel, '#6a4a6a', 0.32)}" stroke-width="${f(anchoVena * 0.75)}" stroke-linecap="round" opacity="0.65"/>` +
-    `<path d="${brillo}" fill="none" stroke="#fff" stroke-opacity="0.32" stroke-width="${f(Math.max(0.6, r * 0.24))}" stroke-linecap="round"/>` +
+    `<path d="${brillo}" fill="none" stroke="#fff" stroke-opacity="0.3" stroke-width="${f(Math.max(0.6, r * 0.22))}" stroke-linecap="round"/>` +
+    // la sombra que la corona le echa al cuello
+    `<path d="${sombraCuello}" fill="none" stroke="${mezclar(piel, '#4a2a2a', 0.5)}" stroke-width="${f(Math.max(0.8, r * 0.36))}" stroke-linecap="round" opacity="0.28"/>` +
     `<path d="${glande}" fill="${glandeColor}" stroke="${borde}" stroke-width="0.9" stroke-linejoin="round"/>` +
-    // la orilla de la corona, más oscura, y el brillo del glande
-    `<path d="M${f(xc - cab * 0.12)} ${f(-r * 1.08)} C${f(xc + cab * 0.12)} ${f(-r * 0.4)} ${f(xc + cab * 0.12)} ${f(r * 0.4)} ${f(xc - cab * 0.12)} ${f(r * 1.08)}" fill="none" stroke="${mezclar(glandeColor, '#5a2030', 0.45)}" stroke-width="${f(Math.max(0.6, r * 0.16))}" stroke-linecap="round" opacity="0.7"/>` +
-    `<ellipse cx="${f(xc + cab * 0.5)}" cy="${f(-r * 0.55)}" rx="${f(cab * 0.22)}" ry="${f(r * 0.18)}" fill="#fff" fill-opacity="0.38"/>` +
-    `<path d="M${f(largo - cab * 0.08)} ${f(-r * 0.22)} Q${f(largo - cab * 0.2)} 0 ${f(largo - cab * 0.08)} ${f(r * 0.22)}" stroke="${mezclar(glandeColor, '#5a2030', 0.5)}" stroke-width="0.8" fill="none" stroke-linecap="round"/>` +
+    `<path d="${bajoGlande}" fill="${oscuro}" fill-opacity="0.3"/>` +
+    // la orilla de la corona, más oscura, el frenillo, el brillo del casco y la abertura
+    `<path d="${orilla}" fill="none" stroke="${oscuro}" stroke-width="${f(Math.max(0.6, r * 0.16))}" stroke-linecap="round" opacity="0.7"/>` +
+    `<path d="${frenillo}" fill="none" stroke="${oscuro}" stroke-width="${f(Math.max(0.4, r * 0.09))}" stroke-linecap="round" opacity="0.5"/>` +
+    `<path d="M${P(xD + cab * 0.28, -0.98)} Q${P(xD + cab * 0.55, -0.98)} ${P(largo - cab * 0.3, -0.62)}" fill="none" stroke="#fff" stroke-opacity="0.4" stroke-width="${f(Math.max(0.6, r * 0.24))}" stroke-linecap="round"/>` +
+    `<path d="${raja}" stroke="${mezclar(glandeColor, '#5a2030', 0.6)}" stroke-width="${f(Math.max(0.7, r * 0.13))}" fill="none" stroke-linecap="round"/>` +
     funda
   );
 }
@@ -109,7 +159,7 @@ export function vergaEnCuerpo(raiz: P2, punta: P2, grueso: number, piel: string,
   const ang = (Math.atan2(dy, dx) * 180) / Math.PI;
   // que el lomo quede arriba (hacia la panza) aunque apunte a la izquierda
   const voltear = dx < -0.01 ? ' scale(1 -1)' : '';
-  return `<g transform="translate(${f(raiz[0])} ${f(raiz[1])}) rotate(${f(ang)})${voltear}">${vergaDeLado(largo, g, piel, borde, false, prep)}</g>`;
+  return `<g transform="translate(${f(raiz[0])} ${f(raiz[1])}) rotate(${f(ang)})${voltear}">${vergaDeLado(largo, g, piel, borde, false, prep, -0.35 + 0.65 * e)}</g>`;
 }
 
 /**
@@ -165,12 +215,14 @@ export function vergaRayos(a: P2, b: P2, grueso: number): string {
   const cab = Math.min(largo * 0.45, grueso * 1.25);
   const xc = largo - cab;
   const forma =
-    `M0 ${f(-r * 0.95)} L${f(xc)} ${f(-r * 0.9)} C${f(xc + cab * 0.55)} ${f(-r * 1.22)} ${f(largo)} ${f(-r * 0.62)} ${f(largo)} 0 ` +
-    `C${f(largo)} ${f(r * 0.62)} ${f(xc + cab * 0.55)} ${f(r * 1.22)} ${f(xc)} ${f(r * 0.9)} L0 ${f(r * 0.95)}`;
+    `M0 ${f(-r * 1.0)} C${f(xc * 0.4)} ${f(-r * 1.08)} ${f(xc * 0.8)} ${f(-r * 0.98)} ${f(xc)} ${f(-r * 0.84)} ` +
+    `L${f(xc - cab * 0.08)} ${f(-r * 1.2)} C${f(xc + cab * 0.4)} ${f(-r * 1.3)} ${f(largo)} ${f(-r * 0.7)} ${f(largo)} ${f(r * 0.1)} ` +
+    `C${f(largo)} ${f(r * 0.7)} ${f(xc + cab * 0.6)} ${f(r * 1.08)} ${f(xc + cab * 0.3)} ${f(r * 0.92)} ` +
+    `C${f(xc * 0.8)} ${f(r * 1.04)} ${f(xc * 0.4)} ${f(r * 1.12)} 0 ${f(r * 1.0)}`;
   return (
     `<g transform="translate(${f(a[0])} ${f(a[1])}) rotate(${f(ang)})">` +
     `<path d="${forma}" fill="#7fe3ff" fill-opacity="0.22" stroke="#bff3ff" stroke-width="0.8" stroke-opacity="0.95" stroke-linejoin="round"/>` +
-    `<path d="M${f(xc)} ${f(-r * 0.9)} Q${f(xc - cab * 0.15)} 0 ${f(xc)} ${f(r * 0.9)}" fill="none" stroke="#bff3ff" stroke-width="0.6" stroke-opacity="0.8"/>` +
+    `<path d="M${f(xc - cab * 0.08)} ${f(-r * 1.2)} Q${f(xc)} ${f(-r * 0.1)} ${f(xc + cab * 0.3)} ${f(r * 0.92)}" fill="none" stroke="#bff3ff" stroke-width="0.6" stroke-opacity="0.8"/>` +
     `</g>`
   );
 }
@@ -183,12 +235,20 @@ export function vergaDesdeArriba(cx: number, yBase: number, yPunta: number, anch
   const r = ancho / 2;
   const sombra = mezclar(piel, '#5a3a3a', 0.22);
   const tronco =
-    `M${f(cx - r * 1.06)} ${f(yBase)} C${f(cx - r * 1.08)} ${f((yBase + yPunta) / 2)} ${f(cx - r * 0.98)} ${f(yPunta + r)} ${f(cx - r * 0.94)} ${f(yPunta)} ` +
-    `L${f(cx + r * 0.94)} ${f(yPunta)} C${f(cx + r * 0.98)} ${f(yPunta + r)} ${f(cx + r * 1.08)} ${f((yBase + yPunta) / 2)} ${f(cx + r * 1.06)} ${f(yBase)} Z`;
+    `M${f(cx - r * 1.2)} ${f(yBase)} C${f(cx - r * 0.98)} ${f(yBase - (yBase - yPunta) * 0.3)} ${f(cx - r * 1.14)} ${f(yPunta + r * 2.4)} ${f(cx - r * 0.88)} ${f(yPunta)} ` +
+    `L${f(cx + r * 0.88)} ${f(yPunta)} C${f(cx + r * 1.14)} ${f(yPunta + r * 2.4)} ${f(cx + r * 0.98)} ${f(yBase - (yBase - yPunta) * 0.3)} ${f(cx + r * 1.2)} ${f(yBase)} Z`;
   const vena = `M${f(cx - r * 0.3)} ${f(yBase)} C${f(cx - r * 0.6)} ${f(yBase - (yBase - yPunta) * 0.3)} ${f(cx + r * 0.1)} ${f(yBase - (yBase - yPunta) * 0.55)} ${f(cx - r * 0.2)} ${f(yPunta + r * 1.2)}`;
   const g = Math.max(0, Math.min(1, asoma));
+  // el casco: la corona sobresale a los lados del cuello y se cierra en una punta redonda con su raja
+  const alto = r * 2.1 * g;
   const glande = g > 0.02
-    ? `<path d="M${f(cx - r * 1.1)} ${f(yPunta + 1)} C${f(cx - r * 1.15)} ${f(yPunta - r * 1.3 * g)} ${f(cx - r * 0.5)} ${f(yPunta - r * 1.9 * g)} ${f(cx)} ${f(yPunta - r * 1.95 * g)} C${f(cx + r * 0.5)} ${f(yPunta - r * 1.9 * g)} ${f(cx + r * 1.15)} ${f(yPunta - r * 1.3 * g)} ${f(cx + r * 1.1)} ${f(yPunta + 1)} Z" fill="${colorGlande(piel)}" stroke="${borde}" stroke-width="1.1"/>`
+    ? `<path d="M${f(cx - r * 0.9)} ${f(yPunta + 1)} C${f(cx - r * 1.3)} ${f(yPunta + 1)} ${f(cx - r * 1.36)} ${f(yPunta - alto * 0.3)} ${f(cx - r * 1.1)} ${f(yPunta - alto * 0.55)} ` +
+      `C${f(cx - r * 0.8)} ${f(yPunta - alto * 0.86)} ${f(cx - r * 0.4)} ${f(yPunta - alto)} ${f(cx)} ${f(yPunta - alto)} ` +
+      `C${f(cx + r * 0.4)} ${f(yPunta - alto)} ${f(cx + r * 0.8)} ${f(yPunta - alto * 0.86)} ${f(cx + r * 1.1)} ${f(yPunta - alto * 0.55)} ` +
+      `C${f(cx + r * 1.36)} ${f(yPunta - alto * 0.3)} ${f(cx + r * 1.3)} ${f(yPunta + 1)} ${f(cx + r * 0.9)} ${f(yPunta + 1)} Z" fill="${colorGlande(piel)}" stroke="${borde}" stroke-width="1.1" stroke-linejoin="round"/>` +
+      `<path d="M${f(cx - r * 1.12)} ${f(yPunta - alto * 0.12)} Q${f(cx)} ${f(yPunta - alto * 0.34)} ${f(cx + r * 1.12)} ${f(yPunta - alto * 0.12)}" fill="none" stroke="${mezclar(colorGlande(piel), '#5a2030', 0.45)}" stroke-width="${f(Math.max(0.8, r * 0.12))}" opacity="${f(0.6 * g)}" stroke-linecap="round"/>` +
+      `<ellipse cx="${f(cx - r * 0.45)}" cy="${f(yPunta - alto * 0.62)}" rx="${f(r * 0.3)}" ry="${f(alto * 0.12)}" fill="#fff" fill-opacity="0.35"/>` +
+      `<path d="M${f(cx)} ${f(yPunta - alto * 0.97)} L${f(cx)} ${f(yPunta - alto * 0.8)}" stroke="${mezclar(colorGlande(piel), '#5a2030', 0.6)}" stroke-width="${f(Math.max(0.8, r * 0.1))}" stroke-linecap="round"/>`
     : '';
   return (
     `<path d="${tronco}" fill="${piel}" stroke="${borde}" stroke-width="1.3" stroke-linejoin="round"/>` +
