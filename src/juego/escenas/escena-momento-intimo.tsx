@@ -24,8 +24,10 @@ import { lineaDe, ropaDe } from '../datos/frases-del-momento';
 import { ACTO_EN_ESCENA, NOMBRE_POSTURA } from '../datos/textos-pantalla-sistemas';
 import type { Tramo } from '../datos/frases-del-momento';
 // Los cuerpos son 3D: se proyectan con una cámara y caen solos en el mismo marco (x = 120, piso = 438).
-import { ELLA_3D, articulaciones3D, contacto3D, hombre3D, poseDeElla, poseDeEl, ropaDeElla, dibujarCuerpo3D } from '../cuerpo3d/cuerpo-3d';
-import { POSTURAS, aEscena, encajar, esPostura, hondoDe } from '../animaciones/animacion-posturas';
+import { ELLA_3D, articulaciones3D, contacto3D, hombre3D, poseDeElla, poseDeEl, ropaDeElla, dibujarCapas3D, dibujarCuerpo3D } from '../cuerpo3d/cuerpo-3d';
+import { POSTURAS, aEscena, agarrar, capasDe, conVida, encajar, encajarPlantada, esPostura, gestoVivo, hondoDe, posesDePostura, rebotes } from '../animaciones/animacion-posturas';
+import type { Pulso } from '../animaciones/animacion-posturas';
+import type { Capa3D, Pose3D } from '../cuerpo3d/cuerpo-3d';
 import type { IdPostura } from '../animaciones/animacion-posturas';
 import { climaxElla, lineaDePostura, lineaEnLaBoca } from '../datos/frases-de-posturas';
 import { DONDE_VIENE, LLAMADA_ACTO, PAUSA_EL, PREGUNTA_DONDE, VECES_EL, VECES_ELLA } from '../datos/textos-encuentro';
@@ -929,41 +931,55 @@ export function Momento({ escena, ancho, capa, x, lugar, otro, nombreEl, etapa, 
   // De perrito se apoya en el piso (el apoyo la inclina sola hasta que las manos tocan el suelo).
   // Arrodillada (mamada) va derecha: con apoyo se tumbaba en el piso.
   const apoyoElla = mamando ? 0 : postura ? postura.apoyo * Math.min(1, Math.max(0, enActo / 1.2)) : 0;
-  const poseElla3D = { ...poseDeElla(poseElla), apoyo: apoyoElla };
   // Hay penetración en las posturas y de pie, ya sin ropa.
   const penetra = (!!postura || depie) && desnudoEl;
+  // El pulso del vaivén: con él se arquea la espalda, se va la cabeza, rebota lo que cuelga y cambia la cara.
+  // Si él la sacó, se la mira o se está viniendo, se quedan quietos (solo respiran).
+  const vivo = penetra && !seLaMira && segundos.current >= fueraHasta.current && !espasmo;
+  const pulso: Pulso = { fase: vivo ? faseEmpuje : Math.PI / 2, intensidad: vivo ? intensidad : 0, t: segundos.current };
+  const poseEllaSuelta: Pose3D = postura ? conVida(postura, 'ella', posesDePostura(postura, apoyoElla).ella, pulso) : { ...poseDeElla(poseElla), apoyo: apoyoElla };
   // Dónde puede venirse ahorita (adentro si se la está metiendo; en la espalda si estás de espaldas).
   const opsDonde = opcionesDonde(!!postura || depie, !!postura?.deEspaldas);
   embarraRef.current = conRastro && penetra && fase !== 'parando';
   // Se le levanta con la excitación; después de terminar afuera baja un poco (adentro se queda).
-  const poseOtroBase3D = poseDeEl({ ...poseOtro, cab: seLaMira ? (poseOtro.cab ?? 0) + 24 : poseOtro.cab, ereccion: penetra ? 1 : espasmo && !mamando ? 0.55 : ereccion });
+  const poseOtroPlana = poseDeEl({ ...poseOtro, cab: seLaMira ? (poseOtro.cab ?? 0) + 24 : poseOtro.cab, ereccion: penetra ? 1 : espasmo && !mamando ? 0.55 : ereccion });
+  const poseOtroBase3D = postura ? conVida(postura, 'el', { ...poseOtroPlana, ...postura.extra?.el }, pulso) : poseOtroPlana;
 
   // Que embonen: la verga de él llega a la entrada de ella (o a su boca) con lo hondo que pide el vaivén.
   const mamaBoca = mamando && !pasoElFinal;
   const [hMin, hMax] = mamando ? HONDO_MAMADA[profM] : postura?.hondo ?? HONDO_DEPIE;
   const hondo = mamando ? (mm?.fase === 'corrida' ? hMax : hMin + (hMax - hMin) * env) : seLaMira || segundos.current < fueraHasta.current ? -0.45 : espasmo ? hMax : hondoDe([hMin, hMax], faseEmpuje, intensidad);
   const subeBase = mamando ? subeM : 0;
-  const enc = penetra || mamaBoca
-    ? encajar({
-        ella: { pj: pjElla, n: poseElla3D, giro: ellaGira, escala: SE },
-        el: { pj: pjEl, n: poseOtroBase3D, giro: otroGira, escala: SC },
-        elev: ELEV,
-        ellaX: ellaX0,
-        ellaSube: subeBase,
-        otroX: otroX0,
-        hacia: mamando ? 'boca' : 'entrada',
-        hondo,
-        mueve: postura?.mueve ?? 'el',
-        reparto: mamando ? 0.6 : postura?.reparto ?? 0.5,
-        piso: PISO,
-      })
-    : null;
+  const encajaCon = (n: Pose3D) =>
+    encajar({
+      ella: { pj: pjElla, n, giro: ellaGira, escala: SE },
+      el: { pj: pjEl, n: poseOtroBase3D, giro: otroGira, escala: SC },
+      elev: ELEV,
+      ellaX: ellaX0,
+      ellaSube: subeBase,
+      otroX: otroX0,
+      hacia: mamando ? 'boca' : 'entrada',
+      hondo,
+      mueve: postura?.mueve ?? 'el',
+      reparto: mamando ? 0.6 : postura?.reparto ?? 0.5,
+      piso: PISO,
+    });
+  // Arriba de él, ella deja las rodillas en el piso y sube y baja la cadera (`encajarPlantada`).
+  const encajado = !(penetra || mamaBoca) ? null : postura ? encajarPlantada(postura, { pj: pjElla, n: poseEllaSuelta, giro: ellaGira, escala: SE }, ELEV, PISO, encajaCon) : { n: poseEllaSuelta, enc: encajaCon(poseEllaSuelta) };
+  const enc = encajado?.enc ?? null;
+  const poseEllaPuesta = encajado?.n ?? poseEllaSuelta;
   // Mientras se arrodilla se va acomodando poco a poco.
   const kEnc = mamando ? bajaK : 1;
   const ellaX = enc ? lerp(ellaX0, enc.ellaX, kEnc) : ellaX0;
   const otroX = enc ? lerp(otroX0, enc.otroX, kEnc) : otroX0;
   const ellaSube = enc ? lerp(subeBase, enc.ellaSube, kEnc) : subeBase;
-  const poseOtro3D = enc ? { ...poseOtroBase3D, pene: lerp(poseOtroBase3D.pene, enc.pene, kEnc) } : poseOtroBase3D;
+  const poseOtroPuesta = enc ? { ...poseOtroBase3D, pene: lerp(poseOtroBase3D.pene, enc.pene, kEnc) } : poseOtroBase3D;
+  // Las manos de cada quien agarran al otro donde dice la postura (cadera, hombros, piernas…).
+  const agarre = postura && enc
+    ? agarrar(postura, { pj: pjElla, n: poseEllaPuesta, giro: ellaGira, escala: SE, x: ellaX, sube: ellaSube }, { pj: pjEl, n: poseOtroPuesta, giro: otroGira, escala: SC, x: otroX, sube: 0 }, ELEV, PISO)
+    : null;
+  const poseElla3D = agarre?.ella ?? poseEllaPuesta;
+  const poseOtro3D = agarre?.el ?? poseOtroPuesta;
   // Por rayos X: la verga entera (lo que entró queda dentro de ella) y la entrada.
   const verga = penetra && enc
     ? (() => {
@@ -1005,22 +1021,33 @@ export function Momento({ escena, ancho, capa, x, lugar, otro, nombreEl, etapa, 
   const ropaDaniel = { arriba: LOOK_EL.ropa, abajo: LOOK_EL.pantalon, zapatos: ROPA_EL.zapatos };
   // Mojada y despeinada: la cara 3D lo cuenta con el sudor y el brillo.
   const gestoElla = g(espasmoElla ? 'orgasmo' : caraElla);
-  const gestoEllaFinal: Gesto = t >= 78 - intensidad * 0.4 ? { ...gestoElla, extras: [...gestoElla.extras, 'sudor', 'brillo'] as Gesto['extras'] } : gestoElla;
+  const gestoEllaSudada: Gesto = t >= 78 - intensidad * 0.4 ? { ...gestoElla, extras: [...gestoElla.extras, 'sudor', 'brillo'] as Gesto['extras'] } : gestoElla;
+  // Con él adentro, la cara sigue el vaivén: abre la boca con cada embestida y aprieta los ojos.
+  const gestoEllaFinal = vivo ? gestoVivo(gestoEllaSudada, 'ella', pulso) : gestoEllaSudada;
+  const gestoOtroFinal = vivo ? gestoVivo(g(caraOtro), 'el', pulso) : g(caraOtro);
+  // La piel les brilla de sudor conforme sube, y a ella le rebotan las tetas y se le mece el pelo.
+  const brillo = penetra ? Math.min(1, Math.max(0, (t - 25) / 60) + sudor / 28) : 0;
+  const cuelga = vivo ? rebotes(pulso) : { rebote: 0, pelo: 0 };
+  // En las posturas cada cuerpo se pinta por capas (lo de allá, el centro, lo de acá) para intercalarlos.
+  const capas = postura && enc ? capasDe(postura) : null;
 
   // Jadea (el pecho sube y baja rápido) cuando el acto ya va en serio y la intensidad es alta.
   const jadea = !separados && fase !== 'decide' && t >= 30 && intensidad >= 45;
   // Ella, con sus manchas si ya terminó él (se van sumando); temblando después de venirse.
-  const ellaSvg = (
-    <g className={tiembla ? styles.tiembla : undefined}>
+  // Las tres capas de cada cuerpo se calculan de una vez.
+  const capasElla = capas ? dibujarCapas3D(pjElla, poseElla3D, { gesto: gestoEllaFinal, uid: `e${uid.current}`, giro: ellaGira, elev: ELEV, ropaElla: ropaElla3D, encaje: encaje3D, brillo, ...cuelga }) : null;
+  const capasOtro = capas ? dibujarCapas3D(pjEl, poseOtro3D, { gesto: gestoOtroFinal, uid: `m${uid.current}`, giro: otroGira, elev: ELEV, ropaEl: ropaEl3D, residuo: residuoBr, brillo }) : null;
+  const ellaCapa = (capa?: Capa3D) => (
+    <g key={`ella${capa ?? ''}`} className={tiembla ? styles.tiembla : undefined}>
     <g transform={poner(ellaX, 1, SE, ellaSube)}>
       <g
         className={jadea ? styles.jadea : undefined}
         style={jadea ? { animationDuration: `${(1.25 - intensidad / 125).toFixed(2)}s` } : undefined}
         dangerouslySetInnerHTML={{
-          __html: dibujarCuerpo3D(pjElla, poseElla3D, { gesto: gestoEllaFinal, uid: `e${uid.current}`, giro: ellaGira, elev: ELEV, ropaElla: ropaElla3D, encaje: encaje3D }),
+          __html: capa && capasElla ? capasElla[capa] : dibujarCuerpo3D(pjElla, poseElla3D, { gesto: gestoEllaFinal, uid: `e${uid.current}`, giro: ellaGira, elev: ELEV, ropaElla: ropaElla3D, encaje: encaje3D, brillo, ...cuelga }),
         }}
       />
-      {manchas.current.length > 0 &&
+      {(!capa || capa === 'centro') && manchas.current.length > 0 &&
         (() => {
           const q = articulaciones3D(pjElla, poseElla3D, ellaGira, ELEV);
           // y le gotea de donde le cayó, siga en la postura que siga
@@ -1040,6 +1067,12 @@ export function Momento({ escena, ancho, capa, x, lugar, otro, nombreEl, etapa, 
           );
         })()}
     </g>
+    </g>
+  );
+  const ellaSvg = ellaCapa();
+  const otroCapa = (capa: Capa3D) => (
+    <g key={`otro${capa}`} transform={poner(otroX, 1, SC)}>
+      <g dangerouslySetInnerHTML={{ __html: capasOtro?.[capa] ?? '' }} />
     </g>
   );
 
@@ -1210,13 +1243,14 @@ export function Momento({ escena, ancho, capa, x, lugar, otro, nombreEl, etapa, 
           <g className={mecer ? styles.mecer : undefined} style={{ transformOrigin: `${centro}px ${PISO}px`, animationDuration: `${mecer || 3}s` }}>
             {/* Sin penetración: ella y luego él. Con penetración y en la mamada al revés: él detrás, ella
                 encima (lo que entró queda tapado) y al final solo los brazos de él, con las manos en ella. */}
-            {!enfrente && ellaSvg}
-            <g style={{ opacity: otroOculto ? 0 : 1, transition: 'opacity 0.35s' }}>
+            {!capas && !enfrente && ellaSvg}
+            {capas && capas.map(({ quien, capa }) => (quien === 'ella' ? ellaCapa(capa) : otroCapa(capa)))}
+            {!capas && <g style={{ opacity: otroOculto ? 0 : 1, transition: 'opacity 0.35s' }}>
               <g transform={poner(otroX, 1, SC)}>
                 <g
                   dangerouslySetInnerHTML={{
                     __html: dibujarCuerpo3D(pjEl, poseOtro3D, {
-                      gesto: g(caraOtro),
+                      gesto: gestoOtroFinal,
                       uid: `m${uid.current}`,
                       giro: otroGira,
                       elev: ELEV,
@@ -1226,13 +1260,13 @@ export function Momento({ escena, ancho, capa, x, lugar, otro, nombreEl, etapa, 
                   }}
                 />
               </g>
-            </g>
-            {enfrente && ellaSvg}
-            {enfrente && brazosEl && (
+            </g>}
+            {!capas && enfrente && ellaSvg}
+            {!capas && enfrente && brazosEl && (
               <g transform={poner(otroX, 1, SC)}>
                 <g
                   dangerouslySetInnerHTML={{
-                    __html: dibujarCuerpo3D(pjEl, poseOtro3D, { gesto: g(caraOtro), uid: `mb${uid.current}`, giro: otroGira, elev: ELEV, ropaEl: ropaEl3D, soloBrazos: true }),
+                    __html: dibujarCuerpo3D(pjEl, poseOtro3D, { gesto: gestoOtroFinal, uid: `mb${uid.current}`, giro: otroGira, elev: ELEV, ropaEl: ropaEl3D, soloBrazos: true }),
                   }}
                 />
               </g>

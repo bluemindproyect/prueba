@@ -62,6 +62,33 @@ export interface PosturaAjuste {
   donde: 'cara' | 'espalda' | 'pecho';
   /** la vista de él: cómo se ve ella desde sus ojos (giro e inclinación de todo el cuerpo) */
   vista: { giro: number; inclinar: number };
+  /** dónde pone las manos cada quien: `aca` es la mano del lado de la cámara y `alla` la del otro lado */
+  agarres?: { ella?: ManosAjuste; el?: ManosAjuste };
+  /** en qué orden se pintan las capas de los dos cuerpos (de atrás hacia adelante), como `ella.lejos` o `el.centro` */
+  orden?: CapaPareja[];
+  /** qué tanto se le mueve el cuerpo a cada quien con el vaivén (1 = lo normal) */
+  vida?: { ella?: number; el?: number };
+  /** arriba de él: las rodillas de ella se quedan en el piso y lo que sube y baja es su cadera (si no, sube toda ella) */
+  planta?: 'rodillas';
+  /** grados 3D directos que la pose plana no tiene (girar la cabeza, una pierna distinta de la otra, girar el codo…) */
+  extra?: { ella?: Extra3DAjuste; el?: Extra3DAjuste };
+}
+
+export type Extra3DAjuste = Partial<Record<'cabezaGiro' | 'cuelloF' | 'hombros' | 'caderaDif' | 'rodillaDif' | 'giro' | 'abre' | 'dedos' | 'pmi' | 'pmd' | 'mi' | 'md', number>>;
+
+export type CapaPareja = `${'ella' | 'el'}.${'lejos' | 'centro' | 'cerca'}`;
+export type ManosAjuste = { aca?: AgarreAjuste; alla?: AgarreAjuste };
+/** A dónde va una mano. */
+export interface AgarreAjuste {
+  /** del cuerpo del otro o del propio */
+  de: 'otro' | 'yo';
+  en: 'cabeza' | 'nuca' | 'hombro' | 'pecho' | 'espalda' | 'cintura' | 'cadera' | 'nalga' | 'muslo' | 'rodilla' | 'tobillo';
+  /** de qué lado de ese cuerpo: el de la cámara, el otro o el centro */
+  lado: 'aca' | 'alla' | 'centro';
+  /** lo corre sobre esa parte: [hacia su lado, hacia los pies, hacia adelante] */
+  mas?: [number, number, number];
+  /** hacia dónde apunta el codo en la pantalla: [derecha, abajo, hacia la cámara] */
+  codo?: [number, number, number];
 }
 
 export interface AccionAjuste {

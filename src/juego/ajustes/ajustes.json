@@ -1027,17 +1027,17 @@
             "nombre": "En cuatro, arqueada",
             "cara": "ojoscerrados",
             "di": 8,
-            "fi": 8,
+            "fi": 4,
             "dd": 8,
-            "fd": 8,
-            "pi": 88,
-            "pfi": 88,
-            "pd": 88,
-            "pfd": 88,
+            "fd": 4,
+            "pi": 84,
+            "pfi": 94,
+            "pd": 84,
+            "pfd": 94,
             "cadera": 90,
             "rodilla": 92,
             "pie": 90,
-            "dobla": -16,
+            "dobla": -26,
             "cabF": -30,
             "inc": 0,
             "cab": 0,
@@ -1063,16 +1063,17 @@
             "pd": 55,
             "pfd": 35,
             "cab": 0,
-            "cabF": 12,
+            "cabF": 24,
             "inc": 0,
-            "dobla": 8,
+            "dobla": 0,
             "flex": 0,
-            "cadera": 8,
+            "cadera": 14,
             "rodilla": 92,
             "pie": 90,
             "sep": 16,
             "baja": 0,
-            "pene": 92
+            "pene": 92,
+            "inclinar": 8
           },
           "deEspaldas": true,
           "apoyo": 1,
@@ -1089,28 +1090,66 @@
           "vista": {
             "giro": 172,
             "inclinar": 45
-          }
+          },
+          "extra": {
+            "ella": {
+              "cabezaGiro": 80
+            }
+          },
+          "agarres": {
+            "el": {
+              "aca": {
+                "de": "otro",
+                "en": "cadera",
+                "lado": "aca",
+                "mas": [
+                  0,
+                  -6,
+                  -4
+                ]
+              },
+              "alla": {
+                "de": "otro",
+                "en": "cadera",
+                "lado": "alla",
+                "mas": [
+                  0,
+                  -6,
+                  -4
+                ]
+              }
+            }
+          },
+          "orden": [
+            "el.lejos",
+            "ella.lejos",
+            "el.centro",
+            "ella.centro",
+            "ella.cerca",
+            "el.cerca"
+          ]
         },
         "misionero": {
           "ella": {
             "id": "misionero",
             "nombre": "Boca arriba, abierta",
             "cara": "gemido",
-            "di": 40,
-            "fi": 30,
-            "dd": 40,
-            "fd": 30,
+            "di": 70,
+            "fi": 120,
+            "dd": 70,
+            "fd": 120,
             "inc": 0,
             "cab": 0,
-            "sep": 50,
+            "sep": 56,
             "rod": 0,
             "baja": 0,
             "flex": 0,
-            "inclinar": -90,
-            "cadera": 80,
-            "rodilla": 80,
-            "pie": 10,
-            "cabF": 15
+            "inclinar": -104,
+            "cadera": 112,
+            "rodilla": 100,
+            "pie": 35,
+            "cabF": 8,
+            "dobla": 26
           },
           "el": {
             "nombre": "Arrodillado entre sus piernas",
@@ -1125,18 +1164,19 @@
             "cab": 0,
             "inc": 0,
             "flex": 0,
-            "sep": 16,
+            "sep": 34,
             "baja": 0,
             "pi": 55,
             "pfi": 35,
             "pd": 55,
             "pfd": 35,
-            "cabF": 22,
-            "dobla": 40,
-            "cadera": 74,
-            "rodilla": 164,
+            "cabF": -6,
+            "dobla": -6,
+            "cadera": 114,
+            "rodilla": 154,
             "pie": 90,
-            "pene": 80
+            "pene": 80,
+            "inclinar": 50
           },
           "deEspaldas": false,
           "apoyo": 0,
@@ -1153,28 +1193,83 @@
           "vista": {
             "giro": 8,
             "inclinar": -25
-          }
+          },
+          "agarres": {
+            "el": {
+              "aca": {
+                "de": "otro",
+                "en": "hombro",
+                "lado": "aca",
+                "mas": [
+                  16,
+                  -4,
+                  -12
+                ]
+              },
+              "alla": {
+                "de": "otro",
+                "en": "hombro",
+                "lado": "alla",
+                "mas": [
+                  16,
+                  -4,
+                  -12
+                ]
+              }
+            },
+            "ella": {
+              "aca": {
+                "de": "otro",
+                "en": "espalda",
+                "lado": "aca",
+                "mas": [
+                  0,
+                  10,
+                  0
+                ]
+              },
+              "alla": {
+                "de": "otro",
+                "en": "espalda",
+                "lado": "alla",
+                "mas": [
+                  0,
+                  10,
+                  0
+                ]
+              }
+            }
+          },
+          "orden": [
+            "ella.lejos",
+            "el.lejos",
+            "ella.centro",
+            "el.centro",
+            "el.cerca",
+            "ella.cerca"
+          ]
         },
         "piernas": {
           "ella": {
             "id": "piernas",
             "nombre": "Piernas arriba",
             "cara": "jadeo",
-            "di": 40,
-            "fi": 30,
-            "dd": 40,
-            "fd": 30,
+            "di": 60,
+            "fi": 110,
+            "dd": 60,
+            "fd": 110,
             "inc": 0,
             "cab": 0,
-            "sep": 10,
+            "sep": 8,
             "rod": 0,
             "baja": 0,
             "flex": 0,
-            "inclinar": -90,
-            "cadera": 105,
-            "rodilla": 0,
-            "pie": 20,
-            "cabF": 15
+            "inclinar": -100,
+            "cadera": 112,
+            "rodilla": 8,
+            "pie": 85,
+            "cabF": 10,
+            "dobla": 20
           },
           "el": {
             "nombre": "De rodillas, le agarra los tobillos",
@@ -1189,18 +1284,19 @@
             "cab": 0,
             "inc": 0,
             "flex": 0,
-            "sep": 16,
+            "sep": 30,
             "baja": 0,
             "pi": 70,
             "pfi": 110,
             "pd": 70,
             "pfd": 110,
-            "cabF": 10,
-            "cadera": 74,
-            "rodilla": 164,
+            "cabF": 14,
+            "cadera": 96,
+            "rodilla": 160,
             "pie": 90,
             "pene": 80,
-            "dobla": 0
+            "dobla": -10,
+            "inclinar": 22
           },
           "deEspaldas": false,
           "apoyo": 0,
@@ -1217,7 +1313,39 @@
           "vista": {
             "giro": 6,
             "inclinar": -35
-          }
+          },
+          "agarres": {
+            "el": {
+              "aca": {
+                "de": "otro",
+                "en": "muslo",
+                "lado": "aca",
+                "mas": [
+                  0,
+                  20,
+                  8
+                ]
+              },
+              "alla": {
+                "de": "otro",
+                "en": "muslo",
+                "lado": "alla",
+                "mas": [
+                  0,
+                  20,
+                  8
+                ]
+              }
+            }
+          },
+          "orden": [
+            "ella.lejos",
+            "el.lejos",
+            "ella.centro",
+            "el.centro",
+            "ella.cerca",
+            "el.cerca"
+          ]
         },
         "encima": {
           "ella": {
@@ -1230,37 +1358,41 @@
             "fd": 4,
             "inc": 0,
             "cab": 0,
-            "sep": 48,
+            "sep": 44,
             "rod": 0,
             "baja": 0,
-            "flex": 100,
-            "dobla": 20,
+            "flex": 0,
+            "dobla": -8,
             "pi": 55,
             "pfi": 55,
             "pd": 55,
             "pfd": 55,
-            "cabF": 15
+            "cabF": -8,
+            "cadera": 55,
+            "rodilla": 145,
+            "pie": 90,
+            "inclinar": 8
           },
           "el": {
             "nombre": "Acostado boca arriba",
             "izq": [
-              40,
-              90
+              20,
+              20
             ],
             "der": [
-              40,
-              90
+              20,
+              20
             ],
             "cab": 0,
             "inc": 0,
             "flex": 0,
-            "sep": 0,
+            "sep": 6,
             "baja": 0,
             "inclinar": -90,
-            "cadera": 0,
-            "rodilla": 0,
+            "cadera": 8,
+            "rodilla": 16,
             "pie": 0,
-            "cabF": 15,
+            "cabF": 25,
             "pene": 90
           },
           "deEspaldas": false,
@@ -1278,7 +1410,62 @@
           "vista": {
             "giro": 4,
             "inclinar": -20
-          }
+          },
+          "planta": "rodillas",
+          "agarres": {
+            "ella": {
+              "aca": {
+                "de": "otro",
+                "en": "pecho",
+                "lado": "aca",
+                "mas": [
+                  0,
+                  6,
+                  0
+                ]
+              },
+              "alla": {
+                "de": "otro",
+                "en": "pecho",
+                "lado": "alla",
+                "mas": [
+                  0,
+                  6,
+                  0
+                ]
+              }
+            },
+            "el": {
+              "aca": {
+                "de": "otro",
+                "en": "cadera",
+                "lado": "aca",
+                "mas": [
+                  0,
+                  4,
+                  4
+                ]
+              },
+              "alla": {
+                "de": "otro",
+                "en": "cadera",
+                "lado": "alla",
+                "mas": [
+                  0,
+                  4,
+                  4
+                ]
+              }
+            }
+          },
+          "orden": [
+            "ella.lejos",
+            "el.lejos",
+            "el.centro",
+            "ella.centro",
+            "ella.cerca",
+            "el.cerca"
+          ]
         },
         "reves": {
           "ella": {
@@ -1291,16 +1478,20 @@
             "fd": 20,
             "inc": 0,
             "cab": 0,
-            "sep": 48,
+            "sep": 44,
             "rod": 0,
             "baja": 0,
-            "flex": 100,
-            "dobla": -12,
+            "flex": 0,
+            "dobla": -14,
             "pi": -30,
             "pfi": -20,
             "pd": -30,
             "pfd": -20,
-            "cabF": -15
+            "cabF": -12,
+            "cadera": 55,
+            "rodilla": 145,
+            "pie": 90,
+            "inclinar": -6
           },
           "el": {
             "nombre": "Acostado, la agarra de la cadera",
@@ -1315,17 +1506,17 @@
             "cab": 0,
             "inc": 0,
             "flex": 0,
-            "sep": 0,
+            "sep": 6,
             "baja": 0,
             "pi": 40,
             "pfi": 40,
             "pd": 40,
             "pfd": 40,
             "inclinar": -90,
-            "cadera": 0,
-            "rodilla": 0,
+            "cadera": 8,
+            "rodilla": 16,
             "pie": 0,
-            "cabF": 15,
+            "cabF": 25,
             "pene": 90
           },
           "deEspaldas": true,
@@ -1343,7 +1534,67 @@
           "vista": {
             "giro": 176,
             "inclinar": -18
-          }
+          },
+          "planta": "rodillas",
+          "extra": {
+            "ella": {
+              "cabezaGiro": 80
+            }
+          },
+          "agarres": {
+            "ella": {
+              "aca": {
+                "de": "otro",
+                "en": "muslo",
+                "lado": "aca",
+                "mas": [
+                  0,
+                  0,
+                  10
+                ]
+              },
+              "alla": {
+                "de": "otro",
+                "en": "muslo",
+                "lado": "alla",
+                "mas": [
+                  0,
+                  0,
+                  10
+                ]
+              }
+            },
+            "el": {
+              "aca": {
+                "de": "otro",
+                "en": "cadera",
+                "lado": "aca",
+                "mas": [
+                  0,
+                  2,
+                  -6
+                ]
+              },
+              "alla": {
+                "de": "otro",
+                "en": "cadera",
+                "lado": "alla",
+                "mas": [
+                  0,
+                  2,
+                  -6
+                ]
+              }
+            }
+          },
+          "orden": [
+            "ella.lejos",
+            "el.lejos",
+            "el.centro",
+            "ella.centro",
+            "ella.cerca",
+            "el.cerca"
+          ]
         },
         "agachada": {
           "ella": {
@@ -1356,18 +1607,19 @@
             "fd": 10,
             "inc": 0,
             "cab": 0,
-            "sep": 14,
+            "sep": 18,
             "rod": 0,
             "baja": 0,
             "flex": 0,
-            "inclinar": 80,
-            "cadera": 80,
-            "rodilla": 6,
+            "inclinar": 72,
+            "cadera": 78,
+            "rodilla": 14,
             "pi": 70,
             "pfi": 0,
             "pd": 70,
             "pfd": 0,
-            "cabF": -40
+            "cabF": -34,
+            "dobla": -18
           },
           "el": {
             "nombre": "De pie detrás",
@@ -1381,15 +1633,17 @@
             ],
             "cab": -6,
             "inc": 0,
-            "flex": 25,
+            "flex": 14,
             "sep": 0,
             "baja": 0,
             "pi": 50,
             "pfi": 20,
             "pd": 50,
             "pfd": 20,
-            "dobla": 10,
-            "pene": 95
+            "dobla": 4,
+            "pene": 95,
+            "cabF": 20,
+            "inclinar": 6
           },
           "deEspaldas": true,
           "apoyo": 0,
@@ -1406,7 +1660,66 @@
           "vista": {
             "giro": 172,
             "inclinar": 40
-          }
+          },
+          "extra": {
+            "ella": {
+              "cabezaGiro": 80
+            }
+          },
+          "agarres": {
+            "ella": {
+              "aca": {
+                "de": "yo",
+                "en": "muslo",
+                "lado": "aca",
+                "mas": [
+                  0,
+                  -12,
+                  12
+                ]
+              },
+              "alla": {
+                "de": "yo",
+                "en": "muslo",
+                "lado": "alla",
+                "mas": [
+                  0,
+                  -12,
+                  12
+                ]
+              }
+            },
+            "el": {
+              "aca": {
+                "de": "otro",
+                "en": "cadera",
+                "lado": "aca",
+                "mas": [
+                  0,
+                  -6,
+                  -4
+                ]
+              },
+              "alla": {
+                "de": "otro",
+                "en": "cadera",
+                "lado": "alla",
+                "mas": [
+                  0,
+                  -6,
+                  -4
+                ]
+              }
+            }
+          },
+          "orden": [
+            "el.lejos",
+            "ella.lejos",
+            "el.centro",
+            "ella.centro",
+            "ella.cerca",
+            "el.cerca"
+          ]
         },
         "sentada": {
           "ella": {
@@ -1418,19 +1731,21 @@
             "dd": 30,
             "fd": 30,
             "inc": 0,
-            "cab": 8,
-            "sep": 52,
+            "cab": 0,
+            "sep": 50,
             "rod": 0,
             "baja": 0,
             "flex": 0,
-            "cadera": 88,
-            "rodilla": 12,
-            "pie": 0,
+            "cadera": 100,
+            "rodilla": 70,
+            "pie": 40,
             "pi": 55,
             "pd": 55,
             "pfi": 150,
             "pfd": 150,
-            "inclinar": -4
+            "inclinar": -6,
+            "dobla": -6,
+            "cabF": -10
           },
           "el": {
             "nombre": "Sentado en el piso",
@@ -1445,17 +1760,19 @@
             "cab": 0,
             "inc": 0,
             "flex": 0,
-            "sep": 20,
+            "sep": 14,
             "baja": 0,
             "pi": 45,
             "pfi": 30,
             "pd": 45,
             "pfd": 30,
-            "cadera": 90,
-            "rodilla": 10,
+            "cadera": 78,
+            "rodilla": 14,
             "pie": 0,
-            "inclinar": -12,
-            "pene": 140
+            "inclinar": -20,
+            "pene": 140,
+            "cabF": 10,
+            "dobla": 8
           },
           "deEspaldas": false,
           "apoyo": 0,
@@ -1472,7 +1789,56 @@
           "vista": {
             "giro": 6,
             "inclinar": -6
-          }
+          },
+          "agarres": {
+            "ella": {
+              "aca": {
+                "de": "otro",
+                "en": "hombro",
+                "lado": "aca",
+                "mas": [
+                  -4,
+                  2,
+                  -6
+                ]
+              },
+              "alla": {
+                "de": "otro",
+                "en": "nuca",
+                "lado": "alla"
+              }
+            },
+            "el": {
+              "aca": {
+                "de": "otro",
+                "en": "nalga",
+                "lado": "aca",
+                "mas": [
+                  4,
+                  0,
+                  0
+                ]
+              },
+              "alla": {
+                "de": "otro",
+                "en": "cintura",
+                "lado": "alla",
+                "mas": [
+                  0,
+                  0,
+                  -6
+                ]
+              }
+            }
+          },
+          "orden": [
+            "ella.lejos",
+            "el.lejos",
+            "el.centro",
+            "ella.centro",
+            "ella.cerca",
+            "el.cerca"
+          ]
         },
         "cargada": {
           "ella": {
@@ -1484,18 +1850,21 @@
             "dd": 40,
             "fd": 30,
             "inc": 0,
-            "cab": 10,
-            "sep": 46,
+            "cab": 0,
+            "sep": 48,
             "rod": 0,
             "baja": 0,
             "flex": 0,
-            "cadera": 85,
-            "rodilla": 105,
-            "pie": 20,
+            "cadera": 104,
+            "rodilla": 96,
+            "pie": 40,
             "pi": 55,
             "pd": 55,
             "pfi": 150,
-            "pfd": 150
+            "pfd": 150,
+            "cabF": -14,
+            "dobla": -8,
+            "inclinar": -8
           },
           "el": {
             "nombre": "De pie, la carga",
@@ -1507,17 +1876,19 @@
               10,
               10
             ],
-            "cab": -15,
-            "inc": -6,
-            "flex": 0,
-            "sep": 0,
+            "cab": 0,
+            "inc": 0,
+            "flex": 10,
+            "sep": 14,
             "baja": 0,
             "pi": 15,
             "pfi": 55,
             "pd": 15,
             "pfd": 55,
-            "inclinar": -6,
-            "pene": 110
+            "inclinar": -8,
+            "pene": 110,
+            "cabF": 6,
+            "dobla": -4
           },
           "deEspaldas": false,
           "apoyo": 0,
@@ -1534,7 +1905,56 @@
           "vista": {
             "giro": 6,
             "inclinar": 0
-          }
+          },
+          "agarres": {
+            "ella": {
+              "aca": {
+                "de": "otro",
+                "en": "hombro",
+                "lado": "aca",
+                "mas": [
+                  -4,
+                  2,
+                  -6
+                ]
+              },
+              "alla": {
+                "de": "otro",
+                "en": "nuca",
+                "lado": "alla"
+              }
+            },
+            "el": {
+              "aca": {
+                "de": "otro",
+                "en": "nalga",
+                "lado": "aca",
+                "mas": [
+                  6,
+                  4,
+                  0
+                ]
+              },
+              "alla": {
+                "de": "otro",
+                "en": "nalga",
+                "lado": "alla",
+                "mas": [
+                  6,
+                  4,
+                  0
+                ]
+              }
+            }
+          },
+          "orden": [
+            "ella.lejos",
+            "el.lejos",
+            "el.centro",
+            "ella.centro",
+            "ella.cerca",
+            "el.cerca"
+          ]
         }
       },
       "vistaMamada": {

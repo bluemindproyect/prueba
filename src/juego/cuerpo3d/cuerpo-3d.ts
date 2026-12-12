@@ -319,7 +319,16 @@ function inclinacionDeApoyo(pj: Personaje3D, n: Pose3D): number {
   for (let i = 0; i < 22; i++) { const m = (a + b) / 2; if (dif(m) < 0) a = m; else b = m; }
   return (a + b) / 2;
 }
+/** El último esqueleto de cada pose: en un mismo cuadro se pide muchas veces (contacto, agarres, dibujo). Las poses no se modifican: cada cambio crea otra. */
+const armados = new WeakMap<Pose3D, { pj: Personaje3D; g: Esqueleto }>();
 function armar(pj: Personaje3D, n: Pose3D): Esqueleto {
+  const ya = armados.get(n);
+  if (ya && ya.pj === pj) return ya.g;
+  const g = armarDeCero(pj, n);
+  armados.set(n, { pj, g });
+  return g;
+}
+function armarDeCero(pj: Personaje3D, n: Pose3D): Esqueleto {
   const incl = n.apoyo > 0.001 ? lerp(n.inclinar, inclinacionDeApoyo(pj, n), n.apoyo) : n.inclinar;
   const g0 = esqueleto(pj, n, incl);
   const dy = PISO - Math.max(bajoPiernas(g0), bajoBrazos(g0), bajoTorso(pj, g0));
@@ -392,6 +401,100 @@ export function contacto3D(pj: Personaje3D, n: Pose3D, giro = 0, elev = 5): { bo
 }
 
 /* =====================================================================
+   AGARRES: que una mano llegue a un punto (del otro cuerpo, del propio o del piso)
+   ===================================================================== */
+/** Un punto en el marco del dibujo (x = 120 al centro, piso en y = 438) con su profundidad hacia la cámara. */
+export type Punto3D = [number, number, number];
+/** De dónde se puede agarrar un cuerpo. */
+export type Parte = 'cabeza' | 'nuca' | 'hombro' | 'pecho' | 'espalda' | 'cintura' | 'cadera' | 'nalga' | 'muslo' | 'rodilla' | 'tobillo';
+
+const camara = (giro: number, elev: number) => {
+  const cg = Math.cos(rad(giro)), sg = Math.sin(rad(giro)), ce = Math.cos(rad(elev)), se = Math.sin(rad(elev));
+  return {
+    /** del cuerpo al dibujo */
+    ver: (p: V3): Punto3D => { const z = -(p[0] - 120) * sg + p[2] * cg; return [120 + (p[0] - 120) * cg + p[2] * sg, PISO + (p[1] - PISO) * ce + z * se, z]; },
+    /** del dibujo al cuerpo */
+    volver: (q: Punto3D): V3 => { const X = q[0] - 120, Z = q[2]; return [120 + X * cg - Z * sg, PISO + (q[1] - PISO - Z * se) / ce, X * sg + Z * cg]; },
+  };
+};
+
+/**
+ * Dónde queda una parte del cuerpo (sobre la piel, no en el hueso), con la misma cámara que el dibujo.
+ * `lado`: −1 el lado izquierdo de quien mira de frente, 1 el derecho, 0 el centro. `mas` lo corre en
+ * el marco de esa parte: [hacia su lado, hacia los pies, hacia adelante].
+ */
+export function puntoDe(pj: Personaje3D, n: Pose3D, giro: number, elev: number, parte: Parte, lado: -1 | 0 | 1 = 0, mas: readonly [number, number, number] = [0, 0, 0]): Punto3D {
+  const g = armar(pj, n), T = g.T, m = pj.medidas;
+  const ho = m.hombros / 2, bu = m.bustoAncho / 2, ci = m.cintura / 2, ca = m.cadera / 2;
+  const s = lado || 1;
+  const en = (seg: string, x: number, y: number, z: number): V3 => ap3(T[seg], [120 + lado * x + s * mas[0], y + mas[1], z + mas[2]]);
+  const pierna = g.piernas[lado > 0 ? 1 : 0];
+  const corrido = (p: V3): V3 => add(p, mv(T.raiz.R, [s * mas[0], mas[1], mas[2]]));
+  const p: V3 =
+    parte === 'cabeza' ? en('cabeza', 22, 98, 0)
+    : parte === 'nuca' ? en('cabeza', 10, 112, -20)
+    : parte === 'hombro' ? en('pecho', ho - 3, 147, 0)
+    : parte === 'pecho' ? en('pecho', bu * 0.5, 176, 13 + m.bustoVolumen * 0.4)
+    : parte === 'espalda' ? en('pecho', bu * 0.45, 174, -13)
+    : parte === 'cintura' ? en('cintura', ci, 212, 0)
+    : parte === 'cadera' ? en('pelvis', ca - 1, 246, 0)
+    : parte === 'nalga' ? en('pelvis', ca * 0.5, 258, -17)
+    : parte === 'muslo' ? corrido(mix(pierna.H, pierna.K, 0.5))
+    : parte === 'rodilla' ? corrido(pierna.K)
+    : corrido(pierna.A);
+  return camara(giro, elev).ver(p);
+}
+
+/** Qué lado del cuerpo queda hacia la cámara (−1 o 1), medido en los hombros o en las caderas. */
+export function ladoDeAca(pj: Personaje3D, n: Pose3D, giro: number, elev: number, donde: 'hombros' | 'caderas' = 'hombros'): -1 | 1 {
+  const g = armar(pj, n), cam = camara(giro, elev);
+  const [a, b] = donde === 'hombros' ? g.brazos.map((x) => cam.ver(x.S)[2]) : g.piernas.map((x) => cam.ver(x.H)[2]);
+  return a > b ? -1 : 1;
+}
+
+/**
+ * Lleva la palma de una mano a `meta` (un punto del marco del dibujo). Devuelve la pose con ese brazo
+ * ya acomodado: hombro, codo y muñeca resueltos como un brazo de verdad (dos huesos de largo fijo).
+ * Si no alcanza, lo estira hacia allá. `codo` dice hacia dónde apunta el codo, en el marco del
+ * dibujo ([derecha, abajo, hacia la cámara]); sin él, cae hacia abajo y un poco hacia atrás.
+ */
+export function alcanzar(pj: Personaje3D, n: Pose3D, giro: number, elev: number, lado: -1 | 1, meta: Punto3D, codo?: readonly [number, number, number]): Pose3D {
+  const cam = camara(giro, elev);
+  let pose = n;
+  // dos vueltas: si el brazo pasa a ser lo más bajo del cuerpo, el cuerpo sube y hay que volver a medir
+  for (let v = 0; v < 2; v++) {
+    const g = armar(pj, pose);
+    const R = g.T.pecho.R, k = pj.escala;
+    const S = g.brazos[lado > 0 ? 1 : 0].S;
+    const M = cam.volver(meta);
+    const a = pj.L.brazo * k, b = (pj.L.antebrazo + pj.L.mano * 0.5) * k;
+    const haciaM = sub(M, S);
+    const d = clamp(largo(haciaM), Math.abs(a - b) + 0.5, a + b - 0.5);
+    const dir = norm(haciaM);
+    // el codo: en el plano que forman el brazo y la pista
+    const o = cam.volver([120, PISO, 0]);
+    const pista: V3 = codo ? sub(cam.volver([120 + codo[0], PISO + codo[1], codo[2]]), o) : add(mv(R, [lado * 0.35, 1, -0.5]), [0, 0, 0]);
+    let perp = sub(pista, mul(dir, pista[0] * dir[0] + pista[1] * dir[1] + pista[2] * dir[2]));
+    if (largo(perp) < 0.05) perp = cruz(dir, [0, 0, 1]);
+    perp = norm(perp);
+    const x0 = (a * a - b * b + d * d) / (2 * d), h = Math.sqrt(Math.max(0, a * a - x0 * x0));
+    const E = add(S, add(mul(dir, x0), mul(perp, h)));
+    const W = add(S, mul(dir, d));
+    // de dirección (en el marco del pecho) a los grados de `hueso`: inclinación y abertura
+    const Rt: M3 = [R[0], R[3], R[6], R[1], R[4], R[7], R[2], R[5], R[8]];
+    const grados = (u: V3): [number, number] => {
+      const l = norm(mv(Rt, u));
+      return [(Math.asin(clamp(l[2], -1, 1)) * 180) / Math.PI, (lado * Math.atan2(l[0], l[1]) * 180) / Math.PI];
+    };
+    const [p1, a1] = grados(sub(E, S)), [p2, a2] = grados(sub(W, E));
+    pose = lado < 0
+      ? { ...pose, pi: p1, di: a1, hi: 0, pfi: p2, fi: a2, ci: 0, pmi: p2, mi: 0 }
+      : { ...pose, pd: p1, dd: a1, hd: 0, pfd: p2, fd: a2, cd: 0, pmd: p2, md: 0 };
+  }
+  return pose;
+}
+
+/* =====================================================================
    DIBUJO 2D
    ===================================================================== */
 type Pt = [number, number] | P2;
@@ -415,7 +518,7 @@ function casco(pts: Pt[]): string {
 /** Cada pieza en su propio <path>: juntas en uno, las que se enciman al revés dejarían huecos. */
 const partes = (d: string): string => d.split(/(?=M)/).filter((p) => p.trim()).map((p) => `<path d="${p}"/>`).join('');
 const unir = (d: string, relleno: string, borde: string, ancho = 1.7): string => !d ? '' :
-  `<g fill="${borde}" stroke="${borde}" stroke-width="${ancho}" stroke-linejoin="round">${partes(d)}</g><g fill="${relleno}">${partes(d)}</g>`;
+  `<g fill="${borde}" stroke="${borde}" stroke-width="${ancho}" stroke-linejoin="round">${partes(d)}</g><g fill="${relleno}" stroke="${relleno}" stroke-width="0.35" stroke-linejoin="round">${partes(d)}</g>`;
 const trazo = (d: string, ancho: number, o: number, color: string): string => `<path d="${d}" fill="none" stroke="${color}" stroke-width="${ancho}" stroke-opacity="${o}" stroke-linecap="round" stroke-linejoin="round"/>`;
 const dosLados = (svg: string): string => `${svg}<g transform="matrix(-1 0 0 1 240 0)">${svg}</g>`;
 const enMedio = (A: Pt, B: Pt, t: number): [number, number] => [lerp(A[0], B[0], t), lerp(A[1], B[1], t)];
@@ -531,9 +634,32 @@ export interface OpcionesCuerpo {
   encaje?: { color: string; mancha: number; seca?: boolean };
   /** él trae el rastro del otro en la verga: 0 nada, 1 blanca de la punta a la base (crece con cada embestida) */
   residuo?: number;
+  /**
+   * Dibuja solo una capa del cuerpo, para intercalarlo con otro: `lejos` (la pierna y el brazo del lado
+   * de allá), `centro` (torso, cabeza y lo demás) o `cerca` (la pierna y el brazo del lado de acá).
+   */
+  capa?: Capa3D;
+  /** las tetas rebotan: cuánto bajan (+) o suben (−) en este instante */
+  rebote?: number;
+  /** el pelo largo se mece: grados */
+  pelo?: number;
+  /** 0 a 1: la piel brilla de sudor */
+  brillo?: number;
 }
+export type Capa3D = 'lejos' | 'centro' | 'cerca';
 
 export function dibujarCuerpo3D(pj: Personaje3D, n: Pose3D, op: OpcionesCuerpo): string {
+  const r = dibujar(pj, n, op, false);
+  return op.capa ? r[op.capa] : r.centro;
+}
+
+/** Las tres capas de un cuerpo de una sola vez (más barato que pedirlas una por una). `op.capa` no se usa. */
+export function dibujarCapas3D(pj: Personaje3D, n: Pose3D, op: OpcionesCuerpo): Record<Capa3D, string> {
+  return dibujar(pj, n, op, true);
+}
+
+function dibujar(pj: Personaje3D, n: Pose3D, op: OpcionesCuerpo, todas: boolean): Record<Capa3D, string> {
+  const porCapas = todas || !!op.capa;
   const uid = op.uid;
   const c = pj.c, k = pj.escala;
   const g = armar(pj, n);
@@ -569,13 +695,18 @@ export function dibujarCuerpo3D(pj: Personaje3D, n: Pose3D, op: OpcionesCuerpo):
   const atrasDe = (A: V3, B: V3) => camZ(mix(A, B, 0.5)) < zPelvis - 7 * k;
   type Capa = { piel: string[]; pie: string[]; abajo: string[]; arriba: string[] };
   const atras: Capa = { piel: [], pie: [], abajo: [], arriba: [] }, frente: Capa = { piel: [], pie: [], abajo: [], arriba: [] };
+  // Por capas: la pierna y el brazo del lado de la cámara van aparte (`aca`) y los del otro lado también (`alla`).
+  const alla: Capa = { piel: [], pie: [], abajo: [], arriba: [] }, aca: Capa = { piel: [], pie: [], abajo: [], arriba: [] };
+  const masCerca = (zs: number[]): number => (!porCapas || Math.abs(zs[0] - zs[1]) < 2 * k ? -1 : zs[0] > zs[1] ? 0 : 1);
+  const piernaAca = masCerca(g.piernas.map((p) => camZ(p.H))), brazoAca = masCerca(g.brazos.map((b) => camZ(b.S)));
   const R = pj.r;
   const conZapatos = pj.femenino ? !desnudaElla : !!ropaEl;
   const piernas = g.piernas.map((p) => ({ ...p, h: proy(p.H), kk: proy(p.K), a: proy(p.A), b: proy(p.B), t: proy(p.T), ta: proy(p.talon), atras: false }));
   const tipoElla = op.ropaElla?.tipo ?? 'vestido';
-  for (const p of piernas) {
+  for (const [i, p] of piernas.entries()) {
     const mA = atrasDe(p.H, p.K), eA = atrasDe(p.K, p.A);
-    const cm = mA ? atras : frente, ceL = eA ? atras : frente;
+    const suya = piernaAca < 0 ? null : i === piernaAca ? aca : alla;
+    const cm = suya ?? (mA ? atras : frente), ceL = suya ?? (eA ? atras : frente);
     cm.piel.push(cadena([[p.h, R.muslo[0] * k], [enMedio(p.h, p.kk, 0.45), R.muslo[1] * k], [p.kk, R.muslo[2] * k]]));
     ceL.piel.push(cadena([[p.kk, R.pierna[0] * k], [enMedio(p.kk, p.a, 0.3), R.pierna[1] * k], [p.a, R.pierna[2] * k]]));
     const pie = cadena([[p.ta, R.pie[0] * 0.85 * k], [p.a, R.pie[0] * k], [p.b, R.pie[1] * k], [p.t, R.pie[2] * k]]);
@@ -587,19 +718,20 @@ export function dibujarCuerpo3D(pj: Personaje3D, n: Pose3D, op: OpcionesCuerpo):
       cm.abajo.push(cadena([[p.h, (R.muslo[0] + 1) * k], [enMedio(p.h, p.kk, 0.45), (R.muslo[1] + 1.2) * k], [p.kk, (R.muslo[2] + 1.2) * k]]));
       ceL.abajo.push(cadena([[p.kk, (R.pierna[0] + 1.2) * k], [enMedio(p.kk, p.a, 0.3), (R.pierna[1] + 1.2) * k], [p.a, (R.pierna[2] + 1.6) * k]]));
     }
-    p.atras = mA;
+    p.atras = suya ? suya === alla : mA;
   }
-  const brazos = g.brazos.map((b) => {
+  const brazos = g.brazos.map((b, i) => {
     const sP = proy(b.S), eP = proy(b.E), wP = proy(b.W), nP = proy(b.nudillo);
     const mano = cadena([[wP, R.ante[2] * k], [nP, (R.ante[2] + 1.1) * k]]) + b.dedos.map(([a, z]) => tramo(proy(a), proy(z), 1.35 * k, 1.05 * k)).join('') + tramo(proy(b.pulgar[0]), proy(b.pulgar[1]), 1.6 * k, 1.25 * k);
     const forma = cadena([[sP, R.brazo[0] * k], [enMedio(sP, eP, 0.35), R.brazo[1] * k], [eP, R.brazo[2] * k], [enMedio(eP, wP, 0.3), R.ante[1] * k], [wP, R.ante[2] * k]]) + mano;
     const manga = !pj.femenino && ropaEl ? cadena([[sP, (R.brazo[0] + 1.2) * k], [enMedio(sP, eP, 0.55), (R.brazo[1] + 1.2) * k]]) : '';
     const esAtras = camZ(b.S) < zPecho - 7 * k || camZ(mix(b.S, b.W, 0.5)) < zPecho - 14 * k;
-    return { sP, eP, forma, manga, atras: esAtras };
+    return { sP, eP, forma, manga, atras: brazoAca < 0 ? esAtras : i !== brazoAca, alla: brazoAca >= 0 && i !== brazoAca };
   });
   const cerca = brazos.filter((b) => !b.atras);
   for (const b of brazos) {
-    if (b.atras) { atras.piel.push(b.forma); if (b.manga) atras.arriba.push(b.manga); }
+    if (b.alla) { alla.piel.push(b.forma); if (b.manga) alla.arriba.push(b.manga); }
+    else if (b.atras) { atras.piel.push(b.forma); if (b.manga) atras.arriba.push(b.manga); }
     else frente.piel.push(cadena([[b.sP, R.brazo[0] * k], [enMedio(b.sP, b.eP, 0.3), (R.brazo[0] - 0.4) * k]]));
   }
 
@@ -662,7 +794,8 @@ export function dibujarCuerpo3D(pj: Personaje3D, n: Pose3D, op: OpcionesCuerpo):
   })()) : '';
   const ropaE = op.ropaElla;
   const sombraTop = ropaE && !busto0 ? oscurecer(ropaE.arriba, 0.14) : S;
-  const rx = bu / 2, ry = m.bustoVolumen / 2, cyB = 176;
+  const reb = op.rebote ?? 0;
+  const rx = bu / 2, ry = (m.bustoVolumen / 2) * (1 + reb * 0.035), cyB = 176 + reb;
   const busto = ry < 1 ? '' : pieza('pecho', 12 + m.bustoVolumen * 0.25, 'frente', [-1, 1].map((s) => {
     const cx = 120 + s * rx;
     return `<ellipse cx="${f(cx)}" cy="${cyB}" rx="${f(rx)}" ry="${f(ry)}" fill="url(#gb${uid}${s < 0 ? 'I' : 'D'})" ${fs}/><path d="M${f(cx - rx * 0.95)} ${f(cyB + ry * 0.15)}Q${f(cx)} ${f(cyB + ry * 1.25)} ${f(cx + rx * 0.95)} ${f(cyB + ry * 0.15)}Q${f(cx)} ${f(cyB + ry * 0.8)} ${f(cx - rx * 0.95)} ${f(cyB + ry * 0.15)}Z" fill="${sombraTop}" fill-opacity="0.5" ${fs}/>` +
@@ -786,7 +919,7 @@ export function dibujarCuerpo3D(pj: Personaje3D, n: Pose3D, op: OpcionesCuerpo):
   const e0 = 0.8 * k, e1 = 0.68 * k;
   const transC = `translate(${f(ment[0])} ${f(ment[1])}) rotate(${f(angCab)}) scale(${e0.toFixed(3)} ${e1.toFixed(3)}) translate(-120 -135)`;
   const centro = proy(ap3(T.cabeza, [120, 96, 0]));
-  const peloCuelga = (svg: string) => `<g clip-path="url(#piso${uid})"><g transform="translate(${f(centro[0])} ${f(centro[1])}) rotate(${f(angCab * 0.25)}) scale(${e0.toFixed(3)} ${e1.toFixed(3)}) translate(-120 -96)">${svg}</g></g>`;
+  const peloCuelga = (svg: string) => `<g clip-path="url(#piso${uid})"><g transform="translate(${f(centro[0])} ${f(centro[1])}) rotate(${f(angCab * 0.25 + (op.pelo ?? 0))}) scale(${e0.toFixed(3)} ${e1.toFixed(3)}) translate(-120 -96)">${svg}</g></g>`;
   const deEspaldas = Math.cos(th) < -0.35;
   const peloDetras = pj.femenino && !deEspaldas ? peloCuelga(PELO_LARGO(c)) : '';
   const peloDelante = pj.femenino && deEspaldas ? peloCuelga(PELO_LARGO_ATRAS(c)) : '';
@@ -815,8 +948,40 @@ export function dibujarCuerpo3D(pj: Personaje3D, n: Pose3D, op: OpcionesCuerpo):
     <clipPath id="c${uid}">${partes(pielCuerpo)}</clipPath><clipPath id="piso${uid}"><rect x="-600" y="-600" width="1500" height="${PISO + 600}"/></clipPath>
     ${['I', 'D'].map((l) => `<radialGradient id="gb${uid}${l}" cx="${l === 'I' ? '35%' : '65%'}" cy="20%" r="85%"><stop offset="0" stop-color="${sombraTop}" stop-opacity="0"/><stop offset="0.55" stop-color="${sombraTop}" stop-opacity="0"/><stop offset="1" stop-color="${sombraTop}" stop-opacity="0.85"/></radialGradient>`).join('')}</defs>`;
   const cabezaAtrasSvg = cabezaLejos ? peloDetras + cuelloAtras + cabeza + peloDelante : '';
-  if (op.soloBrazos) return `${defs}${brazosSvg}`;
-  return `${defs}${cabezaAtrasSvg}${cabezaLejos ? '' : peloDetras}${peneAtras ? pene : ''}${unir(atras.piel.join(''), c.piel, c.contorno)}${unir(atras.pie.join(''), colorPie, oscurecer(colorPie, 0.3), 2)}${ropaAtras}` +
-    `${unir(pielCuerpo, c.piel, c.contorno)}<g clip-path="url(#c${uid})">${piezasFrente}${piezasEspalda}${gluteos}${piezaAbajo}${sombrasPiernas}</g>` +
-    `${unir(frente.pie.join(''), colorPie, oscurecer(colorPie, 0.3), 2)}${ropaTorso}${encajeSvg}${busto}${peneAtras ? '' : pene}${cabezaLejos ? '' : peloDelante}${brazosSvg}${cabezaLejos ? '' : cabeza}`;
+  if (op.soloBrazos) return { lejos: '', centro: `${defs}${brazosSvg}`, cerca: '' };
+  // El sudor: brillos blancos sobre hombros, pecho, espalda, nalgas y muslos.
+  const br = clamp(op.brillo ?? 0, 0, 1);
+  const luz = (x: number, y: number, w: number, h: number, o = 1): string => `<ellipse cx="${f(x)}" cy="${f(y)}" rx="${f(w)}" ry="${f(h)}" fill="#fff" fill-opacity="${f(0.5 * br * o)}" ${fs}/>`;
+  const brilloSvg = br < 0.03 ? '' :
+    pieza('pecho', 13, 'frente', dosLados(luz(120 - ho + 7, 156, 5, 2.6) + luz(120 - bu * 0.5, 166, 4.5, 2.2, 0.8)) + luz(120, 196, 2.4, 6, 0.6)) +
+    pieza('cintura', 11.5, 'frente', luz(120, 214, 3, 7, 0.5)) +
+    pieza('pecho', -12.5, 'espalda', dosLados(luz(120 - ho + 9, 158, 5.5, 3) + luz(113, 182, 2.4, 9, 0.7))) +
+    pieza('cintura', -10.5, 'espalda', dosLados(luz(114, 216, 2.2, 8, 0.7))) +
+    pieza('pelvis', pj.femenino ? -19.5 : -16.5, 'espalda', dosLados(luz(120 - ca * 0.55, 250, ca * 0.22, 5, 0.9)));
+  let lejos = '', cercaSvg = '';
+  if (porCapas) {
+    const cz = alla.pie.join('');
+    lejos = unir(alla.piel.join(''), c.piel, c.contorno) + (conZapatos ? unir(cz, colorPie, oscurecer(colorPie, 0.3), 2) : '') +
+      (ropaEl ? unir(alla.abajo.join(''), ropaEl.abajo, oscurecer(ropaEl.abajo, 0.45), 1.6) + unir(alla.arriba.join(''), ropaEl.arriba, oscurecer(ropaEl.arriba, 0.4), 1.6) : '') +
+      (pj.femenino && ropaE && alla.abajo.length ? unir(alla.abajo.join(''), ropaE.abajo, oscurecer(ropaE.abajo, 0.45), 1.6) : '');
+  }
+  if (porCapas) {
+    // La pierna de acá: su borde se oculta junto a la cadera, donde ya lo dibuja el cuerpo.
+    const pn = piernaAca < 0 ? null : piernas[piernaAca];
+    const dp = aca.piel.join('');
+    const pierna = !pn ? '' :
+      `<defs><mask id="mp${uid}" maskUnits="userSpaceOnUse" x="-300" y="-100" width="840" height="700"><rect x="-300" y="-100" width="840" height="700" fill="#fff"/><circle cx="${f(pn.h[0])}" cy="${f(pn.h[1])}" r="${f((R.muslo[0] + 1.5) * k)}" fill="#000"/></mask><clipPath id="cp${uid}">${partes(dp)}</clipPath></defs>` +
+      `<g fill="${c.contorno}" stroke="${c.contorno}" stroke-width="1.7" stroke-linejoin="round" mask="url(#mp${uid})">${partes(dp)}</g><g fill="${c.piel}">${partes(dp)}</g>` +
+      `<g clip-path="url(#cp${uid})">${sombrasPiernas}${br > 0.03 ? `<ellipse cx="${f(lerp(pn.h[0], pn.kk[0], 0.45))}" cy="${f(lerp(pn.h[1], pn.kk[1], 0.45))}" rx="${f(4 * k)}" ry="${f(9 * k)}" transform="rotate(${f((Math.atan2(pn.kk[1] - pn.h[1], pn.kk[0] - pn.h[0]) * 180) / Math.PI - 90)} ${f(lerp(pn.h[0], pn.kk[0], 0.45))} ${f(lerp(pn.h[1], pn.kk[1], 0.45))})" fill="#fff" fill-opacity="${f(0.4 * br)}" ${fs}/>` : ''}</g>` +
+      (conZapatos ? unir(aca.pie.join(''), colorPie, oscurecer(colorPie, 0.3), 2) : '') +
+      (ropaEl ? unir(aca.abajo.join(''), ropaEl.abajo, oscurecer(ropaEl.abajo, 0.45), 1.6) : '') +
+      (pj.femenino && ropaE && aca.abajo.length ? unir(aca.abajo.join(''), ropaE.abajo, oscurecer(ropaE.abajo, 0.45), 1.6) : '');
+    // sola, trae sus propias máscaras y su filtro; con las tres juntas usa los de `centro`
+    cercaSvg = `${todas ? '' : `<defs>${mascaras}<filter id="fs${uid}" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="1.3"/></filter></defs>`}${pierna}${brazoAca < 0 ? '' : brazosSvg}`;
+  }
+  const brazosCentro = porCapas && brazoAca >= 0 ? '' : brazosSvg;
+  const centroSvg = `${defs}${cabezaAtrasSvg}${cabezaLejos ? '' : peloDetras}${peneAtras ? pene : ''}${unir(atras.piel.join(''), c.piel, c.contorno)}${unir(atras.pie.join(''), colorPie, oscurecer(colorPie, 0.3), 2)}${ropaAtras}` +
+    `${unir(pielCuerpo, c.piel, c.contorno)}<g clip-path="url(#c${uid})">${piezasFrente}${piezasEspalda}${gluteos}${piezaAbajo}${piernaAca < 0 ? sombrasPiernas : ''}${brilloSvg}</g>` +
+    `${unir(frente.pie.join(''), colorPie, oscurecer(colorPie, 0.3), 2)}${ropaTorso}${encajeSvg}${busto}${peneAtras ? '' : pene}${cabezaLejos ? '' : peloDelante}${brazosCentro}${cabezaLejos ? '' : cabeza}`;
+  return { lejos, centro: centroSvg, cerca: cercaSvg };
 }
