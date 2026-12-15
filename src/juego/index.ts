@@ -55,6 +55,9 @@
  *   │
  *   ├─ guardado/guardado-partida.ts ← guardar en el navegador y en la nube (Supabase)
  *   ├─ pantallas/pantalla-tus-palabras.tsx  ← página /palabras
+ *   ├─ pruebas/                     ← página /pruebas: muestra aparte para probar ideas (el juego no la usa)
+ *   │   ├─ acciones-de-prueba.ts           qué hace ella y cómo se mueven los dos (posturas, caras y tiempos)
+ *   │   └─ escena-de-prueba.tsx            la pantalla: eliges una acción y los dos se mueven
  *   └─ ui/guia-tutorial.ts          ← el tutorial de la primera vez
  */
 
@@ -63,6 +66,7 @@ export { default as Juego } from './juego-principal';
 export { default as PantallaTusPalabras } from './pantallas/pantalla-tus-palabras';
 export { default as GaleriaDeGestos } from './caras/galeria-de-gestos';
 export { default as EditorPanel } from './editor/editor-panel';
+export { default as EscenaDePrueba } from './pruebas/escena-de-prueba';
 
 // ── Ajustes centrales (ajustes.json) ─────────────────────────────────────────
 export * as Ajustes from './ajustes/ajustes';
