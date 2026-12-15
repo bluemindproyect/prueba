@@ -1,0 +1,243 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<meta name="color-scheme" content="light">
+<title>Pruebas del juego</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3/dist/tabler-icons.min.css">
+<style>
+:root{--fondo:#FAFAFA;--tinta:#1B1F1C;--sec:#5F6661;--ayuda:#9AA09C;--verde:#1F5C3F;--verde-suave:#EAF2ED;--linea:#E3E6E3}
+*{box-sizing:border-box}
+body{margin:0;background:var(--fondo);color:var(--tinta);font-family:Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-font-smoothing:antialiased}
+main{max-width:420px;margin:0 auto;padding:32px 16px 56px}
+h1{font-size:22px;font-weight:500;text-align:center;margin:0}
+.ayuda{font-size:13px;line-height:1.5;color:var(--ayuda);text-align:center;margin:8px 0 0}
+button{font:inherit;color:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.lista{display:flex;justify-content:center;gap:28px;margin:28px 0 0}
+.lista button{background:none;border:0;border-bottom:2px solid transparent;min-height:44px;padding:0 2px;font-size:15px;color:var(--sec)}
+.lista button.on{color:var(--verde);border-bottom-color:var(--verde)}
+.tarjeta{background:#fff;border-radius:22px;box-shadow:0 1px 2px rgba(27,31,28,.04),0 10px 28px rgba(27,31,28,.05);padding:16px 12px 22px;margin:20px 0 0}
+.cmp{display:flex;width:max-content;margin:0 auto;background:#F1F3F1;border-radius:999px;padding:3px}
+.cmp button{border:0;background:none;border-radius:999px;min-height:44px;min-width:92px;padding:0 18px;font-size:14px;color:var(--sec)}
+.cmp button.on{background:#fff;color:var(--tinta);box-shadow:0 1px 3px rgba(27,31,28,.12)}
+.nota{font-size:13px;line-height:1.5;color:var(--sec);text-align:center;margin:12px 8px 16px;min-height:39px}
+.oculto{display:none}
+#caja-aro{height:296px}
+#aro{position:relative;width:300px;height:296px;margin:0 auto;transform-origin:top center}
+.hb{position:absolute;width:76px;display:flex;flex-direction:column;align-items:center;gap:4px;background:transparent;border:0;padding:0;transition:left .28s ease,top .28s ease,opacity .2s ease}
+.hb .c{width:52px;height:52px;border-radius:50%;display:flex;flex-direction:column;align-items:center;justify-content:center;background:#fff;border:1px solid var(--linea);color:var(--tinta);font-size:22px}
+.hb .l{font-size:12px;line-height:1.2;color:var(--sec);white-space:nowrap}
+.hb.on .c{background:var(--verde-suave);border-color:var(--verde);color:var(--verde)}
+.hb.on .l{color:var(--verde)}
+.hb.ctr{width:84px}
+.hb.ctr .c{width:80px;height:80px;gap:2px;font-size:20px;background:var(--fondo)}
+.hb.ctr .c .l{color:var(--tinta);font-weight:500}
+.det{margin:14px 12px 0;min-height:132px;text-align:center}
+.det h2{font-size:15px;font-weight:500;margin:0}
+.det .et{font-size:12px;color:var(--ayuda);margin:10px 0 0}
+.det .tx{font-size:14px;line-height:1.5;color:var(--sec);margin:2px 0 0}
+.escena{display:block;width:100%;border-radius:14px}
+.mv{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin:14px 0 0}
+.mv button{min-height:44px;padding:0 16px;font-size:14px;background:#fff;border:1px solid var(--linea);border-radius:999px}
+.mv button.on{background:var(--verde-suave);border-color:var(--verde);color:var(--verde)}
+</style>
+</head>
+<body>
+<main>
+<h1>Pruebas del juego</h1>
+<p class="ayuda">Elige una prueba y tócala.<br>Con Antes y Ahora comparas cómo era y cómo queda.</p>
+
+<div class="lista" role="tablist" aria-label="Pruebas">
+<button id="t-menu" role="tab">Menú en círculo</button>
+<button id="t-mov" role="tab">Movimiento</button>
+</div>
+
+<div class="tarjeta">
+<div class="cmp" role="group" aria-label="Comparar">
+<button id="c-antes">Antes</button>
+<button id="c-ahora">Ahora</button>
+</div>
+<p class="nota" id="nota"></p>
+
+<section id="s-menu">
+<div id="caja-aro"><div id="aro"></div></div>
+<div class="det">
+<h2 id="dn"></h2>
+<p class="et" id="e1"></p><p class="tx" id="d1"></p>
+<p class="et" id="e2"></p><p class="tx" id="d2"></p>
+</div>
+</section>
+
+<section id="s-mov" class="oculto">
+<svg class="escena" viewBox="0 0 340 230" role="img" aria-label="El novio en un cuarto con una silla">
+<rect width="340" height="230" fill="#FAEEDA"/>
+<rect y="192" width="340" height="38" fill="#D1D1D1"/>
+<line x1="0" y1="192" x2="340" y2="192" stroke="#B3B3B3" stroke-width="1"/>
+<g stroke="#993C1D" stroke-width="5" stroke-linecap="round"><line x1="246" y1="154" x2="246" y2="190"/><line x1="284" y1="100" x2="284" y2="190"/><line x1="244" y1="154" x2="284" y2="154" stroke-width="7"/></g>
+<ellipse id="som" cx="120" cy="194" rx="24" ry="4" fill="#878787" opacity="0.35"/>
+<g id="fig" stroke-linecap="round">
+<line id="fu" stroke="#085041" stroke-width="10"/><line id="ff" stroke="#F0997B" stroke-width="8"/><circle id="fh" r="4.5" fill="#F0997B"/>
+<line id="ft" stroke="#042C53" stroke-width="15"/><line id="fs" stroke="#042C53" stroke-width="11"/><line id="fo" stroke="#2C2C2C" stroke-width="8"/>
+<g id="tor">
+<path d="M-11 3 C-14 -22 -13 -48 -9 -61 C-4 -66 5 -66 9 -60 C14 -48 13 -22 11 3 Z" fill="#0F6E56"/>
+<path d="M-11 -3 L11 -3 L11 6 Q0 10 -11 6 Z" fill="#0C447C"/>
+<g id="cab" transform="translate(0 -62)">
+<rect x="-4" y="-11" width="8" height="13" fill="#F0997B"/>
+<ellipse cx="2" cy="-22" rx="11" ry="13" fill="#F5C4B3"/>
+<path d="M-9 -17 C-12 -30 -8 -38 3 -37 C9 -37 13 -33 13 -29 C8 -32 3 -31 0 -27 C-1 -22 -5 -18 -9 -17 Z" fill="#2C2C2C"/>
+<ellipse cx="-1" cy="-21" rx="2" ry="3" fill="#F0997B"/>
+<ellipse id="ojo" cx="8" cy="-23" rx="1.6" ry="2.2" fill="#2C2C2C"/>
+<line x1="5" y1="-27.5" x2="11" y2="-27" stroke="#2C2C2C" stroke-width="1.2"/>
+<path d="M13 -22 L16 -18.5 L12.5 -17.5" fill="#F5C4B3" stroke="#F0997B" stroke-width="0.8"/>
+<line x1="8" y1="-14" x2="12" y2="-14" stroke="#993C1D" stroke-width="1.2"/>
+</g>
+</g>
+<line id="nt" stroke="#0C447C" stroke-width="15"/><line id="ns" stroke="#0C447C" stroke-width="11"/><line id="no" stroke="#444444" stroke-width="8"/>
+<line id="nu" stroke="#0F6E56" stroke-width="10"/><line id="nf" stroke="#F5C4B3" stroke-width="8"/><circle id="nh" r="4.5" fill="#F5C4B3"/>
+</g>
+</svg>
+<div class="mv">
+<button id="b-walk">Caminar</button><button id="b-turn">Girar</button><button id="b-sit">Sentarse</button><button id="b-idle">Quieto</button>
+</div>
+</section>
+</div>
+
+<p class="ayuda">Esta página es solo para probar. El juego sigue igual.</p>
+</main>
+
+<script>
+// Página de pruebas. No usa nada del juego: se puede borrar sin romper nada.
+const NOTAS={
+menu:{antes:'Como te lo enseñé primero: todo en botones, también irte con otro.',ahora:'Solo lo que le dices o le haces de frente. Irte con alguien ya no es botón.'},
+mov:{antes:'Como se mueve hoy en el juego: dos posturas y giro de golpe.',ahora:'Camina, gira y se sienta suave. También respira y parpadea.'}
+};
+const vista={prueba:'menu',ahora:{menu:true,mov:true}};
+const avisos=[];
+function muestra(){
+const p=vista.prueba,ah=vista.ahora[p];
+document.getElementById('t-menu').classList.toggle('on',p==='menu');
+document.getElementById('t-mov').classList.toggle('on',p==='mov');
+document.getElementById('s-menu').classList.toggle('oculto',p!=='menu');
+document.getElementById('s-mov').classList.toggle('oculto',p!=='mov');
+document.getElementById('c-antes').classList.toggle('on',!ah);
+document.getElementById('c-ahora').classList.toggle('on',ah);
+document.getElementById('nota').textContent=NOTAS[p][ah?'ahora':'antes'];
+avisos.forEach(f=>f(p,ah));
+}
+document.getElementById('t-menu').onclick=()=>{vista.prueba='menu';location.hash='menu';muestra()};
+document.getElementById('t-mov').onclick=()=>{vista.prueba='mov';location.hash='movimiento';muestra()};
+document.getElementById('c-antes').onclick=()=>{vista.ahora[vista.prueba]=false;muestra()};
+document.getElementById('c-ahora').onclick=()=>{vista.ahora[vista.prueba]=true;muestra()};
+if(location.hash==='#movimiento')vista.prueba='mov';
+
+// ---------- Menú en círculo ----------
+(function(){
+const TODO=[["A sus espaldas","Espaldas","eye-off",[[1,"Mensajes","message-circle","Coquetear por mensaje","Sigue confiado.","Si ve tu celular, empieza a dudar."],[2,"Hotel","bed","Verte con otro en el hotel","Te nota distante y no sabe por qué.","Si lo descubre, pasa a los celos."],[3,"En casa","home","Meter a alguien a la casa","Siente la casa rara, algo fuera de lugar.","Si lo descubre, estalla de rabia."],[4,"Su amigo","friends","Estar con su mejor amigo","Su amigo lo empieza a evitar.","Si se entera, pierde a los dos."],[5,"Su hermano","user","Estar con su hermano","Nota a su familia incómoda con él.","Si se entera, rompe con su familia."],[6,"Compañero","briefcase","Estar con su compañero de trabajo","En el trabajo se ríen y él no sabe de qué.","Si se entera, deja de ir."],[7,"Tu ex","history","Volver a ver a tu ex","Se compara con él sin saber por qué.","Si se entera, se siente el reemplazo."],[8,"Desconocido","user-question","Irte con un desconocido","No nota nada.","Si se entera, desconfía de cualquiera que se te acerque."]]],["Mentiras","Mentiras","masks-theater",[[9,"Tu día","calendar","Mentirle sobre tu día","Te cree.","Si te cacha una, revisa todo lo que dices."],[10,"Amiga falsa","user-plus","Inventar una amiga","Te cree y hasta pregunta por ella.","Si descubre que no existe, duda de todo lo anterior."],[11,"«Te amo»","heart-broken","Decirle «te amo» sin sentirlo","Se aferra más a ti.","Si lo siente vacío, se pone triste y callado."],[12,"Dormida","moon","Fingir que duermes","Se queda despierto pensando.","Si se da cuenta, deja de buscarte."],[13,"Borrar","trash","Borrar mensajes y fotos","No encuentra nada y se calma.","Si ve el chat vacío, sospecha más."],[14,"Negar","hand-stop","Negarlo todo","Te cree, aunque le cuesta.","Si tiene pruebas, pasa a la rabia."],[15,"Lo imaginó","cloud","Decirle que lo imaginó","Duda de lo que vio.","Si se repite, deja de confiar en su memoria."],[16,"Voltearlo","arrows-exchange","Darle la vuelta","Termina pidiéndote perdón.","Si se repite, se culpa de todo."]]],["En su cara","En su cara","mood-sad",[[17,"Ignorar","bell-off","Ignorarlo","Te habla más para que lo mires.","Si se repite, se apaga y habla menos."],[18,"Sin abrazo","user-x","Rechazar su abrazo","Se queda quieto y lo intenta otro día.","Si se repite, deja de acercarse."],[19,"En visto","checks","Dejarlo en visto","Te escribe varias veces seguidas.","Si se repite, revisa el celular a cada rato."],[20,"Cumpleaños","cake","Olvidar su cumpleaños","Dice que no importa.","Pasa el día triste y solo."],[21,"Comparar","scale","Compararlo con otro","Trata de cambiar para gustarte.","Si se repite, se siente poca cosa."],[22,"Reírte","mood-happy","Reírte de él","Se ríe contigo, por pena.","Si se repite, evita hablar frente a otros."],[23,"Coquetear","eye","Coquetear con otro frente a él","Se aguanta y luego te reclama.","Si se repite, se pelea con el otro."],[24,"No llegar","clock","No llegar a dormir","Te espera despierto toda la noche.","Al otro día no va a trabajar."]]],["Con su gente y sus cosas","Su gente","users",[[25,"Amigas","messages","Burlarte de él con tus amigas","Nota risas y no sabe por qué.","Si se entera, deja de salir contigo."],[26,"Secretos","key","Contar sus secretos","La gente lo trata distinto.","Si se entera, ya no le cuenta nada a nadie."],[27,"Su mamá","phone","Hablar mal de él con su mamá","Su mamá le reclama cosas que no hizo.","Si se entera, se siente sin familia."],[28,"Sus amigos","user-minus","Alejarlo de sus amigos","Sale cada vez menos.","Al final solo te tiene a ti."],[29,"Gastar","credit-card","Gastar el dinero de los dos","Al principio no nota nada.","Cuando falta dinero, trabaja más y duerme menos."],[30,"Su regalo","gift","Usar su regalo para ver a otro","Se alegra de verte usarlo.","Si se entera, ya no soporta ver ese regalo."],[31,"Cartera","wallet","Tomar dinero de su cartera","Cree que lo perdió.","Si se repite, duda de su memoria o te vigila."],[32,"Doble vida","copy","Llevar doble vida","Vive tranquilo con alguien que no conoce.","Si se entera, siente que todo fue mentira."]]],["Lo más fuerte","Lo fuerte","flame",[[33,"Pista","search","Dejar una pista a propósito","La encuentra y no deja de pensar en ella.","Deja de dormir buscando más."],[34,"Descubrir","lock-open","Dejar que te descubra","Se queda helado.","Luego llora, grita o se va, según cómo venía."],[35,"Su cabeza","brain","Hacerlo dudar de su cabeza","Revisa todo dos veces.","Si se repite, cree que está perdiendo la razón."],[36,"«Está mal»","speakerphone","Decirles a todos que él está mal","La gente lo trata con cuidado.","Ya nadie le cree lo que cuenta."],[37,"Acusar","gavel","Acusarlo de algo que no hizo","Se defiende y nadie lo escucha.","Puede terminar detenido."],[38,"Internar","building-hospital","Internarlo","Se resiste, y eso lo hace ver peor.","Termina en el psiquiátrico."],[39,"Irte","door-exit","Irte sin decir nada","Te busca por todos lados.","Después se queda solo, esperando."],[40,"Besarlo","heart","Llegar y besarlo como si nada","Se tranquiliza y te cree.","Es lo que lo mantiene sin enterarse de nada."]]]];
+// Ahora: solo los grupos que son contestaciones o cosas que le haces de frente.
+const DE_FRENTE=TODO.filter(x=>x[0]==='Mentiras'||x[0]==='En su cara');
+let D=DE_FRENTE,g=-1,sel=-1;
+const aro=document.getElementById('aro'),caja=document.getElementById('caja-aro'),CX=150,CY=140,R=104;
+const pon=(id,t)=>{document.getElementById(id).textContent=t};
+function boton(ico,txt,alt,dentro){
+const b=document.createElement('button');b.className='hb';b.setAttribute('aria-label',txt);
+const c=document.createElement('span');c.className='c';
+const i=document.createElement('i');i.className='ti ti-'+ico;i.setAttribute('aria-hidden','true');i.dataset.alt=alt;c.appendChild(i);
+const l=document.createElement('span');l.className='l';l.textContent=txt;
+b.appendChild(c);(dentro?c:b).appendChild(l);return b}
+function info(){
+if(g<0){pon('dn','Toca un grupo');pon('e1','');pon('d1','Después toca una acción para ver cómo reacciona él.');pon('e2','');pon('d2','')}
+else if(sel<0){pon('dn',D[g][0]);pon('e1','');pon('d1','Toca una acción para ver cómo reacciona él.');pon('e2','');pon('d2','')}
+else{const a=D[g][3][sel];pon('dn',a[3]);pon('e1','Si no se entera');pon('d1',a[4]);pon('e2','Si se entera o se repite');pon('d2',a[5])}}
+function pinta(quieto){
+aro.textContent='';
+const lista=g<0?D.map((x,k)=>({ico:x[2],txt:x[1],alt:x[1][0],fn:()=>{g=k;sel=-1;pinta();info()}})):D[g][3].map((a,k)=>({ico:a[2],txt:a[1],alt:String(a[0]),on:k===sel,fn:()=>{sel=k;pinta(true);info()}}));
+const c=g<0?boton('hand-finger','Elige','·',true):boton('arrow-left',D[g][1],'‹',true);
+c.classList.add('ctr');c.style.left=(CX-42)+'px';c.style.top=(CY-40)+'px';
+if(g>=0){c.setAttribute('aria-label','Volver a los grupos');c.onclick=()=>{g=-1;sel=-1;pinta();info()}}
+aro.appendChild(c);
+lista.forEach((it,k)=>{
+const b=boton(it.ico,it.txt,it.alt,false);if(it.on)b.classList.add('on');b.onclick=it.fn;
+const an=(-90+k*360/lista.length)*Math.PI/180,x=Math.round(CX+R*Math.cos(an))-38,y=Math.round(CY+R*Math.sin(an))-26;
+if(quieto){b.style.left=x+'px';b.style.top=y+'px'}
+else{b.style.left=(CX-38)+'px';b.style.top=(CY-26)+'px';b.style.opacity='0';requestAnimationFrame(()=>requestAnimationFrame(()=>{b.style.left=x+'px';b.style.top=y+'px';b.style.opacity='1'}))}
+aro.appendChild(b)});
+// Si un icono no carga, se ve el número de la acción en su lugar.
+aro.querySelectorAll('i').forEach(i=>{const v=getComputedStyle(i,'::before').content;if(!v||v==='none'||v==='normal'||v==='""'){i.className='';i.textContent=i.dataset.alt;i.style.fontStyle='normal';i.style.fontSize='16px'}})}
+function ajusta(){
+const w=caja.clientWidth;if(!w)return;
+const e=Math.min(1,w/300);aro.style.transform=e<1?'scale('+e.toFixed(3)+')':'';caja.style.height=Math.round(296*e)+'px'}
+let ultimo=null;
+avisos.push((p,ah)=>{if(p!=='menu')return;ajusta();if(ultimo!==ah){ultimo=ah;D=ah?DE_FRENTE:TODO;g=-1;sel=-1;pinta();info()}});
+addEventListener('resize',ajusta);
+})();
+
+// ---------- Movimiento del novio ----------
+(function(){
+const $=id=>document.getElementById(id),S=.85,G=192,TH=46,SH=44,UA=32,FA=28,TL=60;
+const st={x:120,dir:1,face:1,v:0,sit:0,ph:0,ph2:0,t:0,mode:'walk',hoy:false,pa:2,pt:0};
+const r=d=>d*Math.PI/180,mix=(a,b,w)=>a+(b-a)*w;
+const SENT={aN:85,kN:85,fN:0,aF:85,kF:85,fF:0,sN:28,eN:55,sF:28,eF:55,lean:-3};
+function meta(){
+if(st.hoy){
+if(st.sit>.5)return SENT;
+const A=Math.floor(st.ph2)%2===0,m=st.v>.5;
+return{aN:m?(A?16:-4):0,kN:m?4:0,fN:0,aF:m?(A?-4:16):0,kF:m?4:0,fF:0,sN:5,eN:6,sF:5,eF:6,lean:0}}
+const s=Math.sin(st.ph),c=Math.cos(st.ph),t=st.t;
+const pie=(a,b)=>-20*a*Math.min(1,Math.max(0,b+.3)*2);
+const W={aN:24*s,kN:6+52*Math.pow(Math.max(0,c),1.2),fN:pie(s,c),aF:-24*s,kF:6+52*Math.pow(Math.max(0,-c),1.2),fF:pie(-s,-c),sN:-20*s,eN:14+10*Math.max(0,-s),sF:20*s,eF:14+10*Math.max(0,s),lean:3};
+const I={aN:3,kN:2,fN:0,aF:-3,kF:2,fF:0,sN:3+1.5*Math.sin(t*.9),eN:8,sF:-2-1.5*Math.sin(t*.9),eF:8,lean:.6*Math.sin(t*.6)};
+const w=st.sit*st.sit*(3-2*st.sit),T={};
+for(const k in I)T[k]=mix(mix(I[k],W[k],st.v),SENT[k],w);
+return T}
+function pierna(a,k,f){
+const kx=Math.sin(r(a))*TH,ky=Math.cos(r(a))*TH,b=r(a-k),ax=kx+Math.sin(b)*SH,ay=ky+Math.cos(b)*SH,cf=Math.cos(r(f)),sf=Math.sin(r(f));
+const tx=ax-5*cf-4*sf,ty=ay-5*sf+4*cf,px=ax+14*cf-4*sf,py=ay+14*sf+4*cf;
+return{kx,ky,ax,ay,tx,ty,px,py,low:Math.max(ty,py)+4}}
+function L(id,x1,y1,x2,y2){const e=$(id);e.setAttribute('x1',x1.toFixed(1));e.setAttribute('y1',y1.toFixed(1));e.setAttribute('x2',x2.toFixed(1));e.setAttribute('y2',y2.toFixed(1))}
+function dibuja(){
+const T=meta(),N=pierna(T.aN,T.kN,T.fN),F=pierna(T.aF,T.kF,T.fF);
+const w=st.hoy?(st.sit>.5?1:0):st.sit*st.sit*(3-2*st.sit);
+let hy=-Math.max(N.low,F.low);
+if(st.hoy&&st.v>.5)hy-=Math.abs(Math.sin(st.ph2*Math.PI))*3;
+const fx=(N.ax+F.ax)/2,ox=-fx*w;
+const br=st.hoy?1:1+.014*Math.sin(st.t*1.85),todo=st.hoy?1+.004*(1+Math.sin(st.t*2.09)):1;
+const pon=(p,a,b,c2)=>{L(a,ox,hy,ox+p.kx,hy+p.ky);L(b,ox+p.kx,hy+p.ky,ox+p.ax,hy+p.ay);L(c2,ox+p.tx,hy+p.ty,ox+p.px,hy+p.py)};
+pon(F,'ft','fs','fo');pon(N,'nt','ns','no');
+const l=r(T.lean),shx=ox+Math.sin(l)*(TL-4),shy=hy-Math.cos(l)*(TL-4)*br;
+const brazo=(sh,el,u,f2,h)=>{const ex=shx+Math.sin(r(sh))*UA,ey=shy+Math.cos(r(sh))*UA,mx=ex+Math.sin(r(sh+el))*FA,my=ey+Math.cos(r(sh+el))*FA;L(u,shx,shy,ex,ey);L(f2,ex,ey,mx,my);$(h).setAttribute('cx',mx.toFixed(1));$(h).setAttribute('cy',my.toFixed(1))};
+brazo(T.sF,T.eF,'fu','ff','fh');brazo(T.sN,T.eN,'nu','nf','nh');
+$('tor').setAttribute('transform','translate('+ox.toFixed(1)+' '+hy.toFixed(1)+') rotate('+T.lean.toFixed(2)+') scale(1 '+br.toFixed(4)+')');
+const nod=st.hoy?0:1.5*Math.sin(2*st.ph)*st.v;
+$('cab').setAttribute('transform','translate(0 -62) rotate('+(-T.lean*.5+nod).toFixed(2)+')');
+$('ojo').setAttribute('ry',(2.2*(st.pt>0?.12:1)).toFixed(2));
+let f=st.face;if(Math.abs(f)<.03)f=f<0?-.03:.03;
+$('fig').setAttribute('transform','translate('+st.x.toFixed(1)+' '+G+') scale('+(S*f).toFixed(3)+' '+(S*todo).toFixed(4)+')');
+$('som').setAttribute('cx',(st.x+f*S*(ox+fx)).toFixed(1))}
+let antes=performance.now();
+function paso(ahora){
+const dt=Math.min(.05,(ahora-antes)/1000);antes=ahora;st.t+=dt;
+let wv=0,ws=0;const listo=Math.abs(st.face-st.dir)<.1;
+if(st.mode==='walk'){if(st.x<45&&st.dir<0)st.dir=1;if(st.x>212&&st.dir>0)st.dir=-1;wv=(listo&&st.sit<.08)?1:0}
+else if(st.mode==='sit'){const d=229-st.x;if(Math.abs(d)>2){st.dir=d>0?1:-1;wv=Math.abs(st.face-st.dir)<.1?1:0}else{st.x=229;st.dir=-1;ws=Math.abs(st.face+1)<.1?1:0}}
+if(st.hoy){st.v=wv;st.face=st.dir;st.sit=ws;if(wv){st.ph2+=dt*8;st.x+=st.dir*110*dt}}
+else{st.v+=(wv-st.v)*(1-Math.exp(-dt*7));st.face+=(st.dir-st.face)*(1-Math.exp(-dt*11));st.sit+=(ws-st.sit)*(1-Math.exp(-dt*5));
+const dp=st.v*5.6*dt;st.ph+=dp;st.x+=(st.face<0?-1:1)*19.8*dp;
+if(st.t>st.pa){st.pt=.13;st.pa=st.t+2.5+Math.random()*3}st.pt=Math.max(0,st.pt-dt)}
+if(st.hoy)st.pt=0;
+st.x=Math.max(30,Math.min(232,st.x));
+dibuja();requestAnimationFrame(paso)}
+function marca(){['walk','sit','idle'].forEach(m=>$('b-'+m).classList.toggle('on',st.mode===m));}
+$('b-walk').onclick=()=>{st.mode='walk';marca()};
+$('b-sit').onclick=()=>{st.mode='sit';marca()};
+$('b-idle').onclick=()=>{st.mode='idle';marca()};
+$('b-turn').onclick=()=>{if(st.mode==='sit'){st.mode='idle';marca()}st.dir=-st.dir};
+marca();requestAnimationFrame(paso);
+avisos.push((p,ah)=>{if(p==='mov')st.hoy=!ah});
+})();
+
+muestra();
+</script>
+</body>
+</html>
