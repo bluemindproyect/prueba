@@ -42,6 +42,8 @@ button{font:inherit;color:inherit;cursor:pointer;-webkit-tap-highlight-color:tra
 .mv{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin:14px 0 0}
 .mv button{min-height:44px;padding:0 16px;font-size:14px;background:#fff;border:1px solid var(--linea);border-radius:999px}
 .mv button.on{background:var(--verde-suave);border-color:var(--verde);color:var(--verde)}
+.eti{margin:18px 0 0}
+.mv.ani{margin-top:8px}
 </style>
 </head>
 <body>
@@ -71,11 +73,11 @@ button{font:inherit;color:inherit;cursor:pointer;-webkit-tap-highlight-color:tra
 </section>
 
 <section id="s-mov" class="oculto">
-<svg class="escena" viewBox="0 0 340 230" role="img" aria-label="El novio en un cuarto con una silla">
-<rect width="340" height="230" fill="#FAEEDA"/>
-<rect y="192" width="340" height="38" fill="#D1D1D1"/>
-<line x1="0" y1="192" x2="340" y2="192" stroke="#B3B3B3" stroke-width="1"/>
-<g stroke="#993C1D" stroke-width="5" stroke-linecap="round"><line x1="246" y1="154" x2="246" y2="190"/><line x1="284" y1="100" x2="284" y2="190"/><line x1="244" y1="154" x2="284" y2="154" stroke-width="7"/></g>
+<svg class="escena" viewBox="0 0 380 230" role="img" aria-label="El novio en un cuarto con una silla">
+<rect width="380" height="230" fill="#FAEEDA"/>
+<rect y="192" width="380" height="38" fill="#D1D1D1"/>
+<line x1="0" y1="192" x2="380" y2="192" stroke="#B3B3B3" stroke-width="1"/>
+<g id="silla" stroke="#993C1D" stroke-width="5" stroke-linecap="round"><line x1="246" y1="154" x2="246" y2="190"/><line x1="284" y1="100" x2="284" y2="190"/><line x1="244" y1="154" x2="284" y2="154" stroke-width="7"/></g>
 <ellipse id="som" cx="120" cy="194" rx="24" ry="4" fill="#878787" opacity="0.35"/>
 <g id="fig" stroke-linecap="round">
 <line id="fu" stroke="#085041" stroke-width="10"/><line id="ff" stroke="#F0997B" stroke-width="8"/><circle id="fh" r="4.5" fill="#F0997B"/>
@@ -83,15 +85,21 @@ button{font:inherit;color:inherit;cursor:pointer;-webkit-tap-highlight-color:tra
 <g id="tor">
 <path d="M-11 3 C-14 -22 -13 -48 -9 -61 C-4 -66 5 -66 9 -60 C14 -48 13 -22 11 3 Z" fill="#0F6E56"/>
 <path d="M-11 -3 L11 -3 L11 6 Q0 10 -11 6 Z" fill="#0C447C"/>
+<path id="arr" d="M-7 -44 L3 -41 M-8 -31 L5 -28 M-7 -18 L4 -15" fill="none" stroke="#085041" stroke-width="1.1" opacity="0"/>
+<path id="cue" d="M2 -64 L7 -54 L10 -62 Z" fill="#F0997B" opacity="0"/>
 <g id="cab" transform="translate(0 -62)">
 <rect x="-4" y="-11" width="8" height="13" fill="#F0997B"/>
 <ellipse cx="2" cy="-22" rx="11" ry="13" fill="#F5C4B3"/>
+<ellipse id="rub" cx="6" cy="-17" rx="4.5" ry="2.6" fill="#D85A30" opacity="0"/>
 <path d="M-9 -17 C-12 -30 -8 -38 3 -37 C9 -37 13 -33 13 -29 C8 -32 3 -31 0 -27 C-1 -22 -5 -18 -9 -17 Z" fill="#2C2C2C"/>
+<path id="apl" d="M2 -37 C9 -37 13.5 -33 13.5 -28 C10 -30 6 -30.5 1 -29.5 Z" fill="#2C2C2C" opacity="0"/>
+<path id="rev" d="M-5 -36 L-8 -41 M0 -37.5 L0 -43 M6 -36.5 L9 -41.5" fill="none" stroke="#2C2C2C" stroke-width="1.8" opacity="0"/>
 <ellipse cx="-1" cy="-21" rx="2" ry="3" fill="#F0997B"/>
 <ellipse id="ojo" cx="8" cy="-23" rx="1.6" ry="2.2" fill="#2C2C2C"/>
-<line x1="5" y1="-27.5" x2="11" y2="-27" stroke="#2C2C2C" stroke-width="1.2"/>
+<path id="oje" d="M5.6 -19.8 Q8 -18.4 10.4 -19.8" fill="none" stroke="#993C1D" stroke-width="0.9" opacity="0"/>
+<line id="cej" x1="5" y1="-27.5" x2="11" y2="-27" stroke="#2C2C2C" stroke-width="1.2"/>
 <path d="M13 -22 L16 -18.5 L12.5 -17.5" fill="#F5C4B3" stroke="#F0997B" stroke-width="0.8"/>
-<line x1="8" y1="-14" x2="12" y2="-14" stroke="#993C1D" stroke-width="1.2"/>
+<path id="boc" d="M8 -14 Q10 -14 12 -14" fill="none" stroke="#993C1D" stroke-width="1.2"/>
 </g>
 </g>
 <line id="nt" stroke="#0C447C" stroke-width="15"/><line id="ns" stroke="#0C447C" stroke-width="11"/><line id="no" stroke="#444444" stroke-width="8"/>
@@ -100,6 +108,12 @@ button{font:inherit;color:inherit;cursor:pointer;-webkit-tap-highlight-color:tra
 </svg>
 <div class="mv">
 <button id="b-walk">Caminar</button><button id="b-turn">Girar</button><button id="b-sit">Sentarse</button><button id="b-idle">Quieto</button>
+</div>
+<div id="animos">
+<p class="ayuda eti">Estado de ánimo</p>
+<div class="mv ani">
+<button id="a-confiado">Confiado</button><button id="a-desconfiado">Desconfiado</button><button id="a-triste">Triste</button><button id="a-furioso">Furioso</button><button id="a-perdido">Perdido</button>
+</div>
 </div>
 </section>
 </div>
@@ -111,7 +125,7 @@ button{font:inherit;color:inherit;cursor:pointer;-webkit-tap-highlight-color:tra
 // Página de pruebas. No usa nada del juego: se puede borrar sin romper nada.
 const NOTAS={
 menu:{antes:'Como te lo enseñé primero: todo en botones, también irte con otro.',ahora:'Solo lo que le dices o le haces de frente. Irte con alguien ya no es botón.'},
-mov:{antes:'Como se mueve hoy en el juego: dos posturas y giro de golpe.',ahora:'Camina, gira y se sienta suave. También respira y parpadea.'}
+mov:{antes:'Como se mueve hoy en el juego: dos posturas y giro de golpe.',ahora:'Elige un estado de ánimo. Luego prueba caminar, sentarse y pararse.'}
 };
 const vista={prueba:'menu',ahora:{menu:true,mov:true}};
 const avisos=[];
@@ -175,66 +189,154 @@ addEventListener('resize',ajusta);
 
 // ---------- Movimiento del novio ----------
 (function(){
-const $=id=>document.getElementById(id),S=.85,G=192,TH=46,SH=44,UA=32,FA=28,TL=60;
-const st={x:120,dir:1,face:1,v:0,sit:0,ph:0,ph2:0,t:0,mode:'walk',hoy:false,pa:2,pt:0};
-const r=d=>d*Math.PI/180,mix=(a,b,w)=>a+(b-a)*w;
-const SENT={aN:85,kN:85,fN:0,aF:85,kF:85,fF:0,sN:28,eN:55,sF:28,eF:55,lean:-3};
+const $=id=>document.getElementById(id),S=.85,G=192,TH=46,SH=44,UA=32,FA=28,TL=60,SILLA=229;
+const r=d=>d*Math.PI/180,mix=(a,b,w)=>a+(b-a)*w,lim=(v,a,b)=>Math.max(a,Math.min(b,v)),azar=()=>Math.random();
+// Cada estado de ánimo cambia estos números. Lo que no se nombra queda como en BASE.
+const BASE={vel:1,zanc:24,rod:52,pie:1,braz:20,codo:14,incl:3,cab:0,homb:0,puno:0,resp:1.85,amp:.014,ojo:1,cejaA:0,cejaB:0,boca:0,rubor:0,arr:7,giro:11,sienta:5,recarga:-3,orilla:0,hunde:0,sombra:1,despeinado:0,aplastado:0,arrugas:0,cuello:0,ojeras:0,zapato:0,tiembla:0,ritmo:0,peso:0,frota:0,mece:0,cruza:0,mira:0,habla:0,dispar:0,parpMin:2.5,parpMax:5.5,parpDur:.13};
+const CAMBIOS={
+confiado:{braz:24,cab:-4,resp:1.3,amp:.02,boca:1.8,recarga:-10,ritmo:1,giro:9},
+desconfiado:{vel:.7,zanc:18,rod:44,pie:.8,braz:5,codo:64,incl:6,cab:3,homb:-3,resp:2.6,amp:.008,ojo:.5,cejaA:1,cejaB:1.4,boca:.3,arr:6,giro:7,sienta:4,recarga:8,orilla:9,peso:1,cruza:1,mira:1,parpMin:5,parpMax:9},
+triste:{vel:.48,zanc:13,rod:20,pie:.2,braz:3,codo:4,incl:10,cab:22,homb:3.5,resp:1,amp:.02,ojo:.7,cejaA:1,cejaB:-1.6,boca:-1.8,arr:2.2,giro:3.2,sienta:3,recarga:16,hunde:1,sombra:.78,aplastado:1,arrugas:1,ojeras:1,parpMin:2,parpMax:4,parpDur:.34},
+furioso:{vel:1.12,zanc:30,rod:58,pie:1.1,braz:12,codo:34,incl:8,cab:7,homb:-4,puno:1.2,resp:4.4,amp:.03,ojo:.8,cejaA:-1.5,cejaB:2.2,boca:-.4,rubor:.45,arr:30,giro:40,sienta:16,recarga:5,sombra:1.05,despeinado:1,cuello:1,tiembla:1,parpMin:8,parpMax:14},
+perdido:{vel:.8,zanc:18,rod:40,pie:.7,braz:8,codo:18,incl:2,cab:-2,resp:2.2,amp:.012,ojo:1.25,cejaA:-1.6,cejaB:-1.2,arr:5,giro:6,sienta:6,recarga:2,despeinado:.6,arrugas:.6,zapato:1,frota:1,mece:1,mira:1,habla:1,dispar:1}
+};
+const ANIMOS={};for(const a in CAMBIOS)ANIMOS[a]=Object.assign({},BASE,CAMBIOS[a]);
+const q=Object.assign({},BASE);
+const st={x:120,dir:1,dirB:1,tB:0,face:1,v:0,sit:0,ph:0,ph2:0,t:0,fr:0,mode:'walk',hoy:false,animo:'confiado',pa:2,pt:0,
+ev:2,pau:0,look:0,hw:1,tb:1,bs:1,ex:0,te:1,bote:0,gol:0,est:0,ts:4,sus:0,ca:0,caT:0,de:0,deT:0};
+const ola=(v,d)=>v>0?Math.sin(Math.PI*(1-v/d)):0;
 function meta(){
 if(st.hoy){
-if(st.sit>.5)return SENT;
+if(st.sit>.5)return{aN:85,kN:85,fN:0,aF:85,kF:85,fF:0,sN:28,eN:55,sF:28,eF:55,lean:-3};
 const A=Math.floor(st.ph2)%2===0,m=st.v>.5;
 return{aN:m?(A?16:-4):0,kN:m?4:0,fN:0,aF:m?(A?-4:16):0,kF:m?4:0,fF:0,sN:5,eN:6,sF:5,eF:6,lean:0}}
 const s=Math.sin(st.ph),c=Math.cos(st.ph),t=st.t;
-const pie=(a,b)=>-20*a*Math.min(1,Math.max(0,b+.3)*2);
-const W={aN:24*s,kN:6+52*Math.pow(Math.max(0,c),1.2),fN:pie(s,c),aF:-24*s,kF:6+52*Math.pow(Math.max(0,-c),1.2),fF:pie(-s,-c),sN:-20*s,eN:14+10*Math.max(0,-s),sF:20*s,eF:14+10*Math.max(0,s),lean:3};
-const I={aN:3,kN:2,fN:0,aF:-3,kF:2,fF:0,sN:3+1.5*Math.sin(t*.9),eN:8,sF:-2-1.5*Math.sin(t*.9),eF:8,lean:.6*Math.sin(t*.6)};
+const pie=(a,b)=>-20*q.pie*a*Math.min(1,Math.max(0,b+.3)*2);
+// Caminar
+const W={aN:q.zanc*s,kN:6+q.rod*Math.pow(Math.max(0,c),1.2),fN:pie(s,c),aF:-q.zanc*s,kF:6+q.rod*Math.pow(Math.max(0,-c),1.2),fF:pie(-s,-c),
+sN:-q.braz*s+14*q.cruza,eN:q.codo+10*Math.max(0,-s),sF:q.braz*s+14*q.cruza,eF:q.codo+10*Math.max(0,s),lean:q.incl};
+// Quieto de pie
+const bal=q.peso*Math.sin(t*1.1),fro=3*Math.sin(t*7);
+const I={aN:3+2.5*bal,kN:2+4*Math.max(0,bal),fN:-14*q.ritmo*Math.max(0,Math.sin(t*6.2)),aF:-3+2.5*bal,kF:2+4*Math.max(0,-bal),fF:0,
+sN:3+1.5*Math.sin(t*.9),eN:8+(q.codo-14)*.6,sF:-2-1.5*Math.sin(t*.9),eF:8+(q.codo-14)*.6,lean:.6*Math.sin(t*.6)+q.incl*.5-1.5};
+// Sentado
+const Z={aN:85,kN:85+3*q.tiembla*Math.sin(t*24),fN:0,aF:85,kF:85,fF:0,sN:28,eN:55,sF:28,eF:55,lean:q.recarga+4*q.mece*Math.sin(t*1.7)};
+for(const P of [I,Z]){
+P.sN=mix(P.sN,22,q.cruza);P.eN=mix(P.eN,105,q.cruza);P.sF=mix(P.sF,26,q.cruza);P.eF=mix(P.eF,100,q.cruza);
+P.sN=mix(P.sN,24+fro,q.frota);P.eN=mix(P.eN,78,q.frota);P.sF=mix(P.sF,26-fro,q.frota);P.eF=mix(P.eF,74,q.frota)}
+Z.sN=mix(Z.sN,40,q.hunde);Z.eN=mix(Z.eN,16,q.hunde);Z.sF=mix(Z.sF,38,q.hunde);Z.eF=mix(Z.eF,18,q.hunde);
 const w=st.sit*st.sit*(3-2*st.sit),T={};
-for(const k in I)T[k]=mix(mix(I[k],W[k],st.v),SENT[k],w);
+for(const k in I)T[k]=mix(mix(I[k],W[k],st.v),Z[k],w);
+// Al pararse confiado, se estira
+const e=ola(st.est,1.5);
+if(e>0){T.sN=mix(T.sN,172,e);T.eN=mix(T.eN,10,e);T.sF=mix(T.sF,164,e);T.eF=mix(T.eF,14,e);T.lean=mix(T.lean,-6,e)}
 return T}
 function pierna(a,k,f){
 const kx=Math.sin(r(a))*TH,ky=Math.cos(r(a))*TH,b=r(a-k),ax=kx+Math.sin(b)*SH,ay=ky+Math.cos(b)*SH,cf=Math.cos(r(f)),sf=Math.sin(r(f));
 const tx=ax-5*cf-4*sf,ty=ay-5*sf+4*cf,px=ax+14*cf-4*sf,py=ay+14*sf+4*cf;
 return{kx,ky,ax,ay,tx,ty,px,py,low:Math.max(ty,py)+4}}
-function L(id,x1,y1,x2,y2){const e=$(id);e.setAttribute('x1',x1.toFixed(1));e.setAttribute('y1',y1.toFixed(1));e.setAttribute('x2',x2.toFixed(1));e.setAttribute('y2',y2.toFixed(1))}
+const at=(id,k,v)=>$(id).setAttribute(k,typeof v==='number'?v.toFixed(2):v);
+function L(id,x1,y1,x2,y2){at(id,'x1',x1);at(id,'y1',y1);at(id,'x2',x2);at(id,'y2',y2)}
 function dibuja(){
-const T=meta(),N=pierna(T.aN,T.kN,T.fN),F=pierna(T.aF,T.kF,T.fF);
+const T=meta(),N=pierna(T.aN,T.kN,T.fN),F=pierna(T.aF,T.kF,T.fF),t=st.t;
 const w=st.hoy?(st.sit>.5?1:0):st.sit*st.sit*(3-2*st.sit);
 let hy=-Math.max(N.low,F.low);
 if(st.hoy&&st.v>.5)hy-=Math.abs(Math.sin(st.ph2*Math.PI))*3;
-const fx=(N.ax+F.ax)/2,ox=-fx*w;
-const br=st.hoy?1:1+.014*Math.sin(st.t*1.85),todo=st.hoy?1+.004*(1+Math.sin(st.t*2.09)):1;
+hy-=5*st.bote*Math.abs(Math.sin(st.bote*10));
+const fx=(N.ax+F.ax)/2,ox=-fx*w+q.orilla*w+1.5*q.peso*Math.sin(t*1.1)*(1-w);
+const sus=ola(st.sus,1.6);
+const br=st.hoy?1:(1+q.amp*Math.sin(st.fr)+.04*sus)*(1-.04*q.hunde*w),todo=st.hoy?1+.004*(1+Math.sin(t*2.09)):1;
 const pon=(p,a,b,c2)=>{L(a,ox,hy,ox+p.kx,hy+p.ky);L(b,ox+p.kx,hy+p.ky,ox+p.ax,hy+p.ay);L(c2,ox+p.tx,hy+p.ty,ox+p.px,hy+p.py)};
 pon(F,'ft','fs','fo');pon(N,'nt','ns','no');
-const l=r(T.lean),shx=ox+Math.sin(l)*(TL-4),shy=hy-Math.cos(l)*(TL-4)*br;
-const brazo=(sh,el,u,f2,h)=>{const ex=shx+Math.sin(r(sh))*UA,ey=shy+Math.cos(r(sh))*UA,mx=ex+Math.sin(r(sh+el))*FA,my=ey+Math.cos(r(sh+el))*FA;L(u,shx,shy,ex,ey);L(f2,ex,ey,mx,my);$(h).setAttribute('cx',mx.toFixed(1));$(h).setAttribute('cy',my.toFixed(1))};
+const l=r(T.lean),shx=ox+Math.sin(l)*(TL-4),shy=hy-Math.cos(l)*(TL-4)*br+q.homb-2.5*sus;
+const tie=q.tiembla*.9*Math.sin(t*43);
+const brazo=(sh,el,u,f2,h)=>{const ex=shx+Math.sin(r(sh))*UA,ey=shy+Math.cos(r(sh))*UA,mx=ex+Math.sin(r(sh+el))*FA+tie,my=ey+Math.cos(r(sh+el))*FA;L(u,shx,shy,ex,ey);L(f2,ex,ey,mx,my);at(h,'cx',mx);at(h,'cy',my);at(h,'r',4.5+q.puno)};
 brazo(T.sF,T.eF,'fu','ff','fh');brazo(T.sN,T.eN,'nu','nf','nh');
-$('tor').setAttribute('transform','translate('+ox.toFixed(1)+' '+hy.toFixed(1)+') rotate('+T.lean.toFixed(2)+') scale(1 '+br.toFixed(4)+')');
-const nod=st.hoy?0:1.5*Math.sin(2*st.ph)*st.v;
-$('cab').setAttribute('transform','translate(0 -62) rotate('+(-T.lean*.5+nod).toFixed(2)+')');
-$('ojo').setAttribute('ry',(2.2*(st.pt>0?.12:1)).toFixed(2));
+at('tor','transform','translate('+ox.toFixed(1)+' '+hy.toFixed(1)+') rotate('+T.lean.toFixed(2)+') scale(1 '+br.toFixed(4)+')');
 let f=st.face;if(Math.abs(f)<.03)f=f<0?-.03:.03;
-$('fig').setAttribute('transform','translate('+st.x.toFixed(1)+' '+G+') scale('+(S*f).toFixed(3)+' '+(S*todo).toFixed(4)+')');
-$('som').setAttribute('cx',(st.x+f*S*(ox+fx)).toFixed(1))}
+// La cabeza puede voltear antes que el cuerpo
+let hx=mix(1,lim(st.hw/f,-1,1),q.mira);if(Math.abs(hx)<.08)hx=hx<0?-.08:.08;
+const nod=st.hoy?0:1.5*Math.sin(2*st.ph)*st.v;
+at('cab','transform','translate(0 -62) rotate('+(-T.lean*.5+nod+q.cab-6*sus).toFixed(2)+') scale('+hx.toFixed(3)+' 1)');
+// Cara
+at('ojo','ry',2.2*q.ojo*(st.pt>0?.12:1));at('ojo','cx',8+st.ex);
+at('cej','y1',-27.5+q.cejaA);at('cej','y2',-27+q.cejaB);
+const bo=-14+1.6*q.boca+q.habla*1.1*Math.sin(t*9)*(Math.sin(t*1.3)>-.2?1:0);
+at('boc','d','M8 -14 Q10 '+bo.toFixed(2)+' 12 -14');
+at('rub','opacity',q.rubor);at('oje','opacity',.7*q.ojeras);at('rev','opacity',lim(q.despeinado,0,1));at('apl','opacity',lim(q.aplastado,0,1));
+at('arr','opacity',lim(q.arrugas,0,1));at('cue','opacity',lim(q.cuello,0,1));
+at('no','stroke',q.zapato>.5?'#B4B2A9':'#444444');
+const tx=st.x+1.3*st.gol*Math.sin(t*70);
+at('fig','transform','translate('+tx.toFixed(1)+' '+G+') scale('+(S*f).toFixed(3)+' '+(S*todo).toFixed(4)+')');
+at('som','cx',st.x+f*S*(ox+fx));at('som','rx',24*q.sombra);
+at('silla','transform','translate('+st.de.toFixed(1)+' 0) rotate('+(84*st.ca).toFixed(1)+' 284 190)')}
 let antes=performance.now();
 function paso(ahora){
 const dt=Math.min(.05,(ahora-antes)/1000);antes=ahora;st.t+=dt;
-let wv=0,ws=0;const listo=Math.abs(st.face-st.dir)<.1;
-if(st.mode==='walk'){if(st.x<45&&st.dir<0)st.dir=1;if(st.x>212&&st.dir>0)st.dir=-1;wv=(listo&&st.sit<.08)?1:0}
-else if(st.mode==='sit'){const d=229-st.x;if(Math.abs(d)>2){st.dir=d>0?1:-1;wv=Math.abs(st.face-st.dir)<.1?1:0}else{st.x=229;st.dir=-1;ws=Math.abs(st.face+1)<.1?1:0}}
-if(st.hoy){st.v=wv;st.face=st.dir;st.sit=ws;if(wv){st.ph2+=dt*8;st.x+=st.dir*110*dt}}
-else{st.v+=(wv-st.v)*(1-Math.exp(-dt*7));st.face+=(st.dir-st.face)*(1-Math.exp(-dt*11));st.sit+=(ws-st.sit)*(1-Math.exp(-dt*5));
-const dp=st.v*5.6*dt;st.ph+=dp;st.x+=(st.face<0?-1:1)*19.8*dp;
-if(st.t>st.pa){st.pt=.13;st.pa=st.t+2.5+Math.random()*3}st.pt=Math.max(0,st.pt-dt)}
-if(st.hoy)st.pt=0;
+const an=st.hoy?'':st.animo,M=st.hoy?BASE:ANIMOS[st.animo],kq=1-Math.exp(-dt*4.5);
+for(const k in q)q[k]+=(M[k]-q[k])*kq;
+let wv=0,ws=0,velx=1,hwT=st.dir;
+// Desconfiado: el cuerpo gira un momento después que la cabeza
+if(st.dir!==st.dirB){if(an==='desconfiado'){st.tB+=dt;if(st.tB>.45){st.dirB=st.dir;st.tB=0}}else{st.dirB=st.dir;st.tB=0}}else st.tB=0;
+const listo=st.dirB===st.dir&&Math.abs(st.face-st.dirB)<.1;
+if(st.pau>0)st.pau-=dt;
+if(st.mode==='walk'){
+if(st.x<45&&st.dir<0)st.dir=1;if(st.x>212&&st.dir>0)st.dir=-1;
+wv=(listo&&st.sit<.08)?1:0;
+if(an==='desconfiado'){ // se detiene y mira hacia atrás
+if(st.pau>0){wv=0;if(st.pau>.25&&st.pau<.85)hwT=-st.dir}else{st.ev-=dt;if(st.ev<=0){st.pau=1.1;st.ev=2.6+azar()*2}}}
+if(an==='perdido'){ // cambia de rumbo o se queda parado sin motivo
+velx=1+.35*Math.sin(st.t*2.3);
+if(st.pau>0)wv=0;else{st.ev-=dt;if(st.ev<=0){if(azar()<.55)st.dir=-st.dir;else st.pau=.8;st.ev=1.1+azar()*1.8}}}
+}else if(st.mode==='sit'){
+const d=SILLA-st.x;
+if(Math.abs(d)>.5){st.dir=d>0?1:-1;wv=listo?1:0}
+else{st.x=SILLA;st.dir=-1;ws=(st.dirB===-1&&Math.abs(st.face+1)<.1&&st.ca<.05)?1:0;
+if(an==='perdido'&&ws){if(st.pau>0)ws=0;else{st.ev-=dt;if(st.ev<=0){st.pau=1.4;st.ev=3+azar()*2}}} // se sienta y se vuelve a parar
+if(an==='desconfiado'&&ws){st.ev-=dt;if(st.ev<=0){st.look=.8;st.ev=2.5+azar()*2}}}
+}else{
+if(an==='desconfiado'){st.ev-=dt;if(st.ev<=0){st.look=.9;st.ev=2.4+azar()*2}}
+if(an==='perdido'){st.ev-=dt;if(st.ev<=0){st.dir=-st.dir;st.ev=1.8+azar()*1.8}}}
+if(st.look>0){st.look-=dt;hwT=-st.dir}
+if(an==='perdido'&&st.v<.3){st.tb-=dt;if(st.tb<=0){st.bs=-st.bs;st.tb=.8+azar()*1.1}hwT=st.dir*st.bs} // busca con la mirada
+if(st.est>0){st.est=Math.max(0,st.est-dt);wv=0}
+if(st.hoy){st.v=wv;st.dirB=st.dir;st.face=st.dir;st.sit=ws;st.hw=st.dir;if(wv){st.ph2+=dt*8;st.x+=st.dir*110*dt}st.pt=0;st.ex=0}
+else{
+st.v+=(wv-st.v)*(1-Math.exp(-dt*q.arr));st.face+=(st.dirB-st.face)*(1-Math.exp(-dt*q.giro));
+const s0=st.sit;st.sit+=(ws-st.sit)*(1-Math.exp(-dt*q.sienta));
+if(s0<.9&&st.sit>=.9){if(an==='confiado')st.bote=1;if(an==='furioso'){st.gol=1;st.deT=6}} // cae en la silla
+if(s0>.5&&st.sit<=.5&&st.mode!=='sit'){if(an==='confiado')st.est=1.5;if(an==='furioso')st.caT=1} // se para
+const dp=st.v*5.6*q.vel*velx*dt*(1+.25*q.dispar*Math.sin(st.ph));st.ph+=dp;
+const x0=st.x;st.x+=(st.face<0?-1:1)*19.8*(q.zanc/24)*dp;
+if(st.mode==='sit'&&(SILLA-x0)*(SILLA-st.x)<=0)st.x=SILLA;
+st.hw+=(hwT-st.hw)*(1-Math.exp(-dt*12));
+const quieta=an==='desconfiado'&&(st.pau>0||st.look>0); // aguanta el aire
+st.fr+=dt*q.resp*(quieta?.15:1);
+if(st.t>st.pa){st.pt=q.parpDur;st.pa=st.t+q.parpDur+((an==='perdido'&&azar()<.5)?.25:q.parpMin+azar()*(q.parpMax-q.parpMin))}
+st.pt=Math.max(0,st.pt-dt);
+if(an==='desconfiado'){st.te-=dt;if(st.te<=0){st.ex=[-1.3,0,1.3][Math.floor(azar()*3)];st.te=.5+azar()*.9}}
+else if(an==='perdido')st.ex=1.1*Math.sin(st.t*1.3)+.5*Math.sin(st.t*2.9);
+else st.ex*=.9;
+if(an==='triste'){st.ts-=dt;if(st.ts<=0){st.sus=1.6;st.ts=4+azar()*3}}
+st.sus=Math.max(0,st.sus-dt);st.bote=Math.max(0,st.bote-dt*1.6);st.gol=Math.max(0,st.gol-dt*3)}
+if(an!=='furioso'||st.mode==='sit'){st.caT=0}
+if(an!=='furioso'||st.sit<.3)st.deT=0;
+st.ca+=(st.caT-st.ca)*(1-Math.exp(-dt*(st.caT?9:5)));st.de+=(st.deT-st.de)*(1-Math.exp(-dt*(st.deT?22:5)));
 st.x=Math.max(30,Math.min(232,st.x));
 dibuja();requestAnimationFrame(paso)}
-function marca(){['walk','sit','idle'].forEach(m=>$('b-'+m).classList.toggle('on',st.mode===m));}
-$('b-walk').onclick=()=>{st.mode='walk';marca()};
-$('b-sit').onclick=()=>{st.mode='sit';marca()};
-$('b-idle').onclick=()=>{st.mode='idle';marca()};
-$('b-turn').onclick=()=>{if(st.mode==='sit'){st.mode='idle';marca()}st.dir=-st.dir};
+const LISTA=['confiado','desconfiado','triste','furioso','perdido'];
+function marca(){
+['walk','sit','idle'].forEach(m=>$('b-'+m).classList.toggle('on',st.mode===m));
+LISTA.forEach(a=>$('a-'+a).classList.toggle('on',st.animo===a));
+$('animos').classList.toggle('oculto',st.hoy)}
+function modo(m){st.mode=m;st.ev=1.2;st.pau=0;st.look=0;marca()}
+$('b-walk').onclick=()=>modo('walk');
+$('b-sit').onclick=()=>modo('sit');
+$('b-idle').onclick=()=>modo('idle');
+$('b-turn').onclick=()=>{if(st.mode==='sit')modo('idle');st.dir=-st.dir};
+LISTA.forEach(a=>{$('a-'+a).onclick=()=>{st.animo=a;st.ev=1.2;st.pau=0;st.look=0;st.est=0;marca()}});
 marca();requestAnimationFrame(paso);
-avisos.push((p,ah)=>{if(p==='mov')st.hoy=!ah});
+avisos.push((p,ah)=>{if(p==='mov'){st.hoy=!ah;marca()}});
 })();
 
 muestra();
