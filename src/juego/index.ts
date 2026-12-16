@@ -10,6 +10,14 @@
  *   │   └─ ajustes.ts                      tipos y ayudas para leer el JSON
  *   ├─ editor/editor-panel.tsx      ← página /editor: edita ajustes.json con vista previa y guarda el código
  *   ├─ juego-principal.tsx          ← la pantalla del juego: une muñecos, escenario, reacciones y guardado
+ *   ├─ pantalla-principal/          ← las piezas de la pantalla del juego
+ *   │   ├─ ayudas.ts                       tipos, tablas y funciones chicas
+ *   │   ├─ armar-gente.ts                  quién se dibuja en el cuarto
+ *   │   ├─ armar-acciones.ts               qué botones salen (bolita y abajo)
+ *   │   ├─ menu-del-paseo.tsx              el menú ☰
+ *   │   ├─ quien-esta-cerca.tsx            la línea de abajo (quién está cerca)
+ *   │   ├─ usar-guias-del-paseo.ts         cuándo sale cada parte del tutorial
+ *   │   └─ usar-reloj-y-pantalla.ts        el reloj del juego, pantalla completa, lo que se va solo
  *   │
  *   ├─ cuerpo3d/                    ← EL CUERPO 3D de ella y de él (articulaciones, medidas, ropa, caras)
  *   │   └─ cuerpo-3d.ts                    lo usan `Cuerpo` y `CuerpoChico`; acepta las poses de siempre

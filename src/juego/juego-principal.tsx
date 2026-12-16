@@ -1,33 +1,23 @@
 'use client';
 
-import Link from 'next/link';
-import { useEffect, useMemo, useRef, useState } from 'react';
-import type { ReactNode } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Escenario } from './escenario/escenario-caminar';
 import type { Camara, Foco } from './escenario/escenario-caminar';
-import type { Burbuja, Figura } from './escenario/escenario-caminar';
+import type { Burbuja } from './escenario/escenario-caminar';
 import { Momento } from './escenas/escena-momento-intimo';
 import type { ResiduoFin } from './escenas/escena-momento-intimo';
 import { MapaDeLaCiudad } from './escenario/mapa-de-la-ciudad';
 import type { ZonaEnMapa } from './escenario/mapa-de-la-ciudad';
 import { ProbadorDeLaChica } from './chica/probador-de-la-chica';
 import type { BolitaDatos } from './escenario/bolita-menu-acciones';
-import { AJUSTES, accion as accionAjuste } from './ajustes/ajustes';
 import type { Efecto } from './animaciones/animacion-abrazo';
-import { mostrarGuia, pausarGuias, yaVista } from './ui/guia-tutorial';
-import type { PasoGuia } from './ui/guia-tutorial';
-import { ETAPAS, LOOK_EL, LOOK_INTERNADO, LOOK_PRESO, T, ZONAS } from './datos/datos-lugares-personas-y-tiempos';
+import { LOOK_EL, T } from './datos/datos-lugares-personas-y-tiempos';
 import type { Persona } from './datos/datos-lugares-personas-y-tiempos';
-import { gestoDeEl, gestoPorId } from './caras/caras-lista-de-gestos';
-import { CHICO_PARADO } from './chico/chico-cuerpo-y-poses';
-import type { Gesto } from './caras/caras-lista-de-gestos';
+import { gestoDeEl } from './caras/caras-lista-de-gestos';
 import {
-  avanzar,
-  dejarPista,
-  distante,
   cercaniaVista,
+  distante,
   elAqui,
-  elCerca,
   etapaDe,
   fmt,
   fresco,
@@ -41,19 +31,15 @@ import {
   nuevoCiclo,
   personas,
   presentes,
-  puedeCambiar,
   responder,
   revivir,
   seducir,
   siguientePaso,
   ternura,
-  tick,
   tramoEl,
-  zonaDe,
 } from './reacciones/reacciones-del-mundo';
-import type { Aviso, Estado, Limpieza } from './reacciones/reacciones-del-mundo';
-import { abrirVisita, lugaresDelMapa, nivelSufrimiento } from './reacciones/encierro';
-import { abrirCartera, pedirGym, puedeAscensor, puedeCartera, puedeGym, subirAscensor } from './reacciones/salidas';
+import type { Estado, Limpieza } from './reacciones/reacciones-del-mundo';
+import { lugaresDelMapa } from './reacciones/encierro';
 import { velorioAbierto } from './reacciones/finales';
 import { anchoDe, luzDe, posiciones, puertasDe } from './escenario/escenario-cuartos-medidas';
 import { carasAbrazo } from './reacciones/reacciones-caras-abrazo';
@@ -69,21 +55,27 @@ import { planSeguir, seguirCon } from './reacciones/te-cacha';
 import { BurbujaEl, Medallon } from './ui/medallon';
 import { BotonLlamarYa, BotonTelefono, Telefono } from './ui/telefono/telefono';
 import type { AppId } from './datos/textos-telefono-iphone';
-import { echarSeguro, puedeSeguro, quitarSeguro } from './reacciones/puerta';
-import { corregir, marcarEncuentro, situacionVestir, tieneEspejo } from './reacciones/cuerpo';
-import { conjuntoDe, enArmario, lavar, marcarResiduo, puesta, quitarLenceria, recogerTodo, sinBano, situacionLenceria, tiradasAqui } from './reacciones/lenceria';
+import { marcarEncuentro, situacionVestir } from './reacciones/cuerpo';
+import { conjuntoDe, marcarResiduo, puesta, sinBano, tiradasAqui } from './reacciones/lenceria';
 import { metaDelMomento } from './reacciones/coartadas';
 import { verActo } from './reacciones/contactos';
-import { arrastrar, atar, bultosAqui, caidosAqui, casquilloAqui, darAPreso, disparar, elTirado, embolsar, limpiarSangre, pedirSoltar, presosAqui, puedeDisparar, puedeSedar, quitarCinta, rastrosArma, recogerCasquillo, rematar, resumenMochila, sacarBolsas, sacarCuerpo, sangreAqui, sedar, taparBoca } from './reacciones/arma-y-sotano';
-import { ETIQUETA } from './datos/textos-arma-y-sotano';
+import { elTirado } from './reacciones/arma-y-sotano';
 import { irEnTaxi } from './reacciones/taxi';
 import type { Fuente } from './reacciones/sistemas-estado';
-import { despuesDelMomento, probLlamada, rastrosEncuentro, temblando } from './reacciones/encuentro-extra';
+import { despuesDelMomento, probLlamada, temblando } from './reacciones/encuentro-extra';
 import { LLAMADA_ACTO } from './datos/textos-encuentro';
 import type { ExtraMomento } from './reacciones/encuentro-extra';
 import { CON_EL, FIN_TOAST } from './datos/textos-pantalla-sistemas';
 import { usePersistentState } from '@/lib/use-persistent-state';
 import { cn } from '@/lib/cn';
+import { CLAVE, FRASES_BULTO, TITULO_AVISO, TITULO_FINAL, conVeces, gesto, listaDeRastros, paraGlobo, zonaNombre } from './pantalla-principal/ayudas';
+import type { Acc, EnCurso } from './pantalla-principal/ayudas';
+import { armarGente } from './pantalla-principal/armar-gente';
+import { FUERA_DEL_ACTO, armarAcciones } from './pantalla-principal/armar-acciones';
+import { MenuDelPaseo } from './pantalla-principal/menu-del-paseo';
+import { QuienEstaCerca } from './pantalla-principal/quien-esta-cerca';
+import { useGuiasDelPaseo, verGuiaOtraVez } from './pantalla-principal/usar-guias-del-paseo';
+import { usePantallaCompleta, useQuitarDespues, useReloj, useVisibleUnRato } from './pantalla-principal/usar-reloj-y-pantalla';
 import styles from './juego-principal.module.css';
 
 /**
@@ -91,139 +83,16 @@ import styles from './juego-principal.module.css';
  * abajo dice quién está cerca y qué puedes hacer. Une el escenario, la invitación, el momento
  * a solas, el resultado, el mapa, los avisos de él, el menú, la guía y el guardado en la nube.
  * Usa la misma partida que «El mundo»: se sigue donde te quedaste.
+ *
+ * Las piezas grandes viven en `pantalla-principal/`:
+ *   ayudas.ts              tipos, tablas y funciones chicas
+ *   armar-gente.ts         quién se dibuja en el cuarto
+ *   armar-acciones.ts      qué botones salen (bolita y abajo)
+ *   menu-del-paseo.tsx     el menú ☰
+ *   quien-esta-cerca.tsx   la línea de abajo
+ *   usar-guias-del-paseo   cuándo sale cada parte del tutorial
+ *   usar-reloj-y-pantalla  el reloj del juego, pantalla completa y lo que se va solo
  */
-
-const CLAVE = 'a-sus-espaldas-mundo-v1';
-
-/** Cara de cada quien según cómo es. */
-/** Lo que dice Daniel cuando a alguien con quien ella ya estuvo se le para al verla pasar. */
-const FRASES_BULTO: readonly ((n: string) => string)[] = [
-  (n) => `¿Y a ${n} qué le pasa contigo?`,
-  (n) => `¿Por qué ${n} se pone así cuando pasas?`,
-  (n) => `${n} no te quita los ojos de encima…`,
-  (n) => `¿Qué hay entre tú y ${n}?`,
-];
-
-const GESTO_OTRO: Record<Persona['rasgo'], string> = { timido: 'timido', ingenuo: 'embobado', culpa: 'dudoso', miedo: 'ansiosootro' };
-
-const TITULO_AVISO: Record<Aviso['tipo'], string> = {
-  mensaje: '📱 Te escribe',
-  busca: '👣 Te está buscando',
-  sorpresa: '🎁 Una sorpresa',
-  descubierto: '💔 Te descubrió',
-  nota: '📝 Nota',
-};
-
-const TITULO_FINAL: Record<Final, string> = { completo: 'Nadie se enteró', parado: 'Por poco', visto: 'Te vio' };
-
-
-const GUIA_INICIO: readonly PasoGuia[] = [
-  {
-    el: '[data-tour="escena"]',
-    titulo: 'Camina con el dedo',
-    texto: 'Toca la pantalla o deja el dedo donde quieras ir, y ella camina hacia allá. En las orillas están las puertas.',
-  },
-  {
-    el: '[data-tour="quien"]',
-    titulo: 'Quién está cerca',
-    texto: 'Cuando llegas junto a alguien, aquí sale su nombre. Los corazones sobre su cabeza dicen qué tan fácil te diría que sí.',
-  },
-  {
-    el: '[data-tour="acciones"]',
-    titulo: 'Qué puedes hacer',
-    texto: 'Aquí están las cosas sueltas: ir a otro lugar, esperar o limpiar rastros. Cuando llegues junto a alguien sale una bolita sobre su cabeza con lo que puedes hacerle.',
-  },
-  {
-    el: '[data-tour="reloj"]',
-    titulo: 'El reloj',
-    texto: 'El tiempo corre despacio: cuatro segundos son un minuto del juego. Él sigue su rutina: a ciertas horas está en casa, en el trabajo o en el gym.',
-  },
-  {
-    el: '[data-tour="menu"]',
-    titulo: 'Menú',
-    texto: 'Aquí ves dónde está él, el mapa, cómo guardar tu partida y esta guía otra vez.',
-  },
-];
-
-type Acc = 'conversar' | 'indirecta' | 'mostrarte';
-
-interface Accion {
-  id: string;
-  ico: string;
-  texto: string;
-  /** nombre corto para el botón de abajo */
-  corto: string;
-  hacer: () => void;
-  rosa?: boolean;
-  off?: boolean;
-  tour?: string;
-  /** va en la bolita de la persona que tienes cerca, no abajo */
-  bolita?: boolean;
-}
-
-/** El momento que está pasando: con quién y lo que se decidió al cerrar la puerta. */
-interface EnCurso {
-  /** null: es con él */
-  con: Persona | null;
-  plan: Plan;
-  etapa: number;
-  sospecha: number;
-  /** con él: el otro con quien estuviste hoy sin bañarte (se le nota) */
-  residuo?: { nombre: string; look: Persona['look'] } | null;
-}
-
-/** id, icono, texto y nombre corto de una acción, sacados de `ajustes.json` → `acciones`. */
-const txt = (id: string, vars: Record<string, string | number> = {}) => {
-  const a = accionAjuste(id, vars);
-  return { id, ico: a.ico, texto: a.texto, corto: a.corto };
-};
-
-const gesto = (id: string): Gesto => gestoPorId(id) ?? (gestoPorId('neutra') as Gesto);
-/** Ojos cerrados: dormido con pastillas o muerto. */
-const OJOS_CERRADOS = (): Gesto => ({ ...gesto('cansado'), id: 'ojosCerrados', abre: 0.02, open: 0.06 });
-
-/** Su cara encerrado: cada encierro más roto; sedado, con los ojos a media asta. */
-const CARA_PRESO: readonly (readonly string[])[] = [
-  ['suplica', 'ansioso', 'tenso'],
-  ['lloriqueo', 'suplica', 'ojeroso'],
-  ['devastado', 'llanto', 'sollozo'],
-  ['ausente', 'vacio', 'derrumbado'],
-];
-function gestoEncerrado(e: Estado, vuelta: number): Gesto {
-  const enc = e.encierro;
-  const n = nivelSufrimiento(e);
-  if (enc?.dosis === 'sedar') return { ...gesto('cansado'), id: 'sedado', abre: 0.25, forma: 3, k: -0.2, open: 0.12, extras: ['ojeras', 'palido'] };
-  if (enc?.dosis === 'alterar') return { ...gesto(n >= 2 ? 'histerico' : 'confundido'), id: 'alterado', abre: 1.45, mx: vuelta % 2 ? 0.6 : -0.6 };
-  const l = CARA_PRESO[n];
-  return gesto(l[vuelta % l.length]);
-}
-
-/** Lo que cabe en un globo: frases completas hasta unas 96 letras. */
-function paraGlobo(t: string, max = 96): string {
-  const limpio = t.trim();
-  if (limpio.length <= max) return limpio;
-  const corte = limpio.slice(0, max);
-  const fin = Math.max(corte.lastIndexOf('. '), corte.lastIndexOf('? '), corte.lastIndexOf('! '), corte.lastIndexOf('» '));
-  if (fin > 24) return corte.slice(0, fin + 1).trim();
-  return `${corte.slice(0, max - 1).trimEnd()}…`;
-}
-
-function zonaNombre(z: string, ciclo: number): string {
-  if (ZONAS[z]) return ZONAS[z];
-  if (z.startsWith('casa-')) {
-    const p = personas(ciclo).find((x) => `casa-${x.id}` === z);
-    return p ? `Casa de ${p.nombre}` : 'Otra casa';
-  }
-  return z;
-}
-
-/** Cada vez de más que terminó él suma a tu satisfacción. */
-function conVeces<R extends { estado: Estado; ganado: number }>(r: R, veces: number): R {
-  const extra = Math.max(0, veces - 1) * 4;
-  if (!extra) return r;
-  return { ...r, ganado: r.ganado + extra, estado: { ...r.estado, sat: Math.min(100, r.estado.sat + extra) } };
-}
-
 export default function Paseo() {
   const [e, setE, listo] = usePersistentState<Estado>(CLAVE, fresco, revivir);
   const eRef = useRef(e);
@@ -249,13 +118,11 @@ export default function Paseo() {
   const [resultado, setResultado] = useState<Resultado | null>(null);
   /** el resultado es del acto con él */
   const [resultadoEl, setResultadoEl] = useState(false);
-  const [correo, setCorreo] = useState('');
   const [confirmarCiclo, setConfirmarCiclo] = useState(false);
   const [efecto, setEfecto] = useState<Efecto | null>(null);
   const efectoN = useRef(0);
   /** mientras dura el abrazo no se puede hacer otra cosa */
   const [abrazando, setAbrazando] = useState(false);
-  const [puedeFs, setPuedeFs] = useState(false);
   /** el teléfono abierto (y con qué app, si se abre directo en una) */
   const [tel, setTel] = useState(false);
   const [telApp, setTelApp] = useState<AppId | undefined>(undefined);
@@ -265,7 +132,7 @@ export default function Paseo() {
     setTelSub(sub);
     setTel(true);
   };
-  const [fs, setFs] = useState(false);
+  const pantalla = usePantallaCompleta();
   /** dónde está ella en el cuarto y la capa donde se dibuja el acto (en el mismo cuarto) */
   const xElla = useRef(0);
   // Dónde quedó tirado cada quien: donde estaba cuando cayó (junto a ella).
@@ -300,52 +167,13 @@ export default function Paseo() {
     });
   }, [listo, e.escena, setE]);
 
-  // El reloj: cuatro segundos reales son un minuto del juego, también durante el acto (que pasa en
-  // el mismo cuarto): él sigue su rutina, escribe y toca la puerta. Solo se detiene en pausa.
-  const quieto = pausa || probador;
-  const ritmo = MIN_POR_SEG;
-  useEffect(() => {
-    if (!listo || quieto) return;
-    setE((s) => ({ ...s, ultimo: Date.now() }));
-    const id = window.setInterval(() => {
-      if (!document.hidden) setE((s) => tick(s, Date.now(), ritmo));
-    }, 1000);
-    const alVolver = () => {
-      if (!document.hidden) setE((s) => ({ ...s, ultimo: Date.now() }));
-    };
-    document.addEventListener('visibilitychange', alVolver);
-    return () => {
-      window.clearInterval(id);
-      document.removeEventListener('visibilitychange', alVolver);
-    };
-  }, [listo, quieto, ritmo, setE]);
-
-  // Pantalla completa del navegador, si el aparato la permite.
-  useEffect(() => {
-    setPuedeFs(typeof document !== 'undefined' && !!document.fullscreenEnabled);
-    const alCambiar = () => setFs(!!document.fullscreenElement);
-    document.addEventListener('fullscreenchange', alCambiar);
-    return () => document.removeEventListener('fullscreenchange', alCambiar);
-  }, []);
-  const pantallaCompleta = () => {
-    if (document.fullscreenElement) void document.exitFullscreen?.();
-    else void document.documentElement.requestFullscreen?.().catch(() => undefined);
-  };
+  useReloj(listo, pausa || probador, MIN_POR_SEG, setE);
 
   // La nota de abajo se muestra unos segundos y luego se va sola, para no tapar nada.
-  const [notaViva, setNotaViva] = useState(true);
-  useEffect(() => {
-    setNotaViva(true);
-    const id = window.setTimeout(() => setNotaViva(false), 6000);
-    return () => window.clearTimeout(id);
-  }, [e.ultima]);
-
+  const notaViva = useVisibleUnRato(e.ultima, 6000);
   // Los globos se van solos.
-  useEffect(() => {
-    if (!burbuja) return;
-    const id = window.setTimeout(() => setBurbuja(null), 4800);
-    return () => window.clearTimeout(id);
-  }, [burbuja]);
+  const quitarBurbuja = useCallback((v: null) => setBurbuja(v), []);
+  useQuitarDespues(burbuja, quitarBurbuja, 4800);
 
   const decir = (id: string, texto: string) => {
     burbujaN.current += 1;
@@ -384,7 +212,8 @@ export default function Paseo() {
   const puertaDeEl = (() => {
     const zona = todos.filter((l) => l.zona === lugarAct.zona);
     const antes = tramoEl({ ...e, reloj: (e.reloj + 1435) % 1440 }).lugar;
-    const iA = zona.findIndex((l) => l.id === antes), iY = zona.findIndex((l) => l.id === lugarAct.id);
+    const iA = zona.findIndex((l) => l.id === antes),
+      iY = zona.findIndex((l) => l.id === lugarAct.id);
     const izq = iA >= 0 && iY >= 0 && iA !== iY ? iA < iY : puertas.izq.tipo === 'salida' || puertas.der.tipo !== 'salida';
     return izq ? 37 : ancho - 37;
   })();
@@ -443,76 +272,11 @@ export default function Paseo() {
   }, [elEntraAqui]);
 
   // Cómo terminó: una tarjeta chica que se va sola (no detiene el juego).
-  useEffect(() => {
-    if (!resultado) return;
-    const id = window.setTimeout(() => setResultado(null), 6500);
-    return () => window.clearTimeout(id);
-  }, [resultado]);
+  useQuitarDespues(resultado, setResultado, 6500);
 
-  const gente: Figura[] = aqui.map(({ p }) => {
-    const n = corazones(e, p);
-    // con quien ya estuvo: al tenerla cerca se le para (se le marca en el pantalón)
-    const excitado = conQuienEstuvo === p.id;
-    return {
-      id: p.id,
-      nombre: p.nombre,
-      x: xs[p.id],
-      look: p.look,
-      g: gesto(excitado || n >= 4 ? 'embobado' : GESTO_OTRO[p.rasgo]),
-      corazones: n,
-      pose: excitado ? { ...CHICO_PARADO, ereccion: 1 } : undefined,
-    };
-  });
   // Encerrado: en la cárcel agarrado a las rejas; en el psiquiátrico con la camisa de fuerza.
   const encerradoAqui = aquiEl && !!e.encierro?.dentro && e.lugar === e.encierro.tipo;
-  if (encerradoAqui && e.encierro) {
-    const preso = e.encierro.tipo === 'carcel';
-    const sedado = e.encierro.dosis === 'sedar';
-    gente.unshift({
-      id: 'el',
-      nombre: e.nombre,
-      // Cerca de la entrada, para que lo veas en cuanto llegas.
-      x: Math.round(ancho * (preso ? 0.31 : 0.33)),
-      look: preso ? LOOK_PRESO : LOOK_INTERNADO,
-      g: gestoEncerrado(e, tramo20),
-      corazones: null,
-      esEl: true,
-      encierro: preso ? 'carcel' : 'camisa',
-      pose: preso ? { ...CHICO_PARADO, izq: [150, -40], der: [150, -40] } : { ...CHICO_PARADO, izq: [6, -115], der: [6, -115], cab: sedado ? 16 : 6, inc: sedado ? 4 : 0 },
-    });
-  } else if (aquiEl) gente.unshift({ id: 'el', nombre: e.nombre, x: xs.el, look: LOOK_EL, g: elCeloso ? gesto('receloso') : gestoEl, corazones: null, esEl: true });
-
-  // Lo que quedó en el cuarto: tirados, atados, bolsas. Son cosas del cuarto, no gente con quien hablar.
-  const lookDe = (id: string) => (id === 'el' ? LOOK_EL : (personas(e.ciclo).find((p) => p.id === id)?.look ?? LOOK_EL));
-  caidosAqui(e).forEach((c, i) => {
-    const enBolsas = c.estado === 'muerto' && c.bolsas >= 2;
-    gente.push({
-      id: `caido:${c.id}`,
-      nombre: (enBolsas ? ETIQUETA.bolsas : ETIQUETA[c.estado]).replaceAll('{p}', c.nombre),
-      x: Math.max(120, Math.min(ancho - 120, xTirado.current[c.id]?.lugar === c.lugar ? xTirado.current[c.id].x : Math.round(ancho * (0.46 + 0.16 * i)))),
-      look: lookDe(c.id),
-      g: c.estado === 'herido' ? gesto('suplica') : OJOS_CERRADOS(),
-      corazones: null,
-      tirado: enBolsas ? 'bolsas' : 'piso',
-      sangre: c.estado !== 'sedado',
-      quieto: c.estado === 'muerto',
-    });
-  });
-  presosAqui(e).forEach((p, i) => {
-    const debil = Math.max(p.hambre, p.sed);
-    gente.push({
-      id: `preso:${p.id}`,
-      nombre: ETIQUETA.atado.replaceAll('{p}', p.nombre),
-      x: Math.round(ancho * (0.36 + 0.1 * i)),
-      look: lookDe(p.id),
-      g: !p.despierto ? OJOS_CERRADOS() : debil >= 60 ? gesto('derrumbado') : gesto(p.cinta ? 'suplica' : 'llanto'),
-      corazones: null,
-      tirado: 'atado',
-      cinta: p.cinta,
-      pose: { ...CHICO_PARADO, cab: !p.despierto || debil >= 60 ? 18 : 4, inc: debil >= 60 ? 4 : 0 },
-    });
-  });
-  bultosAqui(e).forEach((b, i) => gente.push({ id: `bulto:${b.id}`, nombre: ETIQUETA.ropa, x: Math.round(ancho * (0.7 - 0.08 * i)), look: LOOK_EL, g: gesto('neutra'), corazones: null, tirado: 'ropa' }));
+  const gente = armarGente({ e, aqui, xs, ancho, aquiEl, encerradoAqui, conQuienEstuvo, elCeloso, gestoEl, tramo20, xTirado: xTirado.current });
 
   // Encerrado, se queja en voz alta: globo encima de él cada vez que suelta una.
   const quejas = e.senal.queja;
@@ -521,70 +285,11 @@ export default function Paseo() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [quejas]);
 
-  const caraElla = juntoAEl
-    ? 'dulce'
-    : personaCerca
-      ? corazones(e, personaCerca.p) >= 3
-        ? 'seduccion'
-        : 'calculadora'
-      : sigue
-        ? 'burla'
-        : 'neutra';
-
-  /* ---------- guías ---------- */
-
-  useEffect(() => {
-    if (!listo || yaVista('paseo-inicio')) return;
-    const id = window.setTimeout(() => mostrarGuia(GUIA_INICIO, { id: 'paseo-inicio' }), 700);
-    return () => window.clearTimeout(id);
-  }, [listo]);
-
-  const sigueId = sigue?.id ?? null;
-  // Con él a punto de entrar o a media escena, ninguna guía se pone encima.
-  const sinGuias = !!enCurso || !!e.alerta;
-  useEffect(() => pausarGuias(sinGuias), [sinGuias]);
-  useEffect(() => {
-    if (!sigueId || puedeCerrarAhora || yaVista('paseo-sigue')) return;
-    const nombre = seguidor(eRef.current)?.nombre ?? 'Él';
-    const id = window.setTimeout(
-      () =>
-        mostrarGuia(
-          [
-            {
-              el: '[data-tour="quien"]',
-              titulo: 'Te sigue',
-              texto: `${nombre} va contigo a donde camines. Llévalo a un lugar con 🔒 donde él no esté y ahí cierras la puerta.`,
-            },
-          ],
-          { id: 'paseo-sigue' },
-        ),
-      900,
-    );
-    return () => window.clearTimeout(id);
-  }, [sigueId, puedeCerrarAhora]);
-
-  useEffect(() => {
-    if (!puedeCerrarAhora || enCurso || yaVista('paseo-cerrar')) return;
-    const id = window.setTimeout(
-      () =>
-        mostrarGuia(
-          [
-            {
-              el: '[data-tour="cerrar"]',
-              titulo: 'Cierra la puerta',
-              texto: 'Aquí nadie los ve y él no está. Tócalo para quedarte a solas. Si él llega, tú decides qué pasa.',
-            },
-          ],
-          { id: 'paseo-cerrar' },
-        ),
-      500,
-    );
-    return () => window.clearTimeout(id);
-  }, [puedeCerrarAhora, enCurso]);
+  const caraElla = juntoAEl ? 'dulce' : personaCerca ? (corazones(e, personaCerca.p) >= 3 ? 'seduccion' : 'calculadora') : sigue ? 'burla' : 'neutra';
 
   const verGuia = () => {
     setMenu(false);
-    window.setTimeout(() => mostrarGuia(GUIA_INICIO), 250);
+    verGuiaOtraVez();
   };
 
   /* ---------- jugadas ---------- */
@@ -810,124 +515,32 @@ export default function Paseo() {
     hacer(() => fresco());
   };
 
-  /* ---------- botones de abajo ---------- */
+  /* ---------- botones: la bolita y los de abajo ---------- */
 
-  const acciones: Accion[] = [];
   // Cerca de algo del cuarto (alguien tirado, atado, una bolsa): `tipo:id`.
   const [tipoCerca, idCerca] = cerca && cerca.includes(':') ? (cerca.split(':') as [string, string]) : [null, ''];
-  const accionesDeObjeto = (tipo: string, id: string) => {
-    if (tipo === 'bulto') {
-      acciones.push({ ...txt('sacarBolsa'), hacer: () => hacer(sacarBolsas), bolita: true });
-      return;
-    }
-    if (tipo === 'preso') {
-      const p = e.presos.find((x) => x.id === id);
-      if (!p) return;
-      const n = { nombre: p.nombre };
-      acciones.push({ ...txt('darAgua', n), hacer: () => hacer((s) => darAPreso(s, id, 'agua')), bolita: true });
-      acciones.push({ ...txt('darComida', n), hacer: () => hacer((s) => darAPreso(s, id, 'comida')), bolita: true });
-      if (e.mochila.pastillas > 0) acciones.push({ ...txt('aguaPastillas', n), hacer: () => hacer((s) => darAPreso(s, id, 'pastillas')), bolita: true });
-      if (e.mochila.pastillas > 1) acciones.push({ ...txt('todasPastillas', n), hacer: () => hacer((s) => darAPreso(s, id, 'todas')), bolita: true });
-      acciones.push(p.cinta ? { ...txt('quitarCinta', n), hacer: () => hacer((s) => quitarCinta(s, id)), bolita: true } : { ...txt('taparBoca', n), hacer: () => hacer((s) => taparBoca(s, id)), bolita: true });
-      acciones.push({ ...txt('soltarPreso', n), hacer: () => hacer((s) => pedirSoltar(s, id)), bolita: true });
-      if (puedeDisparar(e)) acciones.push({ ...txt('disparar', n), hacer: () => hacer((s) => disparar(s, id)), bolita: true });
-      return;
-    }
-    const c = e.caidos.find((x) => x.id === id);
-    if (!c) return;
-    const n = { nombre: c.nombre };
-    const enCasaAqui = lugarAct.zona === 'casa';
-    if (c.estado === 'herido') acciones.push({ ...txt('rematar', n), hacer: () => hacer((s) => rematar(s, id)), rosa: true, bolita: true, off: !e.mochila.arma || e.mochila.balas < 1 });
-    if (c.estado === 'sedado') {
-      if (e.lugar === 'casa-sotano') acciones.push({ ...txt('atar', n), hacer: () => hacer((s) => atar(s, id)), rosa: true, bolita: true });
-      else if (enCasaAqui) acciones.push({ ...txt('arrastrar', n), hacer: () => hacer((s) => arrastrar(s, id)), rosa: true, bolita: true });
-      if (puedeDisparar(e)) acciones.push({ ...txt('disparar', n), hacer: () => hacer((s) => disparar(s, id)), bolita: true });
-    }
-    if (c.estado === 'muerto') {
-      if (c.bolsas < 2) acciones.push({ ...txt('embolsar', n), hacer: () => hacer((s) => embolsar(s, id)), rosa: true, bolita: true, off: e.mochila.bolsas < 1 });
-      if (enCasaAqui && e.lugar !== 'casa-sotano') acciones.push({ ...txt('bajarCuerpo', n), hacer: () => hacer((s) => arrastrar(s, id)), bolita: true });
-      if (c.bolsas >= 2) acciones.push({ ...txt('sacarCuerpo', n), hacer: () => hacer((s) => sacarCuerpo(s, id)), rosa: true, bolita: true });
-    }
-  };
-  if (puedeCerrarAhora && sigue) {
-    acciones.push({ ...txt('cerrar', { nombre: sigue.nombre }), hacer: cerrarPuerta, rosa: true, tour: 'cerrar' });
-  }
-  if (personaCerca) {
-    const p = personaCerca.p;
-    acciones.push({ ...txt('platicar'), hacer: () => hablar(p, 'conversar'), bolita: true });
-    acciones.push({ ...txt('indirecta'), hacer: () => hablar(p, 'indirecta'), bolita: true });
-    acciones.push({ ...txt('lucirte'), hacer: () => hablar(p, 'mostrarte'), bolita: true });
-    if (sigue) acciones.push({ ...txt('ocupada', { nombre: sigue.nombre }), hacer: () => undefined, off: true, bolita: true });
-    else acciones.push({ ...txt('invitar', { nombre: p.nombre }), hacer: () => invitarA(p), rosa: true, bolita: true });
-    acciones.push({ ...txt('bajarle', { nombre: p.nombre }), hacer: () => hacerloAqui(p), rosa: true, bolita: true });
-    if (puedeSedar(e) && !aquiEl) acciones.push({ ...txt('pastillas', { nombre: p.nombre }), hacer: () => (caeAqui(p.id), hacer((s) => sedar(s, p.id))), bolita: true });
-    if (puedeDisparar(e)) acciones.push({ ...txt('disparar', { nombre: p.nombre }), hacer: () => (caeAqui(p.id), hacer((s) => disparar(s, p.id))), bolita: true });
-  } else if (tipoCerca) {
-    // Algo del cuarto: alguien tirado, atado o una bolsa. Solo lo que se le puede hacer a eso.
-    accionesDeObjeto(tipoCerca, idCerca);
-  } else if (juntoAEl && encerradoAqui) {
-    // Encerrado no hay ternura ni nada más: solo la visita.
-    acciones.push({ ...txt('visitarlo', { nombre: e.nombre }), hacer: () => hacer(abrirVisita), rosa: true, bolita: true });
-  } else if (juntoAEl) {
-    acciones.push({ ...txt('tierna'), hacer: serTierna, bolita: true });
-    acciones.push({ ...txt('fria'), hacer: serFria, bolita: true });
-    if (lugarAct.privado && !sigue && !e.final) acciones.push({ ...txt('conEl', { nombre: e.nombre }), hacer: conEl, rosa: true, bolita: true });
-    if (puedeDisparar(e)) acciones.push({ ...txt('disparar', { nombre: e.nombre }), hacer: () => (caeAqui('el'), hacer((s) => disparar(s, 'el'))), bolita: true });
-  } else {
-    const r = e.rastros;
-    if (lugarAct.id === 'casa-habitacion' && r.sabanas) acciones.push({ ...txt('sabanas'), hacer: () => limpiarYa('sabanas') });
-    // En el baño, «Bañarte» abre el baño dibujado; en el vestidor, te bañas de una vez.
-    const sucia = r.olor > 5 || e.cuerpo.manchas > 0 || e.cuerpo.cara || sinBano(e) || e.cuerpo.adentro > 0;
-    if (lugarAct.escena === 'bano' && lugarAct.privado && sucia) acciones.push({ ...txt('banar'), hacer: () => setBanoAbierto(true), rosa: e.cuerpo.adentro > 0 });
-    else if (lugarAct.escena === 'vestidor' && sucia) acciones.push({ ...txt('banar'), hacer: () => limpiarYa('banar') });
-    if (r.despeinada && lugarAct.privado) acciones.push({ ...txt('peinar'), hacer: () => limpiarYa('peinar') });
-    if (lugarAct.zona === 'casa' && r.ropa) acciones.push({ ...txt('ropa-tirada'), hacer: () => limpiarYa('ropa') });
-    if (lugarAct.escena === 'sotano' && (r.sabanas || r.ropa)) acciones.push({ ...txt('caja'), hacer: () => limpiarYa('esconder') });
-    // La lencería (en lugar del bikini): ponértela, quitártela, recoger lo tirado, lavar.
-    const traes = puesta(e);
-    if (lugarAct.privado && !sigue) {
-      if (traes) acciones.push({ ...txt('quitarLenceria'), hacer: () => hacer(quitarLenceria) });
-      else if ((lugarAct.zona === 'casa' && enArmario(e).length > 0) || tiradasAqui(e).length > 0) acciones.push({ ...txt('lenceria'), hacer: () => hacer(situacionLenceria) });
-    }
-    if (tiradasAqui(e).length > 0) acciones.push({ ...txt('recoger'), hacer: () => hacer(recogerTodo) });
-    if (lugarAct.zona === 'casa' && lugarAct.escena === 'bano' && e.prendas.some((p) => p.mancha > 0 && p.sitio !== 'guardadaPorEl')) acciones.push({ ...txt('lavar'), hacer: () => hacer(lavar) });
-    if (lugarAct.escena === 'bano' && lugarAct.privado && !sucia) acciones.push({ ...txt('menuBano'), hacer: () => setBanoAbierto(true) });
-    if (e.cuerpo.desnuda) acciones.push({ ...txt('vestirse'), hacer: () => hacer((s) => situacionVestir(s, !!sigue)), rosa: true });
-    if (tieneEspejo(e) && e.cuerpo.errores.some((x) => x !== 'ajena')) acciones.push({ ...txt('corregir'), hacer: () => hacer(corregir) });
-  }
-  // Las salidas: el gym como pretexto, su cartera en la mesa, el ascensor del hotel.
-  if (!personaCerca && !e.situacion && !e.final) {
-    if (puedeGym(e)) acciones.push({ ...txt('gym', { nombre: e.nombre }), hacer: () => hacer(pedirGym), rosa: true });
-    if (puedeCartera(e)) acciones.push({ ...txt('cartera', { nombre: e.nombre }), hacer: () => hacer(abrirCartera) });
-  }
-  if (puedeAscensor(e) && sigue) acciones.push({ ...txt('ascensor', { nombre: sigue.nombre }), hacer: () => hacer(subirAscensor), rosa: true });
-  // El seguro de la puerta (en cualquier lugar privado).
-  const seguroAqui = e.puerta.estado === 'seguro' && e.puerta.lugar === e.lugar;
-  if (seguroAqui && !e.puerta.tocando) acciones.push({ ...txt('quitarSeguro'), hacer: () => hacer(quitarSeguro) });
-  else if (!seguroAqui && puedeSeguro(e) && !personaCerca && !juntoAEl) acciones.push({ ...txt('seguro'), hacer: () => hacer(echarSeguro) });
-  if (sigue && !personaCerca) acciones.push({ ...txt('soltar', { nombre: sigue.nombre }), hacer: despedir });
-  // Al que te sigue: el vaso con pastillas en tu casa, o un tiro donde se puede.
-  if (sigue && !personaCerca && !tipoCerca) {
-    const id = sigue.id;
-    if (puedeSedar(e) && !aquiEl) acciones.push({ ...txt('pastillasSigue', { nombre: sigue.nombre }), hacer: () => (caeAqui(id), hacer((s) => sedar(s, id))) });
-    if (puedeDisparar(e)) acciones.push({ ...txt('dispararSigue', { nombre: sigue.nombre }), hacer: () => (caeAqui(id), hacer((s) => disparar(s, id))) });
-  }
-  if (!personaCerca && !juntoAEl) {
-    if (sangreAqui(e)) acciones.push({ ...txt('limpiarSangre'), hacer: () => hacer(limpiarSangre) });
-    if (casquilloAqui(e)) acciones.push({ ...txt('recogerCasquillo'), hacer: () => hacer(recogerCasquillo) });
-    acciones.push({ ...txt('mochila'), hacer: () => abrirTel('mochila') });
-  }
-  if (!personaCerca && !juntoAEl) {
-    acciones.push({ ...txt('mapa'), hacer: () => setMapa(true) });
-    acciones.push({ ...txt('esperar'), hacer: () => hacer((s) => avanzar(s, AJUSTES.acciones.esperar?.minutos ?? 15)) });
-  }
-
-  // Las que apagaste en /editor (activa: false) no salen.
-  const visibles = acciones.filter((a) => AJUSTES.acciones[a.id]?.activa !== false);
+  const visibles = armarAcciones(
+    { e, lugarAct, personaCerca, sigue, juntoAEl, aquiEl, encerradoAqui, puedeCerrarAhora, tipoCerca, idCerca },
+    {
+      hacer,
+      hablar,
+      invitarA,
+      hacerloAqui,
+      cerrarPuerta,
+      serTierna,
+      serFria,
+      conEl,
+      despedir,
+      limpiarYa,
+      abrirBano: () => setBanoAbierto(true),
+      abrirMapa: () => setMapa(true),
+      abrirTel,
+      caeAqui,
+    },
+  );
   const enBolita = visibles.filter((a) => a.bolita);
   const enDock = visibles.filter((a) => !a.bolita);
-  // Durante el acto siguen las mismas opciones (menos irte a otro lado), arriba del panel del momento.
-  const dockVisible = enCurso ? enDock.filter((a) => !['mapa', 'soltar', 'cerrar', 'conEl', 'mochila', 'dispararSigue', 'pastillasSigue'].includes(a.id)) : enDock;
+  const dockVisible = enCurso ? enDock.filter((a) => !FUERA_DEL_ACTO.includes(a.id)) : enDock;
   const botonesDock = dockVisible.map((a) => (
     <button
       key={a.id}
@@ -949,79 +562,7 @@ export default function Paseo() {
       ? { id: cerca, ico: juntoAEl ? '🤍' : tipoCerca ? '⚠️' : '💗', titulo: juntoAEl ? e.nombre : tipoCerca ? (gente.find((g) => g.id === cerca)?.nombre ?? '') : (personaCerca?.p.nombre ?? ''), acciones: enBolita }
       : null;
 
-  // La primera vez que sale una bolita, se explica cómo usarla.
-  const bolitaId = bolita?.id ?? null;
-  useEffect(() => {
-    if (!listo || !bolitaId || bloqueado || yaVista('paseo-bolita')) return;
-    const id = window.setTimeout(
-      () =>
-        mostrarGuia(
-          [
-            {
-              el: '[data-tour="bolita"]',
-              titulo: 'La bolita de acciones',
-              texto: 'Mantén apretada la bolita y se abren más. Sin soltar, arrastra hasta la que quieras y suéltala ahí para hacerla. También puedes tocarla una vez y luego tocar la opción.',
-              lado: 'bottom',
-            },
-          ],
-          { id: 'paseo-bolita' },
-        ),
-      600,
-    );
-    return () => window.clearTimeout(id);
-  }, [listo, bolitaId, bloqueado]);
-
-  /* ---------- quién está cerca ---------- */
-
-  let quien: ReactNode;
-  if (personaCerca) {
-    quien = (
-      <>
-        <b>{personaCerca.p.nombre}</b>
-        <span>
-          {personaCerca.p.pista} · {personaCerca.hace}
-        </span>
-      </>
-    );
-  } else if (juntoAEl) {
-    quien = (
-      <>
-        <b>♥ {e.nombre}</b>
-        <span>«{piensa}»</span>
-      </>
-    );
-  } else if (sigue) {
-    const pista = puedeCerrarAhora ? 'aquí pueden quedarse a solas' : aquiEl ? `${e.nombre} está aquí` : !lugarAct.privado ? 'busca un lugar con 🔒' : 'aquí él podría verlos';
-    quien = (
-      <>
-        <b>♥ {sigue.nombre} te sigue</b>
-        <span>{pista}</span>
-      </>
-    );
-  } else if (aquiEl) {
-    quien = (
-      <span>
-        {e.nombre} está aquí: {el.hace}.
-      </span>
-    );
-  } else {
-    quien = (
-      <span>
-        Él está en {lugarEl.nombre.toLowerCase()}: {el.hace}.{elCerca(e) ? ' Muy cerca de ti.' : ''}
-      </span>
-    );
-  }
-
-  const rastros: string[] = [];
-  if (e.rastros.sabanas) rastros.push('Las sábanas huelen a otro: cámbialas en tu habitación.');
-  if (e.rastros.ropa) rastros.push('Quedó ropa tirada: escóndela en tu casa.');
-  if (e.rastros.despeinada) rastros.push('Traes el pelo revuelto: si pasas junto a alguien lo va a notar. Arréglatelo en un lugar privado o báñate.');
-  if (e.rastros.olor > 5) rastros.push(`Hueles a otro perfume (${Math.round(e.rastros.olor)}%): báñate.`);
-  if (e.rastros.escondido) rastros.push('Hay una caja escondida en el sótano. Si él baja, puede encontrarla.');
-  rastros.push(...rastrosArma(e));
-  rastros.push(...rastrosEncuentro(e));
-  const enMochila = resumenMochila(e);
-  if (enMochila && (e.mochila.arma || e.mochila.pastillas)) rastros.push(`🎒 ${enMochila}`);
+  useGuiasDelPaseo({ listo, sinGuias: !!enCurso || !!e.alerta, sigue, puedeCerrarAhora, enCurso: !!enCurso, bolitaId: bolita?.id ?? null, bloqueado });
 
   return (
     <div className={styles.root}>
@@ -1038,9 +579,9 @@ export default function Paseo() {
           💗 <b>{Math.round(e.sat)}</b>
         </span>
         <BotonTelefono e={e} onAbrir={() => abrirTel()} />
-        {puedeFs && (
-          <button type="button" className={styles.menuBtn} onClick={pantallaCompleta} aria-label={fs ? 'Salir de pantalla completa' : 'Pantalla completa'}>
-            {fs ? '🡼' : '⛶'}
+        {pantalla.puede && (
+          <button type="button" className={styles.menuBtn} onClick={pantalla.alternar} aria-label={pantalla.activa ? 'Salir de pantalla completa' : 'Pantalla completa'}>
+            {pantalla.activa ? '🡼' : '⛶'}
           </button>
         )}
         <button type="button" className={styles.menuBtn} onClick={() => setProbador(true)} aria-label="Probar gestos y acciones de ella" title="Probar gestos y acciones de ella">
@@ -1097,7 +638,18 @@ export default function Paseo() {
             </p>
           )}
           <div className={styles.quien} data-tour="quien">
-            {quien}
+            <QuienEstaCerca
+              e={e}
+              personaCerca={personaCerca}
+              juntoAEl={juntoAEl}
+              piensa={piensa}
+              sigue={sigue}
+              puedeCerrarAhora={puedeCerrarAhora}
+              aquiEl={aquiEl}
+              lugarPrivado={lugarAct.privado}
+              lugarEl={lugarEl.nombre}
+              haceEl={el.hace}
+            />
             <button type="button" className={styles.ayuda} onClick={verGuia} aria-label="Cómo se juega">
               ?
             </button>
@@ -1105,7 +657,11 @@ export default function Paseo() {
         </div>
       )}
 
-      {dockVisible.length > 0 && !enCurso && <div className={styles.dock} data-tour="acciones">{botonesDock}</div>}
+      {dockVisible.length > 0 && !enCurso && (
+        <div className={styles.dock} data-tour="acciones">
+          {botonesDock}
+        </div>
+      )}
 
       {/* Mapa: a dónde vas al salir a la calle */}
       {mapa && (
@@ -1174,127 +730,24 @@ export default function Paseo() {
 
       {/* Menú */}
       {menu && (
-        <div className={styles.velo} onClick={() => setMenu(false)}>
-          <nav className={styles.menu} aria-label="Menú" onClick={(ev) => ev.stopPropagation()}>
-            <h2 className={styles.menuH}>El paseo</h2>
-            <p className={styles.menuSub}>
-              Ciclo {e.ciclo + 1} · Día {e.dia} · {hora(e.reloj)}
-            </p>
-            <div className={styles.menuEl}>
-              <p>
-                <b>♥ {e.nombre}</b> · {ETAPAS[et]}
-              </p>
-              <p>
-                Está en {lugarEl.nombre.toLowerCase()}: {el.hace}.
-              </p>
-              <p>
-                Sospecha {Math.round(e.sospecha)}% · Quiebre {Math.round(e.quiebre)}%
-              </p>
-            </div>
-            {rastros.length > 0 && (
-              <div className={styles.menuEl}>
-                <p>
-                  <b>Rastros</b>
-                </p>
-                {rastros.map((t) => (
-                  <p key={t}>{t}</p>
-                ))}
-              </div>
-            )}
-            <button
-              type="button"
-              className={styles.menuBtn2}
-              onClick={() => {
-                setMenu(false);
-                setMapa(true);
-              }}
-            >
-              🗺 Ir a otro lugar
-            </button>
-            <button
-              type="button"
-              className={styles.menuBtn2}
-              onClick={() => {
-                setMenu(false);
-                setProbador(true);
-              }}
-            >
-              🧪 Probar gestos y acciones de ella
-            </button>
-            <a className={styles.menuBtn2} href="/editor">
-              🛠 Editor de monos y acciones
-            </a>
-            <button type="button" className={styles.menuBtn2} onClick={verGuia}>
-              ❓ Cómo se juega
-            </button>
-            <button type="button" className={styles.menuBtn2} onClick={() => setPausa((x) => !x)}>
-              {pausa ? '▶ Seguir el tiempo' : '❚❚ Pausar el tiempo'}
-            </button>
-            <button
-              type="button"
-              className={styles.menuBtn2}
-              onClick={() => {
-                hacer(dejarPista);
-                setMenu(false);
-              }}
-            >
-              🔎 Dejar una pista a la vista
-            </button>
-            {puedeCambiar(e) && (
-              <button type="button" className={styles.menuBtn2} onClick={cicloNuevo}>
-                {confirmarCiclo ? 'Toca otra vez para confirmar' : '💔 Ciclo nuevo: enamorar a otro'}
-              </button>
-            )}
-
-            {guardado.estado !== 'apagada' && (
-              <div className={styles.nubeEstado}>
-                {guardado.estado === 'lista' ? (
-                  <p>
-                    ☁️ Tu partida se guarda sola{guardado.email ? ` (${guardado.email})` : ''}.{' '}
-                    <button type="button" className={styles.linkBtn} onClick={guardado.salir}>
-                      Salir
-                    </button>
-                  </p>
-                ) : guardado.estado === 'enviado' ? (
-                  <p>Te llegó un enlace a {guardado.email}. Ábrelo en este mismo teléfono.</p>
-                ) : guardado.estado === 'enviando' || guardado.estado === 'cargando' ? (
-                  <p>{guardado.estado === 'enviando' ? 'Enviando…' : 'Buscando tu partida…'}</p>
-                ) : (
-                  <form
-                    className={styles.nubeForm}
-                    onSubmit={(ev) => {
-                      ev.preventDefault();
-                      guardado.enviar(correo);
-                    }}
-                  >
-                    <p>Para no perder tu partida, escribe tu correo y te llega un enlace para entrar.</p>
-                    <input
-                      className={styles.nubeIn}
-                      type="email"
-                      inputMode="email"
-                      autoComplete="email"
-                      placeholder="tu@correo.com"
-                      value={correo}
-                      onChange={(ev) => setCorreo(ev.target.value)}
-                    />
-                    <button type="submit" className={styles.menuBtn2}>
-                      Mandar enlace
-                    </button>
-                  </form>
-                )}
-                {guardado.mensaje && <p>{guardado.mensaje}</p>}
-              </div>
-            )}
-
-            <Link href="/palabras" className={styles.menuBtn2}>
-              Tus palabras
-            </Link>
-            <button type="button" className={styles.menuBtn2} onClick={empezarDeCero}>
-              Empezar de cero
-            </button>
-            <p className={styles.menuSub}>Juego de ficción. Todos los personajes son adultos e inventados.</p>
-          </nav>
-        </div>
+        <MenuDelPaseo
+          e={e}
+          etapa={et}
+          lugarEl={lugarEl.nombre}
+          haceEl={el.hace}
+          rastros={listaDeRastros(e)}
+          pausa={pausa}
+          onPausa={() => setPausa((x) => !x)}
+          confirmarCiclo={confirmarCiclo}
+          onCicloNuevo={cicloNuevo}
+          guardado={guardado}
+          hacer={hacer}
+          onCerrar={() => setMenu(false)}
+          onMapa={() => setMapa(true)}
+          onProbador={() => setProbador(true)}
+          onGuia={verGuia}
+          onEmpezarDeCero={empezarDeCero}
+        />
       )}
 
       {/* El momento a solas */}
