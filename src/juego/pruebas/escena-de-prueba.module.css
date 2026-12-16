@@ -1,0 +1,121 @@
+/* Página /pruebas: clara, con aire y poca cosa a la vez (igual que /pruebas.html). */
+.pagina {
+  color-scheme: light;
+  min-height: 100dvh;
+  background: #fafafa;
+  color: #1b1f1c;
+  font-family: Inter, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+.centro {
+  max-width: 420px;
+  margin: 0 auto;
+  padding: 32px 16px 56px;
+}
+
+.titulo {
+  margin: 0;
+  font-size: 22px;
+  font-weight: 500;
+  text-align: center;
+}
+
+.ayuda {
+  margin: 8px 0 0;
+  font-size: 13px;
+  line-height: 1.5;
+  color: #9aa09c;
+  text-align: center;
+}
+
+.pestanas {
+  display: flex;
+  justify-content: center;
+  gap: 24px;
+  margin: 28px 0 0;
+}
+
+.pestana {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  border-bottom: 2px solid transparent;
+  font-size: 15px;
+  color: #5f6661;
+  text-decoration: none;
+}
+
+.activa {
+  color: #1f5c3f;
+  border-bottom-color: #1f5c3f;
+}
+
+.tarjeta {
+  margin: 20px 0 0;
+  padding: 16px 12px 22px;
+  background: #fff;
+  border-radius: 22px;
+  box-shadow: 0 1px 2px rgba(27, 31, 28, 0.04), 0 10px 28px rgba(27, 31, 28, 0.05);
+}
+
+.escena {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.nota {
+  min-height: 40px;
+  margin: 12px 8px 0;
+  font-size: 13px;
+  line-height: 1.5;
+  color: #5f6661;
+  text-align: center;
+}
+
+.acciones {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  margin: 18px 0 0;
+}
+
+.accion {
+  min-height: 44px;
+  padding: 0 16px;
+  font: inherit;
+  font-size: 14px;
+  color: #1b1f1c;
+  background: #fff;
+  border: 1px solid #e3e6e3;
+  border-radius: 999px;
+  cursor: pointer;
+}
+
+.accionElegida {
+  color: #1f5c3f;
+  background: #eaf2ed;
+  border-color: #1f5c3f;
+}
+
+.otraVez {
+  display: block;
+  min-height: 44px;
+  margin: 12px auto 0;
+  padding: 0 12px;
+  font: inherit;
+  font-size: 14px;
+  color: #1f5c3f;
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+
+.accion:focus-visible,
+.otraVez:focus-visible,
+.pestana:focus-visible {
+  outline: 2px solid #1f5c3f;
+  outline-offset: 2px;
+}
