@@ -13,6 +13,7 @@ import { personas } from '../reacciones/reacciones-del-mundo';
 import type { Estado } from '../reacciones/reacciones-del-mundo';
 import { corazones } from '../reacciones/reacciones-momento-a-solas';
 import { bultosAqui, caidosAqui, presosAqui } from '../reacciones/arma-y-sotano';
+import { gestoGastado, lookGastado, poseGastada } from '../chico/desgaste-de-el';
 import { GESTO_OTRO, OJOS_CERRADOS, gesto, gestoEncerrado } from './ayudas';
 
 export interface DatosGente {
@@ -68,7 +69,12 @@ export function armarGente(d: DatosGente): Figura[] {
       encierro: preso ? 'carcel' : 'camisa',
       pose: preso ? { ...CHICO_PARADO, izq: [150, -40], der: [150, -40] } : { ...CHICO_PARADO, izq: [6, -115], der: [6, -115], cab: sedado ? 16 : 6, inc: sedado ? 4 : 0 },
     });
-  } else if (aquiEl) gente.unshift({ id: 'el', nombre: e.nombre, x: xs.el, look: LOOK_EL, g: elCeloso ? gesto('receloso') : gestoEl, corazones: null, esEl: true });
+  } else if (aquiEl) {
+    // Se le nota el quiebre: más pálido, la ropa apagada, encorvado, ojeras, greñas y barba.
+    // En pasos de 5 para que no se redibuje a cada rato.
+    const q = Math.round(e.quiebre / 5) * 5;
+    gente.unshift({ id: 'el', nombre: e.nombre, x: xs.el, look: lookGastado(q), g: gestoGastado(elCeloso ? gesto('receloso') : gestoEl, q), pose: poseGastada(q), corazones: null, esEl: true });
+  }
 
   // Lo que quedó en el cuarto: tirados, atados, bolsas. Son cosas del cuarto, no gente con quien hablar.
   const lookDe = (id: string) => (id === 'el' ? LOOK_EL : (personas(e.ciclo).find((p) => p.id === id)?.look ?? LOOK_EL));

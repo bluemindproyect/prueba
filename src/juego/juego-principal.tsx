@@ -71,6 +71,7 @@ import { cn } from '@/lib/cn';
 import { CLAVE, FRASES_BULTO, TITULO_AVISO, TITULO_FINAL, conVeces, gesto, listaDeRastros, paraGlobo, zonaNombre } from './pantalla-principal/ayudas';
 import type { Acc, EnCurso } from './pantalla-principal/ayudas';
 import { armarGente } from './pantalla-principal/armar-gente';
+import { lookGastado } from './chico/desgaste-de-el';
 import { FUERA_DEL_ACTO, armarAcciones } from './pantalla-principal/armar-acciones';
 import { MenuDelPaseo } from './pantalla-principal/menu-del-paseo';
 import { QuienEstaCerca } from './pantalla-principal/quien-esta-cerca';
@@ -758,7 +759,7 @@ export default function Paseo() {
           capa={capaActo}
           x={xElla.current}
           lugar={lugarAct.nombre}
-          otro={enCurso.con ? { nombre: enCurso.con.nombre, look: enCurso.con.look } : { nombre: e.nombre, look: LOOK_EL }}
+          otro={enCurso.con ? { nombre: enCurso.con.nombre, look: enCurso.con.look } : { nombre: e.nombre, look: lookGastado(Math.round(e.quiebre / 5) * 5) }}
           nombreEl={e.nombre}
           etapa={enCurso.etapa}
           sospecha={enCurso.sospecha}

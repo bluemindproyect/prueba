@@ -496,6 +496,8 @@ function cara(pj: Personaje3D, ge: Gesto, th: number, uid: string): string {
         (ge.forma === 3 ? `<path d="M${f(x - 4.8 * k)} ${f(y - ry * 0.55)} Q${f(x)} ${f(y - ry * 1.05)} ${f(x + 4.8 * k)} ${f(y - ry * 0.55)}" fill="none" stroke="${c.ojos}" stroke-width="1.6" stroke-linecap="round"/>` : '') +
         (ex('brillo') ? `<circle cx="${f(x - 1.6 * k)}" cy="${f(y + ry * 0.45)}" r="0.8" fill="#fff" fill-opacity="0.8"/>` : '');
     }
+    // Ojeras: una sombra morada bajo cada ojo (no dormir, llorar).
+    if (ex('ojeras')) bajo += `<ellipse cx="${f(x)}" cy="${f(y + 7.4)}" rx="${f(6.4 * k)}" ry="2.6" fill="#4a3358" fill-opacity="${(0.32 * o).toFixed(2)}"/><path d="M${f(x - 5 * k)} ${f(y + 6.2)} Q${f(x)} ${f(y + 9.6)} ${f(x + 5 * k)} ${f(y + 6.2)}" fill="none" stroke="#4a3358" stroke-opacity="${(0.35 * o).toFixed(2)}" stroke-width="1"/>`;
     alto += `<g opacity="${o.toFixed(2)}"><path d="M${f(xi)} ${f(inY)} Q${f((xi + xo) / 2)} ${f(mid)} ${f(xo)} ${f(outY)}" fill="none" stroke="${c.pelo}" stroke-opacity="0.85" stroke-width="${hombre ? 2.6 : 1.9}" stroke-linecap="round"/>${ojo}`;
     if (ex('lagrima') && s < 0) alto += `<path d="M${f(x - 2)} 104 Q${f(x)} 109 ${f(x + 2)} 104 Q${f(x)} 100 ${f(x - 2)} 104Z" fill="#86c8ea"/>`;
     if (ex('llanto')) alto += `<path d="M${f(x)} 102 L${f(x + 1.5 * k)} 128 L${f(x - 1.5 * k)} 128Z" fill="#86c8ea" fill-opacity="0.8"/>`;
@@ -537,7 +539,13 @@ function cara(pj: Personaje3D, ge: Gesto, th: number, uid: string): string {
   }
   const sx = Math.sin(th) * 10, kx = 0.78 + 0.22 * Math.abs(Math.cos(th));
   const tapa = clamp((-Math.cos(th) - 0.25) * 6, 0, 1);
-  return `<path d="${OVALO[pj.id]}" fill="${c.piel}"/>${nuca}${bajo}<g transform="translate(${f(120 + sx)} 0) scale(${kx.toFixed(3)} 1) translate(-120 0)">${FLEQUILLO[pj.id](c)}</g>${alto}` +
+  // Barba de días: una sombra del color del pelo en la quijada y arriba del labio, dentro del óvalo.
+  if (ex('barba')) {
+    bajo += `<clipPath id="cbb${uid}"><path d="${OVALO[pj.id]}"/></clipPath><g clip-path="url(#cbb${uid})"><path transform="translate(${f(BOCA_AFUERA * R * Math.sin(th) * 0.8)} 0)" d="M88 114 C98 126 108 116 120 115 C132 116 142 126 152 114 L156 142 L84 142Z" fill="${c.pelo}" fill-opacity="0.26"/></g>`;
+  }
+  // Greñas: mechones que se paran (ya no se peina).
+  const grenas = ex('despeinado') ? trazo('M110 40 C106 29 101 26 94 28 M122 37 C123 26 129 21 137 23 M134 41 C142 34 149 34 154 39 M98 46 C90 40 86 40 82 44', 3.2, 1, c.pelo) : '';
+  return `<path d="${OVALO[pj.id]}" fill="${c.piel}"/>${nuca}${bajo}<g transform="translate(${f(120 + sx)} 0) scale(${kx.toFixed(3)} 1) translate(-120 0)">${FLEQUILLO[pj.id](c)}${grenas}</g>${alto}` +
     (tapa > 0.02 ? `<g opacity="${tapa.toFixed(2)}">${NUCA_CORTA(c)}</g>` : '');
 }
 
