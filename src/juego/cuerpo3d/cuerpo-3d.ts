@@ -3,6 +3,9 @@ import type { Pose, Ropa } from '../chica/chica-cuerpo-ropa-y-poses';
 import type { PoseChico } from '../chico/chico-cuerpo-y-poses';
 import type { Look } from '../datos/datos-lugares-personas-y-tiempos';
 import { chorrosDe, chorrosEnCurso, escurridoDe, huevosUnidos, pulsoDeCorrida, vergaUnida } from './verga-2d';
+import { vulvaSvg, type IntimoElla } from './vulva-2d';
+
+export type { IntimoElla };
 
 /**
  * CUERPO 3D de ella y de él.
@@ -592,18 +595,6 @@ export interface OpcionesCuerpo {
   intimo?: IntimoElla;
 }
 
-export interface IntimoElla {
-  /** qué tan excitada: se hincha, se pone más rosa y asoma el clítoris */
-  excita: number;
-  /** qué tan mojada: brillo en los labios y la entrada */
-  moja: number;
-  /** qué tan abierta la tiene él: 1 mientras está adentro; baja despacio al salir (queda abierta un rato) */
-  dentro: number;
-  /** -1 a 1: con cada embestida los labios de adentro se meten (1) o salen arrastrados (-1) */
-  tira: number;
-  /** 0 a 1: las contracciones cuando ella se viene */
-  late: number;
-}
 
 export function dibujarCuerpo3D(pj: Personaje3D, n: Pose3D, op: OpcionesCuerpo): string {
   const uid = op.uid;
@@ -771,114 +762,23 @@ export function dibujarCuerpo3D(pj: Personaje3D, n: Pose3D, op: OpcionesCuerpo):
   const apertura = clamp((sepRod - 2 * pj.CADERA_X - 9.5) / 55 + Math.max(0, n.cadera - 15) / 130 + Math.max(0, n.giro - 8) / 80, 0, 1);
   // Los tonos de adentro salen de su piel, corridos hacia el rosa: así sirven para cualquier color de piel.
   const rosa = (t: number, hacia = '#c46a72'): string => mezclaHex(c.piel, hacia, t);
-  const cLabio = rosa(0.2), cDentro = rosa(0.66, '#d27680'), cHondo = rosa(0.85, '#84384a'), cBordeV = rosa(0.6, '#9c5058');
+  const cBordeV = rosa(0.6, '#9c5058');
   // Vulva vista de frente: el monte, los dos labios de afuera con su bulto y la rajita; al abrir las
   // piernas asoman los labios de adentro y el capuchón.
-  // Su parte íntima, dibujada en un marco propio: x al centro (0), y de 0 (el monte, arriba) a H (hacia
-  // el perineo). La de frente y la de atrás usan la misma; solo cambia dónde se pone y si va volteada.
-  const io: IntimoElla = op.intimo ?? { excita: 0, moja: 0, dentro: 0, tira: 0, late: 0 };
+  // Su parte íntima va en su propio archivo (`vulva-2d.ts`): la de frente y la de atrás usan el mismo
+  // dibujo; aquí solo se decide dónde se pone y si va volteada.
   let nOrg = 0;
-  const organo = (W0: number, H: number, a: number): string => {
-    const ex = clamp(io.excita, 0, 1), mo = clamp(io.moja, 0, 1), den = clamp(io.dentro, 0, 1), tira = clamp(io.tira, -1, 1), late = clamp(io.late, 0, 1);
-    const R0 = 3.1 * den, W = Math.max(W0 * (1 + 0.12 * ex), R0 * 1.45 + 1.2), y = (v: number) => f(v * H), x = (v: number) => f(v);
-    const id = `${uid}o${nOrg++}`;
-    const cL = mezclaHex(cLabio, rosa(0.45, '#d0707c'), ex * 0.55);
-    const cIn = mezclaHex(rosa(0.6, '#c06672'), '#b24a5c', ex * 0.4);
-    const cAd = mezclaHex(cDentro, '#c4505f', ex * 0.35);
-    const t1 = 0.14, t2 = 0.94, tm = (t1 + t2) / 2, yE = 0.7;
-    const R = R0 * (1 - 0.12 * late);
-    const iw = 0.42 + a * 2.3 + ex * 0.6;
-    const abierta = a > 0.3 || ex > 0.45 || den > 0.05;
-    // Texturas: grano fino de piel en los labios de afuera, y pliegues finitos (de lado a lado) en los de adentro.
-    // Reflejos: un difuminado chiquito para que el brillo se vea mojado y no dibujado.
-    const grano = (fr: string, sem: number, nombre: string, col: string, k: number): string =>
-      `<filter id="${id}${nombre}" x="-20%" y="-20%" width="140%" height="140%"><feTurbulence type="fractalNoise" baseFrequency="${fr}" numOctaves="2" seed="${sem}" result="n"/>` +
-      `<feColorMatrix in="n" type="matrix" values="0 0 0 0 ${col} 0 0 0 0 ${col} 0 0 0 0 ${col} 0 0 0 ${k} ${f(-k * 0.42)}"/><feComposite in2="SourceGraphic" operator="in"/></filter>`;
-    let r = `<defs>${grano('2.8', 4, 'p', '0.3', 1.3)}${grano('0.9 4.5', 9, 'm', '0.25', 1.5)}${grano('1.6', 2, 'l', '1', 1.2)}` +
-      `<filter id="${id}b" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="0.14"/></filter></defs>`;
-    // un reflejo: una lente fina que se adelgaza en las puntas, difuminada, y su punto de luz
-    const reflejo = (x1: number, y1: number, x2: number, y2: number, w: number, o: number): string => {
-      const mx = (x1 + x2) / 2, my = (y1 + y2) / 2, l = Math.hypot(x2 - x1, y2 - y1) || 1, nx = -(y2 - y1) / l * w, ny = (x2 - x1) / l * w;
-      return `<path d="M${f(x1)} ${f(y1)} Q${f(mx + nx)} ${f(my + ny)} ${f(x2)} ${f(y2)} Q${f(mx - nx * 0.4)} ${f(my - ny * 0.4)} ${f(x1)} ${f(y1)}Z" fill="#fff" fill-opacity="${f(o)}" filter="url(#${id}b)"/>` +
-        `<circle cx="${f(mx + nx * 0.3)}" cy="${f(my + ny * 0.3)}" r="${f(w * 0.22)}" fill="#fff" fill-opacity="${f(Math.min(0.7, o))}" filter="url(#${id}b)"/>`;
-    };
-    // la sombra suave alrededor (sin contorno) y el bulto de los labios de afuera
-    const forma = `M0 0 C${x(-W * 0.9)} ${y(0.09)} ${x(-W * 1.15)} ${y(0.6)} ${x(-W * 0.55)} ${y(0.92)} Q0 ${y(1.03)} ${x(W * 0.55)} ${y(0.92)} C${x(W * 1.15)} ${y(0.6)} ${x(W * 0.9)} ${y(0.09)} 0 0Z`;
-    r += `<path d="${forma}" fill="none" stroke="${S}" stroke-width="1.7" stroke-opacity="${f(0.18 + den * 0.08)}" ${fs}/>`;
-    r += `<path d="${forma}" fill="${cL}" fill-opacity="0.5" ${fs}/><path d="${forma}" fill="${cL}" fill-opacity="0.35" transform="translate(0 ${y(0.5)}) scale(0.84 0.9) translate(0 ${y(-0.5)})"/>`;
-    r += [-1, 1].map((sg) => `<ellipse cx="${x(sg * W * 0.52)}" cy="${y(0.5)}" rx="${f(W * 0.42)}" ry="${f(H * 0.42)}" fill="${cL}" fill-opacity="0.35" ${fs}/>` +
-      // la luz ancha y difusa en lo más redondo de cada labio, y la sombra hacia la raja
-      `<ellipse cx="${x(sg * W * 0.6)}" cy="${y(0.4)}" rx="${f(W * 0.15)}" ry="${f(H * 0.19)}" fill="#fff" fill-opacity="${f(0.1 + mo * 0.06)}" ${fs}/>` +
-      `<path d="M${x(sg * W * 0.2)} ${y(0.16)} Q${x(sg * (W * 0.32 + iw * 0.3))} ${y(tm)} ${x(sg * W * 0.2)} ${y(0.9)}" stroke="${cHondo}" stroke-width="1.2" stroke-opacity="0.16" fill="none" ${fs}/>`).join('');
-    // el grano de la piel encima de los labios de afuera: poros oscuros y puntitos de luz
-    r += `<path d="${forma}" fill="#000" filter="url(#${id}p)" opacity="0.1" transform="translate(0 ${y(0.5)}) scale(0.9 0.94) translate(0 ${y(-0.5)})"/><path d="${forma}" fill="#000" filter="url(#${id}l)" opacity="0.08" transform="translate(0 ${y(0.5)}) scale(0.9 0.94) translate(0 ${y(-0.5)})"/>`;
-    // el hundido del centro
-    r += `<path d="M0 ${y(t1 - 0.04)} L0 ${y(t2)}" stroke="${cHondo}" stroke-width="${f(1.4 + a * 2.2 + R * 0.6)}" stroke-opacity="0.24" stroke-linecap="round" fill="none" ${fs}/>`;
-    if (!abierta) {
-      r += `<path d="M0 ${y(t1)} Q${x(-0.25)} ${y(tm)} 0 ${y(t2)}" stroke="${cHondo}" stroke-width="0.55" stroke-opacity="0.65" stroke-linecap="round" fill="none"/>`;
-      if (ex > 0.15) r += `<path d="M${x(0.12)} ${y(0.3)} Q${x(0.45)} ${y(0.55)} ${x(0.1)} ${y(0.78)}" stroke="${cIn}" stroke-width="0.5" stroke-opacity="${f(ex)}" fill="none"/>`;
-    } else {
-      const iwE = Math.max(iw, R * 0.95);
-      const abre = `M0 ${y(t1)} C${x(-iw * 0.9)} ${y(t1 + 0.12)} ${x(-iwE)} ${y(yE - 0.2)} ${x(-iwE)} ${y(yE)} Q${x(-iwE * 0.7)} ${y(t2)} 0 ${y(t2)} Q${x(iwE * 0.7)} ${y(t2)} ${x(iwE)} ${y(yE)} C${x(iwE)} ${y(yE - 0.2)} ${x(iw * 0.9)} ${y(t1 + 0.12)} 0 ${y(t1)}Z`;
-      r += `<path d="${abre}" fill="${cAd}" fill-opacity="0.55" ${fs}/><path d="${abre}" fill="${cAd}" fill-opacity="0.8" transform="translate(0 ${y(tm)}) scale(0.86 0.95) translate(0 ${y(-tm)})"/>`;
-      r += `<path d="${abre}" fill="#000" filter="url(#${id}m)" opacity="0.14" transform="translate(0 ${y(tm)}) scale(0.86 0.95) translate(0 ${y(-tm)})"/>`;
-      // Los labios de adentro: cada orilla con su ondulado propio (no son iguales), hinchados con la
-      // excitación; con él adentro se abren alrededor, al sacarla salen arrastrados y al meterla se meten.
-      const sale = 1 + Math.max(0, -tira) * 0.28 * den, mete = 1 - Math.max(0, tira) * 0.18 * den;
-      const dentroE = den > 0.05 ? R * 0.98 : iw * 0.45;
-      r += [-1, 1].map((sg) => {
-        const pw = Math.max((iw * 0.72 + 0.35 + ex * 0.35) * (sg < 0 ? 1.08 : 0.94), R * 1.08 + 0.35) * sale * mete;
-        const a0 = t1 + 0.08, a1 = t2 - 0.03 + (sale - 1) * 0.15;
-        const N = 26, afuera: string[] = [], adentro: string[] = [];
-        for (let k2 = 0; k2 <= N; k2++) {
-          const u = k2 / N, yy = a0 + (a1 - a0) * u;
-          // el ancho: crece rápido arriba, lo más ancho un poco abajo de la mitad, y cierra redondo
-          const forma1 = Math.pow(Math.sin(Math.PI * Math.min(1, u * 1.08)), 0.7) * (0.82 + 0.18 * u);
-          const onda = 1 + 0.09 * Math.sin(u * Math.PI * (sg < 0 ? 7 : 6) + (sg < 0 ? 0.4 : 1.9)) + 0.05 * Math.sin(u * Math.PI * 13 + sg);
-          afuera.push(`${x(sg * pw * forma1 * onda)} ${y(yy)}`);
-          const cerca = Math.exp(-Math.pow((yy - yE) / 0.16, 2));
-          adentro.push(`${x(sg * Math.max(0.05, dentroE * (den > 0.05 ? cerca : Math.sin(Math.PI * u) * 0.9)))} ${y(yy)}`);
-        }
-        const d = `M${afuera.join(' L')} L${adentro.reverse().join(' L')}Z`;
-        const borde = `M${afuera.join(' L')}`;
-        const xr = sg * pw * 0.62, yr = (tm - 0.1) * H;
-        return `<path d="${d}" fill="${cIn}" fill-opacity="0.82"/>` +
-          `<path d="${d}" fill="#000" filter="url(#${id}m)" opacity="0.16"/>` +
-          // la orilla un poco más oscura y fina, como piel delgada
-          `<path d="${borde}" stroke="${cBordeV}" stroke-width="0.32" stroke-opacity="0.5" stroke-linejoin="round" fill="none"/>` +
-          // el reflejo húmedo sobre la cresta del pétalo, que sigue su curva
-          reflejo(xr * 0.7, yr - 0.22 * H, xr * 1.0, yr + 0.16 * H, 0.18 + mo * 0.1, 0.22 + mo * 0.35);
-      }).join('');
-      if (den > 0.05) {
-        r += `<ellipse cx="0" cy="${y(yE)}" rx="${f(R)}" ry="${f(R * 0.9)}" fill="${cHondo}" fill-opacity="0.92"/>`;
-        r += `<ellipse cx="0" cy="${y(yE)}" rx="${f(R + 0.35)}" ry="${f(R * 0.9 + 0.35)}" fill="none" stroke="${mezclaHex(cIn, '#ffffff', 0.18)}" stroke-width="0.5" stroke-opacity="0.7"/>`;
-        r += `<ellipse cx="0" cy="${y(yE)}" rx="${f(R + 1.2)}" ry="${f(R * 0.9 + 1.2)}" fill="none" stroke="${cAd}" stroke-width="1.3" stroke-opacity="0.35" ${fs}/>`;
-        // el brillo de la piel tensa sobre el anillo
-        r += reflejo(-R * 0.7, yE * H - R * 0.6, R * 0.35, yE * H - R * 0.92, 0.2, 0.3 + mo * 0.35);
-      } else {
-        r += `<ellipse cx="0" cy="${y(yE)}" rx="${f(iw * 0.32)}" ry="${f(0.9 + a * 1.1 + ex * 0.4)}" fill="${cHondo}" fill-opacity="0.65" ${fs}/><ellipse cx="0" cy="${y(yE)}" rx="${f(iw * 0.17)}" ry="${f(0.55 + a * 0.6)}" fill="${cHondo}" fill-opacity="0.8"/>`;
-      }
-      // lo mojado: dos destellos chiquitos donde se junta la humedad
-      if (mo > 0.15) r += reflejo(-iw * 0.25, 0.42 * H, -iw * 0.18, 0.52 * H, 0.12, mo * 0.5) + reflejo(iw * 0.2, 0.58 * H, iw * 0.26, 0.66 * H, 0.1, mo * 0.4);
-    }
-    // el capuchón y el clítoris, que se hincha con la excitación
-    const yC = t1 + 0.02;
-    r += `<path d="M0 ${f(yC * H - 1.4)} q${f(-1 - a * 0.5 - ex * 0.3)} 1.5 0 ${f(2.9 + ex * 0.4)} q${f(1 + a * 0.5 + ex * 0.3)} -1.4 0 ${f(-2.9 - ex * 0.4)}Z" fill="${mezclaHex(cL, cBordeV, 0.45)}" fill-opacity="0.85"/>`;
-    if (abierta) {
-      const rc = 0.5 + a * 0.2 + ex * 0.4;
-      r += `<circle cx="0" cy="${f(yC * H + 1.1)}" r="${f(rc)}" fill="${mezclaHex(rosa(0.7, '#e3939a'), '#d45a6c', ex * 0.5)}"/>` +
-        `<circle cx="0" cy="${f(yC * H + 1.1 + rc * 0.35)}" r="${f(rc * 0.8)}" fill="${cHondo}" fill-opacity="0.15" ${fs}/>` +
-        `<circle cx="${f(-rc * 0.3)}" cy="${f(yC * H + 1.1 - rc * 0.35)}" r="${f(rc * 0.28)}" fill="#fff" fill-opacity="0.75" filter="url(#${id}b)"/>`;
-    }
-    return r;
-  };
+  // `eje` es hacia dónde apunta el dibujo (del monte al perineo) en el cuerpo: con eso se sabe hacia dónde
+  // escurre lo que cae (el suelo queda en +y), esté de pie, boca arriba o en cuatro.
+  const organo = (W0: number, H: number, a: number, eje: V3): string =>
+    vulvaSvg({ id: `${uid}o${nOrg++}`, ancho: W0, alto: H, apertura: a, piel: c.piel, sombra: S, intimo: op.intimo, cae: clamp(mv(T.pelvis.R, eje)[1], -1, 1) });
   const vulva = (): string => {
     const a = apertura, w = 3.6 + a * 2.4, y0 = 265.5, y1 = 283 + a * 0.6, ym = (y0 + y1) / 2;
     const X2 = (v: number) => f(120 + v);
     // las líneas de la ingle que bajan hacia ella, y un poquito de luz en el monte
     let s = tz(`M${f(110.5 - a * 2)} 265 Q${f(114.5 - a * 1.5)} 272 ${X2(-w * 0.75)} ${f(ym + 4)}`, 1.1, 0.2) + tz(`M${f(129.5 + a * 2)} 265 Q${f(125.5 + a * 1.5)} 272 ${X2(w * 0.75)} ${f(ym + 4)}`, 1.1, 0.2);
     s += `<ellipse cx="120" cy="${f(y0 - 2)}" rx="${f(w * 2)}" ry="4.5" fill="#fff" fill-opacity="0.1" ${fs}/>`;
-    return s + `<g transform="translate(120 ${f(y0)})">${organo(w, y1 - y0, a)}</g>`;
+    return s + `<g transform="translate(120 ${f(y0)})">${organo(w, y1 - y0, a, [0, 1, 0])}</g>`;
   };
   const busto0 = tipoElla === 'desnuda' || tipoElla === 'topFuera';
   // Vista desde abajo o desde atrás (en cuatro, agachada, piernas arriba): la raya, el ano con sus
@@ -897,7 +797,7 @@ export function dibujarCuerpo3D(pj: Personaje3D, n: Pose3D, op: OpcionesCuerpo):
     s += tz(`M120 ${f(yA + 2.5)} L120 ${f(v0 - 0.3)}`, 0.55, 0.32, cBordeV);
     s += `<ellipse cx="120" cy="${Y(0.5)}" rx="${f(W * 1.3)}" ry="${f(L * 0.62)}" fill="${S}" fill-opacity="0.34" ${fs}/>`;
     // la vulva, volteada: el monte queda abajo (hacia el frente del cuerpo) y la entrada hacia el ano
-    s += `<g transform="translate(120 ${Y(1.1)}) scale(1 -1)">${organo(W, L * 1.14, a)}</g>`;
+    s += `<g transform="translate(120 ${Y(1.1)}) scale(1 -1)">${organo(W, L * 1.14, a, [0, 0, -1])}</g>`;
     return s;
   })()) : '';
   const ropaE = op.ropaElla;
