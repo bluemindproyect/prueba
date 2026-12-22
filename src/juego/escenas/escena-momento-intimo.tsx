@@ -55,7 +55,7 @@ import { Burbuja, Medidor, Pildora, partirLinea } from './hud-del-acto';
 import type { Camara, Foco } from '../escenario/escenario-caminar';
 import { RayosX, VistaDeEl } from './vista-rayos-x';
 import { Detalle } from './vista-detalle';
-import { vergaRayos } from '../cuerpo3d/verga-2d';
+import { PULSO_CORRIDA, PULSOS_CORRIDA, vergaRayos } from '../cuerpo3d/verga-2d';
 import { manchasSvg } from '../cuerpo3d/manchas';
 import { charcoSvg, ondaSvg } from '../cuerpo3d/charco';
 import type { DondeManchas } from '../cuerpo3d/manchas';
@@ -333,6 +333,8 @@ export function Momento({ escena, ancho, capa, x, lugar, otro, nombreEl, etapa, 
   const cuenta = useRef<Record<DondeViene, number>>({ ...DONDE_VACIO });
   // La saca para venirse afuera; la pausa de él después de venirse; tu temblor.
   const fueraHasta = useRef(-1);
+  // cuándo empezó a venirse afuera: con esto él palpita, echa los chorros y luego le escurre
+  const corridaDesde = useRef(-99);
   const pausaHasta = useRef(-1);
   const tiemblaHasta = useRef(-1);
   const pausaEllaHasta = useRef(-1);
@@ -446,8 +448,10 @@ export function Momento({ escena, ancho, capa, x, lugar, otro, nombreEl, etapa, 
     cuenta.current = { ...cuenta.current, [elegido]: cuenta.current[elegido] + 1 };
     if (elegido === 'adentro') setLeche((v) => v + cant);
     else {
-      // la saca para venirse afuera
-      if (metida) fueraHasta.current = segundos.current + 1.8;
+      // la saca para venirse afuera: palpita y echa los chorros, y le queda escurriendo un momento
+      const conChorros = elegido !== 'boca';
+      if (conChorros) corridaDesde.current = segundos.current;
+      if (metida) fueraHasta.current = segundos.current + (conChorros ? PULSO_CORRIDA * PULSOS_CORRIDA + 2.2 : 1.8);
       if (elegido === 'boca') escurreHasta.current = segundos.current + 5 + 8 * cant;
       const sitio = MANCHA_DE[elegido];
       if (sitio && cant >= 0.2) {
@@ -960,6 +964,18 @@ export function Momento({ escena, ancho, capa, x, lugar, otro, nombreEl, etapa, 
   // Que embonen: la verga de él llega a la entrada de ella (o a su boca) con lo hondo que pide el vaivén.
   const mamaBoca = mamando && !pasoElFinal;
   const [hMin, hMax] = mamando ? HONDO_MAMADA[profM] : postura?.hondo ?? HONDO_DEPIE;
+  // él viniéndose afuera: palpita y echa los chorros; luego le escurre mientras la tiene afuera
+  const desdeCorrida = segundos.current - corridaDesde.current;
+  const durCorrida = PULSO_CORRIDA * PULSOS_CORRIDA;
+  // si se la vuelve a meter, ya no se ve lo que escurre
+  const sigueAfuera = !penetra || segundos.current < fueraHasta.current;
+  const corridaVista: { corrida?: number; corridaT?: number; escurre?: number } = !desnudoEl
+    ? {}
+    : desdeCorrida >= 0 && desdeCorrida < durCorrida
+      ? { corrida: 1, corridaT: desdeCorrida }
+      : desdeCorrida >= durCorrida && desdeCorrida < durCorrida + 6 && sigueAfuera
+        ? { escurre: Math.min(1, (desdeCorrida - durCorrida) / 1.5) }
+        : {};
   const hondo = mamando ? (mm?.fase === 'corrida' ? hMax : hMin + (hMax - hMin) * env) : seLaMira || segundos.current < fueraHasta.current ? -0.45 : espasmo ? hMax : hondoDe([hMin, hMax], faseEmpuje, intensidad);
   // sobre un mueble: ella queda a la altura del mueble
   const subeBase = mamando ? subeM : -(propiaDe(acto)?.alto ?? 0);
@@ -1243,6 +1259,7 @@ export function Momento({ escena, ancho, capa, x, lugar, otro, nombreEl, etapa, 
                       elev: ELEV,
                       ropaEl: ropaEl3D,
                       residuo: residuoBr,
+                      ...corridaVista,
                     }),
                   }}
                 />
