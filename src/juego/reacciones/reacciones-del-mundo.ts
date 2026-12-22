@@ -72,6 +72,8 @@ export interface Estado extends Sistemas {
   chismes: number[];
   /** veces que él notó cercanía rara */
   notas: number;
+  /** lo que ya te pasó o hiciste en la calle (ids), lo más nuevo al final */
+  afuera?: string[];
 }
 
 export function fresco(): Estado {

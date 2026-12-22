@@ -28,6 +28,8 @@ export interface Escena {
   cuadro(dt: number, dedo: P2 | null): void;
   /** dónde va el globo de texto de alguien, en píxeles */
   arribaDe(papel: Papel): { x: number; y: number } | null;
+  /** cambia quién hace un papel (por ejemplo, con quién vas) */
+  cambiar(papel: Papel, persona: PersonaFuera): void;
   soltar(): void;
 }
 
@@ -36,14 +38,15 @@ interface Vestido { cuerpo: Cuerpo; piezas: MallaLista[]; caras: Record<string, 
 export function crearEscena(canvas: HTMLCanvasElement, reparto: Record<Papel, PersonaFuera>): Escena | null {
   const motor = crearMotor(canvas); if (!motor) return null;
   const mundo = crearMundo(), fijo = motor.subir(mundo.fijo), tapan = mundo.tapan.map((t) => motor.subir(t.malla)), velo = mundo.tapan.map(() => 1);
-  const gente = Object.fromEntries((Object.keys(reparto) as Papel[]).map((p) => [p, { estatura: reparto[p].apariencia.estatura ?? (reparto[p].apariencia.sexo === 'ella' ? 1.66 : 1.78), coche: reparto[p].coche }])) as Record<Papel, { estatura: number; coche: string }>;
+  const quien = { ...reparto }, medidas = (p: PersonaFuera): { estatura: number; coche: string } => ({ estatura: p.apariencia.estatura ?? (p.apariencia.sexo === 'ella' ? 1.66 : 1.78), coche: p.coche });
+  const gente = Object.fromEntries((Object.keys(reparto) as Papel[]).map((p) => [p, medidas(reparto[p])])) as Record<Papel, { estatura: number; coche: string }>;
   const director = crearDirector(mundo, gente);
   const vestidos = new Map<Papel, Vestido>(), autos = new Map<string, MallaLista>(), cosasMano = new Map<Utileria, MallaLista>();
   let reloj = 660, relojQuiere = 660, sigue: readonly Papel[] = [], parte = 0, parteQuiere = 0, foco: V3 | null = null, lejos = 1, tapa: boolean[] = velo.map(() => false), n = 0;
 
   const vestir = (p: Papel): Vestido => {
     let v = vestidos.get(p);
-    if (!v) { const cuerpo = crearCuerpo(reparto[p].apariencia); v = { cuerpo, piezas: cuerpo.piezas.map((m) => motor.subir(m)), caras: Object.fromEntries(Object.entries(cuerpo.caras).map(([k, m]) => [k, motor.subir(m)])) }; vestidos.set(p, v); }
+    if (!v) { const cuerpo = crearCuerpo(quien[p].apariencia); v = { cuerpo, piezas: cuerpo.piezas.map((m) => motor.subir(m)), caras: Object.fromEntries(Object.entries(cuerpo.caras).map(([k, m]) => [k, motor.subir(m)])) }; vestidos.set(p, v); }
     return v;
   };
   const guardada = <K,>(m: Map<K, MallaLista>, k: K, hacer: () => MallaLista): MallaLista => { let v = m.get(k); if (!v) { v = hacer(); m.set(k, v); } return v; };
@@ -92,6 +95,10 @@ export function crearEscena(canvas: HTMLCanvasElement, reparto: Record<Papel, Pe
         const u = director.enMano(a); if (u) cosas.push({ malla: guardada(cosasMano, u, () => motor.subir(crearUtileria(u))), m: matrizUtileria(v.cuerpo, u, piezas), visible });
       }
       motor.dibujar(cam, luz, cosas, foco);
+    },
+    cambiar(papel, persona) {
+      quien[papel] = persona; gente[papel] = medidas(persona); vestidos.delete(papel);
+      const a = director.actores.get(papel); if (a) a.estatura = gente[papel].estatura;
     },
     soltar: motor.soltar,
   };

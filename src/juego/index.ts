@@ -49,6 +49,15 @@
  *   │   ├─ bolita-menu-acciones.tsx        la bolita sobre cada persona que abre sus acciones
  *   │   └─ mapa-de-la-ciudad.tsx           el mapa visual: zonas como manzanas, cuartos y quién está en cada uno
  *   │
+ *   ├─ exterior/                    ← LA CALLE vista desde arriba (en 3D)
+ *   │   ├─ calle-desde-arriba.tsx          la pantalla: caminar, toparte con gente, elegir y ver qué cambió
+ *   │   ├─ calle-reglas.ts                 quién anda afuera, qué situación sale y qué cambia en la partida
+ *   │   ├─ calle-lienzo.ts                 el dedo, los globos y pintar cuadro a cuadro
+ *   │   ├─ director.ts                     hace que los pasos de cada escena ocurran
+ *   │   ├─ escena.ts · motor.ts            juntan mundo, gente y cámara, y los pintan
+ *   │   ├─ mundo*.ts · rutas.ts · coches.ts  casas, tiendas, árboles, calles y coches
+ *   │   ├─ cuerpo-fuera.ts · animador.ts   los cuerpos y sus movimientos
+ *   │   └─ contrato.ts                     cómo se escribe una situación, una acción o un movimiento
  *   ├─ escenas/                     ← pantallas de los momentos íntimos
  *   │   ├─ escena-momento-intimo.tsx       el momento a solas: sin tiempo límite, tú eliges ritmo y cuándo terminar
  *   │   ├─ escena-llamada.tsx              la llamada de él (ya no se usa en el momento a solas)
@@ -59,6 +68,7 @@
  *   │   ├─ datos-lugares-personas-y-tiempos.ts   lugares, personajes, nombres, rutina de él, tiempos y SEDUCE
  *   │   ├─ frases-del-momento.ts                 frases que se dicen durante el momento a solas
  *   │   ├─ frases-tuyas.ts                       tus frases propias (página /palabras)
+ *   │   ├─ exterior/                             situaciones, acciones, movimientos, gente y textos de la calle
  *   │   └─ frases-de-la-nube.ts                  frases extra que pueden venir de la base de datos
  *   │
  *   ├─ guardado/guardado-partida.ts ← guardar en el navegador y en la nube (Supabase)

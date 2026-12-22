@@ -57,12 +57,17 @@ export interface Director {
   enMano(a: Actor): Utileria | null;
   /** termina la escena: todos dejan lo que hacían y los demás se van */
   limpiar(sigue?: readonly Papel[]): void;
+  /** termina la escena sin cortar: los demás se van caminando o en su coche */
+  despedir(sigue?: readonly Papel[]): void;
+  /** alguien camina detrás de ti, por donde tú pasaste */
+  acompanar(papel: Papel, dt: number): void;
   punto(p: PuntoId): SitioResuelto;
 }
 
 export function crearDirector(mundo: Mundo, gente: Record<Papel, { estatura: number; coche: string }>): Director {
   const actores = new Map<Papel, Interno>(), coches: CocheVivo[] = [];
   let enCurso: { grupos: Paso[][]; tareas: Tarea[]; fin: () => void } | null = null, fondo: Tarea[] = [], folio = 0;
+  let huella: P2[] = [];
 
   /* ---------- lo básico ---------- */
   const actor = (p: Papel): Interno => {
@@ -282,6 +287,22 @@ export function crearDirector(mundo: Mundo, gente: Record<Papel, { estatura: num
     }
   };
 
+  /** Si la escena te dejó en un coche, sales de él (o en la parada, si ya iba lejos). */
+  const bajarTe = (): void => {
+    const ella = actor('ella'), c = ella.coche; if (!c) return;
+    ella.coche = null; const p = c.andando ? punto('parada.banqueta') : juntoA(c, { x: c.x, z: c.z - 4 }, 'ella');
+    ella.x = p.x; ella.z = p.z; ella.presente = true; ella.alfa = 1;
+  };
+  /** Se va por la banqueta o en su coche y desaparece ya lejos de ti. */
+  function* retirarse(a: Interno): Tarea {
+    if (cocheDe(a.papel) || a.coche) { yield* arrancar(a); if (a.coche) return; }
+    else {
+      const ella = actor('ella'), salidas = (['parada', 'gym', 'vecina', 'parque'] as const).map((l) => `${l}.banqueta` as PuntoId);
+      yield* andar(a, salidas.sort((x, y) => lejosDe(punto(y), ella) - lejosDe(punto(x), ella))[0], false, undefined, undefined, 9);
+    }
+    yield* irse(a);
+  }
+
   return {
     actores, coches, punto,
     poner(papel, en, mov = 'parada') {
@@ -306,7 +327,7 @@ export function crearDirector(mundo: Mundo, gente: Record<Papel, { estatura: num
     ocupado: () => enCurso !== null,
     avanzar(dt) {
       if (enCurso) { enCurso.tareas = enCurso.tareas.filter((t) => !t.next(dt).done); siguiente(); }
-      fondo = fondo.filter((t) => !t.next(dt).done);
+      const antes = fondo; fondo = []; const quedan = antes.filter((t) => !t.next(dt).done); fondo.unshift(...quedan);
       for (const a of actores.values()) {
         if (!a.presente) continue;
         a.ms += dt * 1000 * (a.caminando ? 1.05 : 1); a.mezcla = Math.min(1, a.mezcla + dt / 0.26);
@@ -329,15 +350,33 @@ export function crearDirector(mundo: Mundo, gente: Record<Papel, { estatura: num
       return a.mov === 'dar-objeto' ? (k < 0.6 ? 'paquete' : null) : a.mov === 'recibir-objeto' ? (k >= 0.6 ? 'paquete' : null) : COSA_EN_MANO[a.mov] ?? null;
     },
     limpiar(sigue = []) {
-      enCurso = null;
-      const ella = actor('ella');
-      if (ella.coche) { const c = ella.coche; ella.coche = null; const p = c.andando ? punto('parada.banqueta') : juntoA(c, { x: c.x, z: c.z - 4 }, 'ella'); ella.x = p.x; ella.z = p.z; ella.presente = true; ella.alfa = 1; }
+      enCurso = null; huella = []; bajarTe();
       for (const a of actores.values()) {
         a.dice = null; a.caminando = false; a.ocupado = 0;
         if (a.papel === 'ella') { a.presente = true; a.alfa = 1; mover(a, 'parada'); a.cara = 'normal'; a.mira = null; continue; }
         if (!sigue.includes(a.papel)) { a.presente = false; a.alfa = 0; a.coche = null; a.mov = 'parada'; a.sentado = false; }
       }
       fondo = []; coches.splice(0);
+    },
+    despedir(sigue = []) {
+      enCurso = null; huella = []; bajarTe();
+      for (const a of actores.values()) {
+        a.dice = null; a.caminando = false; a.ocupado = 0; a.dando = null;
+        if (a.papel === 'ella') { a.presente = true; a.alfa = 1; if (!a.sentado) mover(a, 'parada'); a.cara = 'normal'; a.mira = null; continue; }
+        if (!a.presente) continue;
+        if (sigue.includes(a.papel)) { if (!a.sentado) mover(a, 'parada'); a.cara = 'normal'; a.mira = null; } else fondo.push(retirarse(a));
+      }
+    },
+    acompanar(papel, dt) {
+      const a = actor(papel), ella = actor('ella'); if (!a.presente || a.coche || a.ocupado) return;
+      const u = huella[huella.length - 1]; if (!u || lejosDe(u, ella) > 0.3) huella.push({ x: ella.x, z: ella.z });
+      const d = lejosDe(a, ella);
+      if (d > 22) { const p = mundo.chocar(ella, { x: ella.x + 1, z: ella.z }, 0.28); a.x = p.x; a.z = p.z; huella = []; return; }
+      if (d < (a.mov === 'caminar' || a.mov === 'correr' ? 1.05 : 1.45)) { if (a.mov === 'caminar' || a.mov === 'correr') mover(a, 'parada'); a.mira = 'ella'; if (d < 1.05) huella = []; return; }
+      if (a.sentado) { a.sentado = false; a.x += Math.sin(a.rumbo) * 0.55; a.z += Math.cos(a.rumbo) * 0.55; }
+      while (huella.length > 1 && lejosDe(a, huella[0]) < 0.35) huella.shift();
+      const meta = huella[0] ?? ella, corre = d > 3 || ella.mov === 'correr', v = corre ? (VELOCIDAD.correr ?? 3.4) * 1.05 : (VELOCIDAD.caminar ?? 1.4) * 1.38, r = hacia(a, meta), paso = Math.min(v * dt, lejosDe(a, meta));
+      a.x += Math.sin(r) * paso; a.z += Math.cos(r) * paso; a.mira = null; a.rumbo += difAngulo(a.rumbo, r) * entre(dt * 9, 0, 1); mover(a, corre ? 'correr' : 'caminar');
     },
   };
 }
