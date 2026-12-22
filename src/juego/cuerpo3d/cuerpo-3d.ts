@@ -588,6 +588,21 @@ export interface OpcionesCuerpo {
   corridaT?: number;
   /** después de venirse: lo que queda escurriendo del pene (0 nada, 1 ya escurrió todo) */
   escurre?: number;
+  /** ella en el acto: cómo reacciona su parte íntima (todo de 0 a 1, salvo tira) */
+  intimo?: IntimoElla;
+}
+
+export interface IntimoElla {
+  /** qué tan excitada: se hincha, se pone más rosa y asoma el clítoris */
+  excita: number;
+  /** qué tan mojada: brillo en los labios y la entrada */
+  moja: number;
+  /** qué tan abierta la tiene él: 1 mientras está adentro; baja despacio al salir (queda abierta un rato) */
+  dentro: number;
+  /** -1 a 1: con cada embestida los labios de adentro se meten (1) o salen arrastrados (-1) */
+  tira: number;
+  /** 0 a 1: las contracciones cuando ella se viene */
+  late: number;
 }
 
 export function dibujarCuerpo3D(pj: Personaje3D, n: Pose3D, op: OpcionesCuerpo): string {
@@ -759,40 +774,79 @@ export function dibujarCuerpo3D(pj: Personaje3D, n: Pose3D, op: OpcionesCuerpo):
   const cLabio = rosa(0.2), cDentro = rosa(0.66, '#d27680'), cHondo = rosa(0.85, '#84384a'), cBordeV = rosa(0.6, '#9c5058');
   // Vulva vista de frente: el monte, los dos labios de afuera con su bulto y la rajita; al abrir las
   // piernas asoman los labios de adentro y el capuchón.
-  const vulva = (): string => {
-    const a = apertura, w = 3.6 + a * 2.4, y0 = 265.5, y1 = 283 + a * 0.6, ym = (y0 + y1) / 2, iw = 0.42 + a * 2.3;
-    const X2 = (v: number) => f(120 + v);
-    // las líneas de la ingle que bajan hacia ella
-    let s = tz(`M${f(110.5 - a * 2)} 265 Q${f(114.5 - a * 1.5)} 272 ${X2(-w * 0.75)} ${f(ym + 4)}`, 1.1, 0.2) + tz(`M${f(129.5 + a * 2)} 265 Q${f(125.5 + a * 1.5)} 272 ${X2(w * 0.75)} ${f(ym + 4)}`, 1.1, 0.2);
-    // el monte: un poquito de luz arriba
-    s += `<ellipse cx="120" cy="${f(y0 - 2)}" rx="${f(w * 2)}" ry="4.5" fill="#fff" fill-opacity="0.1" ${fs}/>`;
-    // los labios de afuera: dos bultos suaves, sin contorno; su orilla es solo sombra que se funde con la piel
-    const forma = `M120 ${f(y0)} C${X2(-w * 0.9)} ${f(y0 + 1.5)} ${X2(-w * 1.15)} ${f(ym + 2)} ${X2(-w * 0.55)} ${f(y1 - 1.5)} Q120 ${f(y1 + 0.6)} ${X2(w * 0.55)} ${f(y1 - 1.5)} C${X2(w * 1.15)} ${f(ym + 2)} ${X2(w * 0.9)} ${f(y0 + 1.5)} 120 ${f(y0)}Z`;
-    s += `<path d="${forma}" fill="none" stroke="${S}" stroke-width="1.6" stroke-opacity="0.2" ${fs}/>`;
-    s += `<path d="${forma}" fill="${cLabio}" fill-opacity="0.5" ${fs}/>`;
-    s += [-1, 1].map((sg) => `<ellipse cx="${X2(sg * w * 0.5)}" cy="${f(ym - 0.8)}" rx="${f(w * 0.22)}" ry="${f((y1 - y0) * 0.22)}" fill="#fff" fill-opacity="0.22" ${fs}/>`).join('');
-    const t1 = y0 + 2.4, t2 = y1 - 1, tm = (t1 + t2) / 2;
-    // el hundido del centro, difuminado
-    s += `<path d="M120 ${f(t1 - 0.6)} L120 ${f(t2)}" stroke="${cHondo}" stroke-width="${f(1.4 + a * 2.4)}" stroke-opacity="0.26" stroke-linecap="round" fill="none" ${fs}/>`;
-    if (a <= 0.3) {
-      // cerrada: solo la rajita, una línea fina que se curva un poco
-      s += `<path d="M120 ${f(t1)} Q${X2(-0.25)} ${f(tm)} 120 ${f(t2)}" stroke="${cHondo}" stroke-width="0.55" stroke-opacity="0.65" stroke-linecap="round" fill="none"/>`;
+  // Su parte íntima, dibujada en un marco propio: x al centro (0), y de 0 (el monte, arriba) a H (hacia
+  // el perineo). La de frente y la de atrás usan la misma; solo cambia dónde se pone y si va volteada.
+  const io: IntimoElla = op.intimo ?? { excita: 0, moja: 0, dentro: 0, tira: 0, late: 0 };
+  const organo = (W0: number, H: number, a: number): string => {
+    const ex = clamp(io.excita, 0, 1), mo = clamp(io.moja, 0, 1), den = clamp(io.dentro, 0, 1), tira = clamp(io.tira, -1, 1), late = clamp(io.late, 0, 1);
+    const R0 = 3.1 * den, W = Math.max(W0 * (1 + 0.12 * ex), R0 * 1.45 + 1.2), y = (v: number) => f(v * H), x = (v: number) => f(v);
+    const cL = mezclaHex(cLabio, rosa(0.45, '#d0707c'), ex * 0.55);
+    const cIn = mezclaHex(rosa(0.6, '#c06672'), '#b24a5c', ex * 0.4);
+    const cAd = mezclaHex(cDentro, '#c4505f', ex * 0.35);
+    const t1 = 0.14, t2 = 0.94, tm = (t1 + t2) / 2, yE = 0.7;
+    // qué tanto se ve abierta: por las piernas, por lo excitada o porque él la abrió
+    const R = R0 * (1 - 0.12 * late);
+    const iw = 0.42 + a * 2.3 + ex * 0.6;
+    const abierta = a > 0.3 || ex > 0.45 || den > 0.05;
+    let r = '';
+    // la sombra suave alrededor (sin contorno) y el bulto de los labios de afuera
+    const forma = `M0 0 C${x(-W * 0.9)} ${y(0.09)} ${x(-W * 1.15)} ${y(0.6)} ${x(-W * 0.55)} ${y(0.92)} Q0 ${y(1.03)} ${x(W * 0.55)} ${y(0.92)} C${x(W * 1.15)} ${y(0.6)} ${x(W * 0.9)} ${y(0.09)} 0 0Z`;
+    r += `<path d="${forma}" fill="none" stroke="${S}" stroke-width="1.7" stroke-opacity="${f(0.18 + den * 0.08)}" ${fs}/>`;
+    r += `<path d="${forma}" fill="${cL}" fill-opacity="0.5" ${fs}/><path d="${forma}" fill="${cL}" fill-opacity="0.35" transform="translate(0 ${y(0.5)}) scale(0.84 0.9) translate(0 ${y(-0.5)})"/>`;
+    // cada labio con su redondez: luz afuera y arriba, sombra hacia la raja
+    r += [-1, 1].map((sg) => `<ellipse cx="${x(sg * W * 0.52)}" cy="${y(0.5)}" rx="${f(W * 0.42)}" ry="${f(H * 0.42)}" fill="${cL}" fill-opacity="0.35" ${fs}/>` +
+      `<ellipse cx="${x(sg * W * 0.58)}" cy="${y(0.42)}" rx="${f(W * 0.16)}" ry="${f(H * 0.2)}" fill="#fff" fill-opacity="${f(0.14 + mo * 0.08)}" ${fs}/>` +
+      `<path d="M${x(sg * W * 0.2)} ${y(0.16)} Q${x(sg * (W * 0.32 + iw * 0.3))} ${y(tm)} ${x(sg * W * 0.2)} ${y(0.9)}" stroke="${cHondo}" stroke-width="1.2" stroke-opacity="0.16" fill="none" ${fs}/>`).join('');
+    // el hundido del centro
+    r += `<path d="M0 ${y(t1 - 0.04)} L0 ${y(t2)}" stroke="${cHondo}" stroke-width="${f(1.4 + a * 2.2 + R * 0.6)}" stroke-opacity="0.24" stroke-linecap="round" fill="none" ${fs}/>`;
+    if (!abierta) {
+      // cerrada: la rajita fina, un poquito curva; si ya se calienta, asoma una orilla rosa
+      r += `<path d="M0 ${y(t1)} Q${x(-0.25)} ${y(tm)} 0 ${y(t2)}" stroke="${cHondo}" stroke-width="0.55" stroke-opacity="0.65" stroke-linecap="round" fill="none"/>`;
+      if (ex > 0.15) r += `<path d="M${x(0.12)} ${y(0.3)} Q${x(0.45)} ${y(0.55)} ${x(0.1)} ${y(0.78)}" stroke="${cIn}" stroke-width="0.5" stroke-opacity="${f(ex)}" fill="none"/>`;
     } else {
-      // abierta: la abertura húmeda, con la orilla suave
-      const abre = `M120 ${f(t1)} Q${X2(-iw)} ${f(tm)} 120 ${f(t2)} Q${X2(iw)} ${f(tm)} 120 ${f(t1)}Z`;
-      s += `<path d="${abre}" fill="${cDentro}" fill-opacity="0.55" ${fs}/><path d="${abre}" fill="${cDentro}" fill-opacity="0.75" transform="translate(120 ${f(tm)}) scale(0.85 0.95) translate(-120 ${f(-tm)})"/>`;
-      // los labios de adentro: dos pliegues que se asoman, con la orilla un poco más oscura
-      s += [-1, 1].map((sg) => `<path d="M120 ${f(t1 + 1.4)} Q${X2(sg * iw * 1.1)} ${f(tm - 0.5)} 120 ${f(t2 - 0.6)} Q${X2(sg * iw * 0.45)} ${f(tm)} 120 ${f(t1 + 1.4)}Z" fill="${rosa(0.6, '#c06672')}" fill-opacity="0.85"/>` +
-        `<path d="M120 ${f(t1 + 1.4)} Q${X2(sg * iw * 1.1)} ${f(tm - 0.5)} 120 ${f(t2 - 0.6)}" stroke="${cBordeV}" stroke-width="0.35" stroke-opacity="0.45" fill="none"/>`).join('');
-      // la entrada: oscura al fondo, difuminada
-      s += `<ellipse cx="120" cy="${f(lerp(t1, t2, 0.68))}" rx="${f(iw * 0.32)}" ry="${f(0.9 + a * 1.1)}" fill="${cHondo}" fill-opacity="0.7" ${fs}/><ellipse cx="120" cy="${f(lerp(t1, t2, 0.68))}" rx="${f(iw * 0.18)}" ry="${f(0.6 + a * 0.7)}" fill="${cHondo}" fill-opacity="0.8"/>`;
-      // húmeda: brillitos
-      s += `<ellipse cx="${X2(-iw * 0.25)}" cy="${f(lerp(t1, t2, 0.45))}" rx="0.2" ry="${f(0.6 + a * 0.4)}" fill="#fff" fill-opacity="0.6"/><ellipse cx="${X2(iw * 0.3)}" cy="${f(lerp(t1, t2, 0.6))}" rx="0.15" ry="0.45" fill="#fff" fill-opacity="0.45"/>`;
+      // la abertura húmeda, de orilla suave; si él está adentro se estira redonda alrededor
+      const iwE = Math.max(iw, R * 0.95);
+      const abre = `M0 ${y(t1)} C${x(-iw * 0.9)} ${y(t1 + 0.12)} ${x(-iwE)} ${y(yE - 0.2)} ${x(-iwE)} ${y(yE)} Q${x(-iwE * 0.7)} ${y(t2)} 0 ${y(t2)} Q${x(iwE * 0.7)} ${y(t2)} ${x(iwE)} ${y(yE)} C${x(iwE)} ${y(yE - 0.2)} ${x(iw * 0.9)} ${y(t1 + 0.12)} 0 ${y(t1)}Z`;
+      r += `<path d="${abre}" fill="${cAd}" fill-opacity="0.55" ${fs}/><path d="${abre}" fill="${cAd}" fill-opacity="0.8" transform="translate(0 ${y(tm)}) scale(0.86 0.95) translate(0 ${y(-tm)})"/>`;
+      // los labios de adentro: dos pétalos de orilla irregular (uno un poco más grande). Con él adentro
+      // se abren alrededor; al sacarla salen arrastrados y al meterla se meten.
+      const sale = 1 + Math.max(0, -tira) * 0.28 * den, mete = 1 - Math.max(0, tira) * 0.18 * den;
+      r += [-1, 1].map((sg) => {
+        const pw = Math.max((iw * 0.72 + 0.35 + ex * 0.35) * (sg < 0 ? 1.08 : 0.94), R * 1.08 + 0.35) * sale * mete;
+        const dentroE = den > 0.05 ? R * 0.98 : iw * 0.45;
+        const a0 = t1 + 0.08, a1 = t2 - 0.03 + (sale - 1) * 0.15;
+        const d = `M0 ${y(a0)} C${x(sg * pw * 0.55)} ${y(a0 + 0.06)} ${x(sg * pw)} ${y(tm - 0.14)} ${x(sg * pw * 0.86)} ${y(tm + 0.02)} Q${x(sg * pw * 1.02)} ${y(tm + 0.14)} ${x(sg * pw * 0.7)} ${y(a1 - 0.08)} Q${x(sg * pw * 0.35)} ${y(a1)} 0 ${y(a1)} L${x(sg * 0.01)} ${y(yE + 0.12)} Q${x(sg * dentroE)} ${y(yE)} ${x(sg * dentroE * 0.6)} ${y(yE - 0.16)} Q${x(sg * dentroE * 0.3)} ${y(tm - 0.1)} 0 ${y(a0)}Z`;
+        return `<path d="${d}" fill="${cIn}" fill-opacity="0.8"/>` +
+          `<path d="M0 ${y(a0)} C${x(sg * pw * 0.55)} ${y(a0 + 0.06)} ${x(sg * pw)} ${y(tm - 0.14)} ${x(sg * pw * 0.86)} ${y(tm + 0.02)} Q${x(sg * pw * 1.02)} ${y(tm + 0.14)} ${x(sg * pw * 0.7)} ${y(a1 - 0.08)}" stroke="${cBordeV}" stroke-width="0.4" stroke-opacity="0.4" fill="none"/>` +
+          // brillo de humedad sobre el pétalo
+          `<path d="M${x(sg * pw * 0.45)} ${y(tm - 0.12)} Q${x(sg * pw * 0.7)} ${y(tm)} ${x(sg * pw * 0.5)} ${y(tm + 0.14)}" stroke="#fff" stroke-width="0.2" stroke-opacity="${f(0.12 + mo * 0.3)}" stroke-linecap="round" fill="none"/>`;
+      }).join('');
+      if (den > 0.05) {
+        // la entrada estirada: el hueco oscuro, el anillo de piel tensa alrededor y su brillo
+        r += `<ellipse cx="0" cy="${y(yE)}" rx="${f(R)}" ry="${f(R * 0.9)}" fill="${cHondo}" fill-opacity="0.92"/>`;
+        r += `<ellipse cx="0" cy="${y(yE)}" rx="${f(R + 0.35)}" ry="${f(R * 0.9 + 0.35)}" fill="none" stroke="${mezclaHex(cIn, '#ffffff', 0.18)}" stroke-width="0.5" stroke-opacity="0.7"/>`;
+        r += `<ellipse cx="0" cy="${y(yE)}" rx="${f(R + 1.2)}" ry="${f(R * 0.9 + 1.2)}" fill="none" stroke="${cAd}" stroke-width="1.3" stroke-opacity="0.35" ${fs}/>`;
+        r += `<path d="M${x(-R * 0.75)} ${f(yE * H - R * 0.55)} Q0 ${f(yE * H - R * 1.05)} ${x(R * 0.75)} ${f(yE * H - R * 0.55)}" stroke="#fff" stroke-width="0.22" stroke-opacity="${f(0.2 + mo * 0.3)}" fill="none"/>`;
+      } else {
+        // la entrada: oscura al fondo, difuminada
+        r += `<ellipse cx="0" cy="${y(yE)}" rx="${f(iw * 0.32)}" ry="${f(0.9 + a * 1.1 + ex * 0.4)}" fill="${cHondo}" fill-opacity="0.65" ${fs}/><ellipse cx="0" cy="${y(yE)}" rx="${f(iw * 0.17)}" ry="${f(0.55 + a * 0.6)}" fill="${cHondo}" fill-opacity="0.8"/>`;
+      }
+      // humedad: brillitos sueltos
+      r += `<ellipse cx="${x(-iw * 0.18)}" cy="${y(0.46)}" rx="0.14" ry="${f(0.35 + mo * 0.35)}" fill="#fff" fill-opacity="${f(0.2 + mo * 0.3)}"/><ellipse cx="${x(iw * 0.22)}" cy="${y(0.6)}" rx="0.11" ry="0.3" fill="#fff" fill-opacity="${f(0.15 + mo * 0.3)}"/>`;
     }
-    // el capuchón, arriba, donde se juntan; y el clítoris cuando se abre
-    s += `<path d="M120 ${f(t1 - 1.3)} q${f(-0.9 - a * 0.5)} 1.5 0 ${f(2.9)} q${f(0.9 + a * 0.5)} -1.4 0 -2.9Z" fill="${mezclaHex(cLabio, cBordeV, 0.45)}" fill-opacity="0.8"/>`;
-    if (a > 0.3) s += `<circle cx="120" cy="${f(t1 + 1)}" r="${f(0.5 + a * 0.2)}" fill="${rosa(0.7, '#e3939a')}"/><circle cx="119.8" cy="${f(t1 + 0.8)}" r="0.18" fill="#fff" fill-opacity="0.8"/>`;
-    return s;
+    // el capuchón y el clítoris, que se hincha con la excitación
+    const yC = t1 + 0.02;
+    r += `<path d="M0 ${f(yC * H - 1.4)} q${f(-1 - a * 0.5 - ex * 0.3)} 1.5 0 ${f(2.9 + ex * 0.4)} q${f(1 + a * 0.5 + ex * 0.3)} -1.4 0 ${f(-2.9 - ex * 0.4)}Z" fill="${mezclaHex(cL, cBordeV, 0.45)}" fill-opacity="0.85"/>`;
+    if (abierta) r += `<circle cx="0" cy="${f(yC * H + 1.1)}" r="${f(0.5 + a * 0.2 + ex * 0.4)}" fill="${mezclaHex(rosa(0.7, '#e3939a'), '#d45a6c', ex * 0.5)}"/><circle cx="-0.2" cy="${f(yC * H + 0.9)}" r="0.18" fill="#fff" fill-opacity="0.8"/>`;
+    return r;
+  };
+  const vulva = (): string => {
+    const a = apertura, w = 3.6 + a * 2.4, y0 = 265.5, y1 = 283 + a * 0.6, ym = (y0 + y1) / 2;
+    const X2 = (v: number) => f(120 + v);
+    // las líneas de la ingle que bajan hacia ella, y un poquito de luz en el monte
+    let s = tz(`M${f(110.5 - a * 2)} 265 Q${f(114.5 - a * 1.5)} 272 ${X2(-w * 0.75)} ${f(ym + 4)}`, 1.1, 0.2) + tz(`M${f(129.5 + a * 2)} 265 Q${f(125.5 + a * 1.5)} 272 ${X2(w * 0.75)} ${f(ym + 4)}`, 1.1, 0.2);
+    s += `<ellipse cx="120" cy="${f(y0 - 2)}" rx="${f(w * 2)}" ry="4.5" fill="#fff" fill-opacity="0.1" ${fs}/>`;
+    return s + `<g transform="translate(120 ${f(y0)})">${organo(w, y1 - y0, a)}</g>`;
   };
   const busto0 = tipoElla === 'desnuda' || tipoElla === 'topFuera';
   // Vista desde abajo o desde atrás (en cuatro, agachada, piernas arriba): la raya, el ano con sus
@@ -810,25 +864,8 @@ export function dibujarCuerpo3D(pj: Personaje3D, n: Pose3D, op: OpcionesCuerpo):
     // el perineo, y la sombra del hueco entre las piernas
     s += tz(`M120 ${f(yA + 2.5)} L120 ${f(v0 - 0.3)}`, 0.55, 0.32, cBordeV);
     s += `<ellipse cx="120" cy="${Y(0.5)}" rx="${f(W * 1.3)}" ry="${f(L * 0.62)}" fill="${S}" fill-opacity="0.34" ${fs}/>`;
-    // los labios de afuera: una almendra gordita, más ancha hacia adelante
-    const medio = (sg: number): string => `C${X2(sg * W * 0.3)} ${Y(1.1)} ${X2(sg * W * 0.85)} ${Y(0.98)} ${X2(sg * W * 0.97)} ${Y(0.7)} C${X2(sg * W * 1.1)} ${Y(0.4)} ${X2(sg * W * 0.72)} ${Y(0.02)} 120 ${Y(-0.04)}`;
-    const mitad = (sg: number): string => `M120 ${Y(1.1)} ${medio(sg)} L120 ${Y(1.1)}Z`;
-    const forma = mitad(-1) + mitad(1);
-    // sin contorno: la orilla es una sombra suave y el relleno se funde con la piel
-    s += `<clipPath id="cv${uid}"><path d="${forma}"/></clipPath><path d="${forma}" fill="none" stroke="${S}" stroke-width="1.5" stroke-opacity="0.22" ${fs}/><path d="${forma}" fill="${cLabio}" fill-opacity="0.55" ${fs}/><path d="${forma}" fill="${cLabio}" fill-opacity="0.45" transform="translate(120 ${Y(0.55)}) scale(0.86 0.92) translate(-120 -${Y(0.55)})"/>`;
-    s += `<g clip-path="url(#cv${uid})"><path d="${forma}" fill="none" stroke="${S}" stroke-width="1.7" stroke-opacity="0.45" ${fs}/>` +
-      `<path d="M120 ${Y(0.02)} L120 ${Y(1)}" stroke="${cHondo}" stroke-width="${f(2.4 + a * 2.4)}" stroke-opacity="0.4" stroke-linecap="round" fill="none" ${fs}/>` +
-      [-1, 1].map((sg) => `<ellipse cx="${X2(sg * W * 0.6)}" cy="${Y(0.56)}" rx="${f(W * 0.2)}" ry="${f(L * 0.2)}" fill="#fff" fill-opacity="0.34" ${fs}/>`).join('') + '</g>';
-    // adentro: la abertura, los labios finos, la entrada, el capuchón y el clítoris
-    const t1 = v0 + L * 0.07, t2 = v0 + L * 0.88, tm = (t1 + t2) / 2;
-    s += `<path d="M120 ${f(t1)} Q${X2(-iw)} ${f(tm)} 120 ${f(t2)} Q${X2(iw)} ${f(tm)} 120 ${f(t1)}Z" fill="${a > 0.2 ? cDentro : cBordeV}" fill-opacity="0.9"/>`;
-    if (a > 0.2) {
-      s += [-1, 1].map((sg) => `<path d="M120 ${f(t2 - 0.9)} C${X2(sg * iw * 0.9)} ${f(t2 - 2.2)} ${X2(sg * iw * 1.25)} ${f(tm + 0.5)} ${X2(sg * iw * 0.8)} ${f(tm - 2)} Q${X2(sg * iw * 0.5)} ${f(t1 + 1)} 120 ${f(t1 + 0.5)} Q${X2(sg * iw * 0.35)} ${f(tm)} 120 ${f(t2 - 0.9)}Z" fill="${rosa(0.62, '#bf6470')}" stroke="${cBordeV}" stroke-width="0.3" stroke-opacity="0.75"/>`).join('');
-      s += `<ellipse cx="120" cy="${f(lerp(t1, t2, 0.3))}" rx="${f(iw * 0.36)}" ry="${f(0.9 + a * 1.3)}" fill="${cHondo}" fill-opacity="0.9"/>`;
-      s += `<ellipse cx="${X2(-iw * 0.12)}" cy="${f(lerp(t1, t2, 0.56))}" rx="0.22" ry="0.7" fill="#fff" fill-opacity="0.5"/>`;
-    }
-    s += `<path d="M120 ${Y(1.0)} C${X2(-1.25 - a * 0.4)} ${Y(0.95)} ${X2(-1.05 - a * 0.4)} ${Y(0.85)} 120 ${Y(0.8)} C${X2(1.05 + a * 0.4)} ${Y(0.85)} ${X2(1.25 + a * 0.4)} ${Y(0.95)} 120 ${Y(1.0)}Z" fill="${mezclaHex(cLabio, cBordeV, 0.45)}" stroke="${cBordeV}" stroke-width="0.28" stroke-opacity="0.65"/>`;
-    s += `<circle cx="120" cy="${Y(0.83)}" r="${f(0.5 + a * 0.25)}" fill="${rosa(0.7, '#e3939a')}"/><circle cx="119.8" cy="${f(v0 + L * 0.83 - 0.15)}" r="0.18" fill="#fff" fill-opacity="0.8"/>`;
+    // la vulva, volteada: el monte queda abajo (hacia el frente del cuerpo) y la entrada hacia el ano
+    s += `<g transform="translate(120 ${Y(1.1)}) scale(1 -1)">${organo(W, L * 1.14, a)}</g>`;
     return s;
   })()) : '';
   const ropaE = op.ropaElla;

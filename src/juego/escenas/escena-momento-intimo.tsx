@@ -24,7 +24,7 @@ import { lineaDe, ropaDe } from '../datos/frases-del-momento';
 import { ACTO_EN_ESCENA, NOMBRE_POSTURA } from '../datos/textos-pantalla-sistemas';
 import type { Tramo } from '../datos/frases-del-momento';
 // Los cuerpos son 3D: se proyectan con una cámara y caen solos en el mismo marco (x = 120, piso = 438).
-import { ELLA_3D, articulaciones3D, contacto3D, hombre3D, poseDeElla, poseDeEl, ropaDeElla, dibujarCuerpo3D } from '../cuerpo3d/cuerpo-3d';
+import { ELLA_3D, articulaciones3D, contacto3D, hombre3D, poseDeElla, poseDeEl, ropaDeElla, dibujarCuerpo3D, type IntimoElla } from '../cuerpo3d/cuerpo-3d';
 import { POSTURAS, aEscena, encajar, esPostura, hondoDe } from '../animaciones/animacion-posturas';
 import type { IdPostura } from '../animaciones/animacion-posturas';
 import { climaxElla, lineaDePostura, lineaEnLaBoca } from '../datos/frases-de-posturas';
@@ -335,6 +335,8 @@ export function Momento({ escena, ancho, capa, x, lugar, otro, nombreEl, etapa, 
   const fueraHasta = useRef(-1);
   // cuándo empezó a venirse afuera: con esto él palpita, echa los chorros y luego le escurre
   const corridaDesde = useRef(-99);
+  // qué tan abierta la tiene él (sube rápido al entrar y baja despacio al salir)
+  const abiertaRef = useRef(0);
   const pausaHasta = useRef(-1);
   const tiemblaHasta = useRef(-1);
   const pausaEllaHasta = useRef(-1);
@@ -1043,6 +1045,20 @@ export function Momento({ escena, ancho, capa, x, lugar, otro, nombreEl, etapa, 
   const gestoElla = g(espasmoElla ? 'orgasmo' : caraElla);
   const gestoEllaFinal: Gesto = t >= 78 - intensidad * 0.4 ? { ...gestoElla, extras: [...gestoElla.extras, 'sudor', 'brillo'] as Gesto['extras'] } : gestoElla;
 
+  // Su parte íntima en el acto: se hincha y se moja con la excitación, se abre alrededor de él,
+  // los labios se meten y salen con cada embestida y aprieta cuando se viene.
+  const adentro = penetra && !mamando && hondo > 0;
+  abiertaRef.current += ((adentro ? 1 : 0) - abiertaRef.current) * (adentro ? 0.35 : 0.03);
+  if (abiertaRef.current < 0.02) abiertaRef.current = 0;
+  const excitaElla = Math.min(1, Math.max(0, tt / 85 + (enActo > 0 ? 0.15 : 0)));
+  const intimoElla: IntimoElla = {
+    excita: excitaElla,
+    moja: Math.min(1, excitaElla * 0.6 + enActo / 25),
+    dentro: abiertaRef.current,
+    tira: adentro && hMax > hMin ? 1 - 2 * Math.min(1, Math.max(0, (hondo - hMin) / (hMax - hMin))) : 0,
+    late: espasmoElla ? 0.5 + 0.5 * Math.sin(segundos.current * 16) : 0,
+  };
+
   // Jadea (el pecho sube y baja rápido) cuando el acto ya va en serio y la intensidad es alta.
   const jadea = !separados && fase !== 'decide' && t >= 30 && intensidad >= 45;
   // Ella, con sus manchas si ya terminó él (se van sumando); temblando después de venirse.
@@ -1053,7 +1069,7 @@ export function Momento({ escena, ancho, capa, x, lugar, otro, nombreEl, etapa, 
         className={jadea ? styles.jadea : undefined}
         style={jadea ? { animationDuration: `${(1.25 - intensidad / 125).toFixed(2)}s` } : undefined}
         dangerouslySetInnerHTML={{
-          __html: dibujarCuerpo3D(pjElla, poseElla3D, { gesto: gestoEllaFinal, uid: `e${uid.current}`, giro: ellaGira, elev: ELEV, ropaElla: ropaElla3D, encaje: encaje3D }),
+          __html: dibujarCuerpo3D(pjElla, poseElla3D, { gesto: gestoEllaFinal, uid: `e${uid.current}`, giro: ellaGira, elev: ELEV, ropaElla: ropaElla3D, encaje: encaje3D, intimo: intimoElla }),
         }}
       />
       {manchas.current.length > 0 &&
