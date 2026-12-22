@@ -355,14 +355,12 @@ export function huevosUnidos(raiz: P2, centro: P2, lado: P2, r: number, piel: st
   const arruga = mezclar(piel, '#7a4038', 0.5);
   const ovalo = (x: number, y: number, rx: number, ry: number): string => `M${f(x - rx)} ${f(y)}a${f(rx)} ${f(ry)} 0 1 0 ${f(2 * rx)} 0a${f(rx)} ${f(ry)} 0 1 0 ${f(-2 * rx)} 0Z`;
   const partes = (d: string): string => d.split(/(?=M)/).map((x) => `<path d="${x}"/>`).join('');
-  // el del fondo, más atrás y más arriba; el de adelante, más bajo y hacia la punta
-  const fx = centro[0] - lado[0] * r * 0.62 + adelante * r * 0.75, fy = centro[1] - lado[1] * r * 0.62 + r * 0.2;
-  const ax = centro[0] + lado[0] * r * 0.62, ay = centro[1] + lado[1] * r * 0.62 + r * 0.45;
-  // el cuello de la bolsa: un óvalo angosto que sube de la bola a la base
-  const cuello = (x: number, y: number): string => ovalo((x + raiz[0]) / 2, (y + raiz[1]) / 2 + r * 0.25, r * 0.5, Math.abs(y - raiz[1]) / 2 + r * 0.1);
+  // pegados bajo la base: el de adelante hacia el cuerpo (cae sobre la pierna) y el del fondo asoma hacia la punta
+  const ax = centro[0] + lado[0] * r * 0.62 - adelante * r * 0.55, ay = centro[1] + lado[1] * r * 0.62 - r * 0.05;
+  const fx = centro[0] - lado[0] * r * 0.62 + adelante * r * 0.45, fy = centro[1] - lado[1] * r * 0.62 + r * 0.05;
   const bola = (x: number, y: number, n: string, color: string): string =>
     `<radialGradient id="${id}${n}" gradientUnits="userSpaceOnUse" cx="${f(x - r * 0.25)}" cy="${f(y - r * 0.3)}" r="${f(r * 1.5)}"><stop offset="0" stop-color="${mezclar(color, '#ffffff', 0.12)}"/><stop offset="0.5" stop-color="${color}"/><stop offset="1" stop-color="${mezclar(color, sombra, 0.55)}"/></radialGradient>` +
-    `<g fill="url(#${id}${n})">${partes(cuello(x, y) + ovalo(x, y, r * 0.74, r * 0.9))}</g>`;
+    `<g fill="url(#${id}${n})">${partes(ovalo(x, y, r * 0.95, r * 0.95))}</g>`;
   return {
     forma: bola(fx, fy, 'f', mezclar(bolsa, '#6a352e', 0.3)),
     encima: bola(ax, ay, 'a', bolsa) +
