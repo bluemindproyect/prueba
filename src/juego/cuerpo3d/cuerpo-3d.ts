@@ -760,22 +760,37 @@ export function dibujarCuerpo3D(pj: Personaje3D, n: Pose3D, op: OpcionesCuerpo):
   // Vulva vista de frente: el monte, los dos labios de afuera con su bulto y la rajita; al abrir las
   // piernas asoman los labios de adentro y el capuchón.
   const vulva = (): string => {
-    const a = apertura, w = 3.5 + a * 2.6, y0 = 265.5, y1 = 280.5 + a * 1.5, ym = (y0 + y1) / 2, iw = 0.42 + a * 2.3;
+    const a = apertura, w = 3.6 + a * 2.4, y0 = 265.5, y1 = 283 + a * 0.6, ym = (y0 + y1) / 2, iw = 0.42 + a * 2.3;
     const X2 = (v: number) => f(120 + v);
-    const forma = `M120 ${y0} C${X2(-w * 0.9)} ${f(y0 + 1.5)} ${X2(-w * 1.15)} ${f(ym + 2)} ${X2(-w * 0.55)} ${f(y1 - 1.5)} Q120 ${f(y1 + 0.6)} ${X2(w * 0.55)} ${f(y1 - 1.5)} C${X2(w * 1.15)} ${f(ym + 2)} ${X2(w * 0.9)} ${f(y0 + 1.5)} 120 ${y0}Z`;
-    let s = tz(`M${f(110.5 - a * 2)} 265 Q${f(114.5 - a * 1.5)} 272 ${X2(-w * 0.75)} ${f(ym + 4)}`, 1.1, 0.24) + tz(`M${f(129.5 + a * 2)} 265 Q${f(125.5 + a * 1.5)} 272 ${X2(w * 0.75)} ${f(ym + 4)}`, 1.1, 0.24);
-    s += `<path d="${forma}" fill="${S}" fill-opacity="0.34" ${fs}/><path d="${forma}" fill="${cLabio}" fill-opacity="0.8" stroke="${c.contorno}" stroke-width="0.4" stroke-opacity="0.3"/>`;
-    s += [-1, 1].map((sg) => `<ellipse cx="${X2(sg * w * 0.52)}" cy="${f(ym - 0.5)}" rx="${f(w * 0.2)}" ry="${f((y1 - y0) * 0.2)}" fill="#fff" fill-opacity="0.26" ${fs}/>`).join('');
-    const t1 = y0 + 2.6, t2 = y1 - 1.2, tm = (t1 + t2) / 2;
-    s += `<path d="M120 ${f(t1 - 0.6)} L120 ${f(t2)}" stroke="${cHondo}" stroke-width="${f(1.7 + a * 2.2)}" stroke-opacity="0.34" stroke-linecap="round" fill="none" ${fs}/>`;
-    s += `<path d="M120 ${f(t1)} Q${X2(-iw)} ${f(tm)} 120 ${f(t2)} Q${X2(iw)} ${f(tm)} 120 ${f(t1)}Z" fill="${a > 0.3 ? cDentro : cBordeV}" fill-opacity="${f(0.8 + a * 0.15)}"/>`;
-    if (a > 0.3) {
-      // los labios de adentro: dos pliegues finos a los lados de la abertura
-      s += [-1, 1].map((sg) => `<path d="M120 ${f(t1 + 1.4)} Q${X2(sg * iw * 1.1)} ${f(tm - 0.5)} 120 ${f(t2 - 0.6)} Q${X2(sg * iw * 0.45)} ${f(tm)} 120 ${f(t1 + 1.4)}Z" fill="${rosa(0.6, '#c06672')}" stroke="${cBordeV}" stroke-width="0.3" stroke-opacity="0.7"/>`).join('');
-      s += `<ellipse cx="120" cy="${f(lerp(t1, t2, 0.66))}" rx="${f(iw * 0.3)}" ry="${f(0.8 + a * 1.1)}" fill="${cHondo}" fill-opacity="0.85"/>`;
+    // las líneas de la ingle que bajan hacia ella
+    let s = tz(`M${f(110.5 - a * 2)} 265 Q${f(114.5 - a * 1.5)} 272 ${X2(-w * 0.75)} ${f(ym + 4)}`, 1.1, 0.2) + tz(`M${f(129.5 + a * 2)} 265 Q${f(125.5 + a * 1.5)} 272 ${X2(w * 0.75)} ${f(ym + 4)}`, 1.1, 0.2);
+    // el monte: un poquito de luz arriba
+    s += `<ellipse cx="120" cy="${f(y0 - 2)}" rx="${f(w * 2)}" ry="4.5" fill="#fff" fill-opacity="0.1" ${fs}/>`;
+    // los labios de afuera: dos bultos suaves, sin contorno; su orilla es solo sombra que se funde con la piel
+    const forma = `M120 ${f(y0)} C${X2(-w * 0.9)} ${f(y0 + 1.5)} ${X2(-w * 1.15)} ${f(ym + 2)} ${X2(-w * 0.55)} ${f(y1 - 1.5)} Q120 ${f(y1 + 0.6)} ${X2(w * 0.55)} ${f(y1 - 1.5)} C${X2(w * 1.15)} ${f(ym + 2)} ${X2(w * 0.9)} ${f(y0 + 1.5)} 120 ${f(y0)}Z`;
+    s += `<path d="${forma}" fill="none" stroke="${S}" stroke-width="1.6" stroke-opacity="0.2" ${fs}/>`;
+    s += `<path d="${forma}" fill="${cLabio}" fill-opacity="0.5" ${fs}/>`;
+    s += [-1, 1].map((sg) => `<ellipse cx="${X2(sg * w * 0.5)}" cy="${f(ym - 0.8)}" rx="${f(w * 0.22)}" ry="${f((y1 - y0) * 0.22)}" fill="#fff" fill-opacity="0.22" ${fs}/>`).join('');
+    const t1 = y0 + 2.4, t2 = y1 - 1, tm = (t1 + t2) / 2;
+    // el hundido del centro, difuminado
+    s += `<path d="M120 ${f(t1 - 0.6)} L120 ${f(t2)}" stroke="${cHondo}" stroke-width="${f(1.4 + a * 2.4)}" stroke-opacity="0.26" stroke-linecap="round" fill="none" ${fs}/>`;
+    if (a <= 0.3) {
+      // cerrada: solo la rajita, una línea fina que se curva un poco
+      s += `<path d="M120 ${f(t1)} Q${X2(-0.25)} ${f(tm)} 120 ${f(t2)}" stroke="${cHondo}" stroke-width="0.55" stroke-opacity="0.65" stroke-linecap="round" fill="none"/>`;
+    } else {
+      // abierta: la abertura húmeda, con la orilla suave
+      const abre = `M120 ${f(t1)} Q${X2(-iw)} ${f(tm)} 120 ${f(t2)} Q${X2(iw)} ${f(tm)} 120 ${f(t1)}Z`;
+      s += `<path d="${abre}" fill="${cDentro}" fill-opacity="0.55" ${fs}/><path d="${abre}" fill="${cDentro}" fill-opacity="0.75" transform="translate(120 ${f(tm)}) scale(0.85 0.95) translate(-120 ${f(-tm)})"/>`;
+      // los labios de adentro: dos pliegues que se asoman, con la orilla un poco más oscura
+      s += [-1, 1].map((sg) => `<path d="M120 ${f(t1 + 1.4)} Q${X2(sg * iw * 1.1)} ${f(tm - 0.5)} 120 ${f(t2 - 0.6)} Q${X2(sg * iw * 0.45)} ${f(tm)} 120 ${f(t1 + 1.4)}Z" fill="${rosa(0.6, '#c06672')}" fill-opacity="0.85"/>` +
+        `<path d="M120 ${f(t1 + 1.4)} Q${X2(sg * iw * 1.1)} ${f(tm - 0.5)} 120 ${f(t2 - 0.6)}" stroke="${cBordeV}" stroke-width="0.35" stroke-opacity="0.45" fill="none"/>`).join('');
+      // la entrada: oscura al fondo, difuminada
+      s += `<ellipse cx="120" cy="${f(lerp(t1, t2, 0.68))}" rx="${f(iw * 0.32)}" ry="${f(0.9 + a * 1.1)}" fill="${cHondo}" fill-opacity="0.7" ${fs}/><ellipse cx="120" cy="${f(lerp(t1, t2, 0.68))}" rx="${f(iw * 0.18)}" ry="${f(0.6 + a * 0.7)}" fill="${cHondo}" fill-opacity="0.8"/>`;
+      // húmeda: brillitos
+      s += `<ellipse cx="${X2(-iw * 0.25)}" cy="${f(lerp(t1, t2, 0.45))}" rx="0.2" ry="${f(0.6 + a * 0.4)}" fill="#fff" fill-opacity="0.6"/><ellipse cx="${X2(iw * 0.3)}" cy="${f(lerp(t1, t2, 0.6))}" rx="0.15" ry="0.45" fill="#fff" fill-opacity="0.45"/>`;
     }
-    // el capuchón, arriba, donde se juntan
-    s += `<path d="M120 ${f(t1 - 1.3)} q${f(-0.9 - a * 0.5)} 1.5 0 ${f(2.9)} q${f(0.9 + a * 0.5)} -1.4 0 -2.9Z" fill="${mezclaHex(cLabio, cBordeV, 0.45)}" stroke="${cBordeV}" stroke-width="0.25" stroke-opacity="0.6"/>`;
+    // el capuchón, arriba, donde se juntan; y el clítoris cuando se abre
+    s += `<path d="M120 ${f(t1 - 1.3)} q${f(-0.9 - a * 0.5)} 1.5 0 ${f(2.9)} q${f(0.9 + a * 0.5)} -1.4 0 -2.9Z" fill="${mezclaHex(cLabio, cBordeV, 0.45)}" fill-opacity="0.8"/>`;
     if (a > 0.3) s += `<circle cx="120" cy="${f(t1 + 1)}" r="${f(0.5 + a * 0.2)}" fill="${rosa(0.7, '#e3939a')}"/><circle cx="119.8" cy="${f(t1 + 0.8)}" r="0.18" fill="#fff" fill-opacity="0.8"/>`;
     return s;
   };
@@ -788,9 +803,10 @@ export function dibujarCuerpo3D(pj: Personaje3D, n: Pose3D, op: OpcionesCuerpo):
     let s = `<path d="M120 -22 L120 ${f(yA + 3)}" stroke="${S}" stroke-width="3.4" stroke-opacity="0.4" stroke-linecap="round" fill="none" ${fs}/>` + tz(`M120 -22 L120 ${f(yA - 2.4)}`, 1.1, 0.7);
     // el ano: la piel más oscura alrededor, el aro fruncido, los pliegues en estrella y el centro
     const cAno = rosa(0.42, '#a45c4c'), cAro = rosa(0.62, '#9d5449'), cRaya = rosa(0.88, '#73383a');
-    s += `<ellipse cx="120" cy="${f(yA)}" rx="3.7" ry="3.2" fill="${cAno}" fill-opacity="0.6" ${fs}/><ellipse cx="120" cy="${f(yA)}" rx="1.95" ry="1.7" fill="${cAro}" fill-opacity="0.75"/>`;
-    s += Array.from({ length: 12 }, (_, i) => { const gg = rad(i * 30 + (i % 2 ? 9 : 0)), cs = Math.cos(gg), sn = Math.sin(gg), r1 = 1.75 + (i % 3) * 0.38; return tz(`M${X2(cs * 0.5)} ${f(yA + sn * 0.5)} L${X2(cs * r1)} ${f(yA + sn * r1 * 0.9)}`, 0.3, 0.6, cRaya); }).join('');
-    s += `<ellipse cx="120" cy="${f(yA)}" rx="0.5" ry="0.62" fill="${rosa(0.95, '#582a30')}" fill-opacity="0.9"/>` + tz(`M${X2(-1.5)} ${f(yA - 1.3)} Q120 ${f(yA - 2)} ${X2(1.5)} ${f(yA - 1.3)}`, 0.35, 0.3, '#fff');
+    // el ano: la piel un poco más oscura alrededor, que se funde; el aro y unos pliegues suaves y cortos
+    s += `<ellipse cx="120" cy="${f(yA)}" rx="3.9" ry="3.4" fill="${cAno}" fill-opacity="0.38" ${fs}/><ellipse cx="120" cy="${f(yA)}" rx="1.9" ry="1.65" fill="${cAro}" fill-opacity="0.5" ${fs}/>`;
+    s += Array.from({ length: 8 }, (_, i) => { const gg = rad(i * 45 + 20), cs = Math.cos(gg), sn = Math.sin(gg), r1 = 1.2 + (i % 2) * 0.35; return `<path d="M${X2(cs * 0.45)} ${f(yA + sn * 0.42)} Q${X2(cs * r1 * 0.7 + sn * 0.2)} ${f(yA + sn * r1 * 0.6)} ${X2(cs * r1)} ${f(yA + sn * r1 * 0.88)}" stroke="${cRaya}" stroke-width="0.3" stroke-opacity="0.18" stroke-linecap="round" fill="none"/>`; }).join('');
+    s += `<ellipse cx="120" cy="${f(yA)}" rx="0.55" ry="0.65" fill="${rosa(0.95, '#582a30')}" fill-opacity="0.6" ${fs}/><ellipse cx="120" cy="${f(yA)}" rx="0.3" ry="0.4" fill="${rosa(0.95, '#582a30')}" fill-opacity="0.8"/>` + tz(`M${X2(-1.5)} ${f(yA - 1.3)} Q120 ${f(yA - 2)} ${X2(1.5)} ${f(yA - 1.3)}`, 0.35, 0.22, '#fff');
     // el perineo, y la sombra del hueco entre las piernas
     s += tz(`M120 ${f(yA + 2.5)} L120 ${f(v0 - 0.3)}`, 0.55, 0.32, cBordeV);
     s += `<ellipse cx="120" cy="${Y(0.5)}" rx="${f(W * 1.3)}" ry="${f(L * 0.62)}" fill="${S}" fill-opacity="0.34" ${fs}/>`;
@@ -798,7 +814,8 @@ export function dibujarCuerpo3D(pj: Personaje3D, n: Pose3D, op: OpcionesCuerpo):
     const medio = (sg: number): string => `C${X2(sg * W * 0.3)} ${Y(1.1)} ${X2(sg * W * 0.85)} ${Y(0.98)} ${X2(sg * W * 0.97)} ${Y(0.7)} C${X2(sg * W * 1.1)} ${Y(0.4)} ${X2(sg * W * 0.72)} ${Y(0.02)} 120 ${Y(-0.04)}`;
     const mitad = (sg: number): string => `M120 ${Y(1.1)} ${medio(sg)} L120 ${Y(1.1)}Z`;
     const forma = mitad(-1) + mitad(1);
-    s += `<clipPath id="cv${uid}"><path d="${forma}"/></clipPath><path d="${forma}" fill="${cLabio}" stroke="${c.contorno}" stroke-width="0.45" stroke-opacity="0.55"/>`;
+    // sin contorno: la orilla es una sombra suave y el relleno se funde con la piel
+    s += `<clipPath id="cv${uid}"><path d="${forma}"/></clipPath><path d="${forma}" fill="none" stroke="${S}" stroke-width="1.5" stroke-opacity="0.22" ${fs}/><path d="${forma}" fill="${cLabio}" fill-opacity="0.55" ${fs}/><path d="${forma}" fill="${cLabio}" fill-opacity="0.45" transform="translate(120 ${Y(0.55)}) scale(0.86 0.92) translate(-120 -${Y(0.55)})"/>`;
     s += `<g clip-path="url(#cv${uid})"><path d="${forma}" fill="none" stroke="${S}" stroke-width="1.7" stroke-opacity="0.45" ${fs}/>` +
       `<path d="M120 ${Y(0.02)} L120 ${Y(1)}" stroke="${cHondo}" stroke-width="${f(2.4 + a * 2.4)}" stroke-opacity="0.4" stroke-linecap="round" fill="none" ${fs}/>` +
       [-1, 1].map((sg) => `<ellipse cx="${X2(sg * W * 0.6)}" cy="${Y(0.56)}" rx="${f(W * 0.2)}" ry="${f(L * 0.2)}" fill="#fff" fill-opacity="0.34" ${fs}/>`).join('') + '</g>';
@@ -1157,7 +1174,16 @@ export function dibujarCuerpo3D(pj: Personaje3D, n: Pose3D, op: OpcionesCuerpo):
     (el && ropaEl && cerca.length ? `<g clip-path="url(#cm${uid})">${volumen(cerca.map((b) => b.mangaPts), '#000', 0.22, 0.12)}</g>${dobladillos}` : '') +
     '';
 
-  const pielCuerpo = torso + frente.piel.join('') + (peneAtras ? '' : formaPene);
+  // Ella: la entrepierna, donde se juntan las piernas abajo de la pelvis. Con las piernas abiertas
+  // la silueta no queda plana entre los muslos: baja redonda, y ahí va la vulva.
+  const entrepierna = pj.femenino
+    ? casco(Array.from({ length: 12 }, (_, i) => 262 + i * 2.2).flatMap((y) => {
+        // ancha arriba (tapa la unión con los muslos) y redonda abajo
+        const t = (y - 262) / 24.2, hw = 16 * Math.sqrt(Math.max(0, 1 - t ** 2.2)) + 1.5, dz = lerp(9, 4, t);
+        return [-1, 0, 1].flatMap((sx) => [-1, 1].map((sz) => proy(ap3(T.pelvis, [120 + sx * hw, y, sz * dz])) as Pt));
+      }))
+    : '';
+  const pielCuerpo = torso + entrepierna + frente.piel.join('') + (peneAtras ? '' : formaPene);
   const colorPie = pj.femenino ? op.ropaElla?.zapatos ?? '#f4efe6' : ropaEl?.zapatos ?? '#3a2f2a';
   const colorSuela = oscurecer(colorPie, -1.1);
 
