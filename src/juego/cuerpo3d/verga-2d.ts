@@ -419,7 +419,7 @@ export function huevosUnidos(raiz: P2, centro: P2, lado: P2, r: number, piel: st
  * es una cinta de grosor irregular, perlada y algo transparente, que se corta en tramos y termina en
  * grumos con brillo húmedo. `hasta` (0 a 1) es cuánto ha salido ya: así se anima mientras brota.
  */
-function chorroDeLeche(punta: P2, dir: P2, k: number, largo: number, alza: number, ancho: number, desvio: number, hasta: number, semillaIni: number): string {
+function chorroDeLeche(punta: P2, dir: P2, k: number, largo: number, alza: number, ancho: number, desvio: number, hasta: number, semillaIni: number, desde = 0): string {
   const n = Math.hypot(dir[0], dir[1]) || 1, dx = dir[0] / n, dy = dir[1] / n;
   const perla = '#f3f0e6', sombra = '#cfc8b6', brillo = '#ffffff';
   let semilla = semillaIni;
@@ -431,18 +431,18 @@ function chorroDeLeche(punta: P2, dir: P2, k: number, largo: number, alza: numbe
     const u = 1 - t;
     return [u * u * punta[0] + 2 * u * t * cx + t * t * ex, u * u * punta[1] + 2 * u * t * cy + t * t * ey];
   };
-  const h = Math.max(0, Math.min(1, hasta));
+  const h = Math.max(0, Math.min(1, hasta)), c0 = Math.max(0, Math.min(1, desde)); // la cabeza y la cola del chorro
   let out = '';
-  for (const [a, b0] of [[0, 0.55], [0.58, 0.8], [0.83, 0.91]]) {
-    const b = Math.min(b0, h);
-    if (b - a < 0.02) { azar(); continue; }
+  for (const [a0, b0] of [[0, 0.55], [0.58, 0.8], [0.83, 0.91]]) {
+    const a = Math.max(a0, c0), b = Math.min(b0, h);
+    if (b - a < 0.02) { for (let j = 0; j <= 10; j++) azar(); continue; }
     const N = 10, ida: string[] = [], vuelta: string[] = [], luz: string[] = [];
     for (let j = 0; j <= N; j++) {
       const t = a + ((b - a) * j) / N;
       const [x, y] = en(t), [x2, y2] = en(Math.min(1, t + 0.01));
       const tx = x2 - x, ty = y2 - y, tl = Math.hypot(tx, ty) || 1, nx = -ty / tl, ny = tx / tl;
       // grueso al salir, se adelgaza, y se abulta y estrecha sin orden
-      const punto = Math.sin((Math.PI * (t - a)) / (b0 - a));
+      const punto = Math.sin((Math.PI * (t - a0)) / (b0 - a0));
       const w = ancho * k * (1.15 - 0.75 * t) * (0.55 + 0.45 * punto) * (0.8 + 0.4 * azar());
       ida.push(`${f(x + nx * w * 0.5)} ${f(y + ny * w * 0.5)}`);
       vuelta.unshift(`${f(x - nx * w * 0.5)} ${f(y - ny * w * 0.5)}`);
@@ -456,7 +456,7 @@ function chorroDeLeche(punta: P2, dir: P2, k: number, largo: number, alza: numbe
     const t = 0.93 + j * 0.035;
     const rx = ancho * k * (0.55 - j * 0.12) * (0.8 + 0.4 * azar()), ry = rx * (0.7 + 0.2 * azar());
     const ox = (azar() - 0.5) * 2 * k, oy = j * 1.6 * k;
-    if (h < t) continue;
+    if (h < t || c0 > t + 0.04) continue;
     const [x, y] = en(Math.min(1, t));
     out += `<ellipse cx="${f(x + ox)}" cy="${f(y + oy)}" rx="${f(rx)}" ry="${f(ry)}" fill="${perla}" fill-opacity="0.85" stroke="${sombra}" stroke-opacity="0.3" stroke-width="0.3"/>` +
       `<ellipse cx="${f(x + ox - rx * 0.3)}" cy="${f(y + oy - ry * 0.35)}" rx="${f(rx * 0.32)}" ry="${f(ry * 0.22)}" fill="${brillo}" fill-opacity="0.7"/>`;
@@ -493,30 +493,28 @@ export function pulsoDeCorrida(t: number): { pulso: number; avance: number; apri
 }
 
 /**
- * Los chorros mientras se viene, a los `t` segundos: el del pulso en curso va brotando de la punta,
- * el anterior se queda un momento y se desvanece. Cada chorro es más corto que el anterior.
+ * Los chorros mientras se viene, a los `t` segundos. Cada uno brota de la punta en su apretón, se despega
+ * y sale volando por su arco hasta perderse; solo el último se queda colgando de la punta y escurre.
+ * Cada chorro es más corto que el anterior.
  */
 export function chorrosEnCurso(punta: P2, dir: P2, k: number, t: number): string {
-  const { pulso, avance, fuerza } = pulsoDeCorrida(t);
   let out = '';
-  const forma = (j: number): [number, number, number, number] => {
-    const fz = [1, 0.8, 0.55, 0.35, 0.2][j] ?? 0;
-    return [30 * (0.4 + 0.6 * fz), 8 * fz + 1, 1.4 + 0.9 * fz, (j % 2 ? -1.2 : 1.5)];
-  };
-  // el anterior: ya salió entero y se va desvaneciendo
-  if (pulso >= 1 && pulso - 1 < PULSOS_CORRIDA) {
-    const [L, al, an, de] = forma(pulso - 1);
-    const op = Math.max(0, 1 - avance * 1.6);
-    if (op > 0) out += `<g opacity="${f(op)}">${chorroDeLeche(punta, dir, k, L, al, an, de, 1, 7 + (pulso - 1) * 13)}</g>`;
+  for (let j = 0; j < PULSOS_CORRIDA; j++) {
+    const s = (t - j * PULSO_CORRIDA) / PULSO_CORRIDA; // cuánto lleva este chorro, en pulsos
+    if (s <= 0.08) break;
+    const ultimo = j === PULSOS_CORRIDA - 1;
+    const fz = [1, 0.8, 0.55, 0.35, 0.2][j];
+    const cabeza = Math.min(1, (s - 0.08) / 0.4);
+    // la cola se despega de la punta cuando termina el apretón y alcanza a la cabeza al final del arco
+    const cola = ultimo ? 0 : Math.max(0, Math.min(1, (s - 0.4) / 0.55));
+    if (cola >= 0.97) continue;
+    const L = ultimo ? 6 : 30 * (0.4 + 0.6 * fz), al = ultimo ? 0.5 : 8 * fz + 1, an = 1.4 + 0.9 * fz;
+    out += chorroDeLeche(punta, dir, k, L, al, an, j % 2 ? -1.2 : 1.5, cabeza, 7 + j * 13, cola);
   }
-  // el de ahorita: brota durante el apretón
-  if (fuerza > 0 && avance > 0.08) {
-    const [L, al, an, de] = forma(pulso);
-    out += chorroDeLeche(punta, dir, k, L, al, an, de, Math.min(1, (avance - 0.08) / 0.4), 7 + pulso * 13);
-  }
-  // al final escurre de la punta
-  if (pulso >= PULSOS_CORRIDA - 1) {
-    const g = Math.min(1, (t - (PULSOS_CORRIDA - 1) * PULSO_CORRIDA) / 1.5);
+  // el último se queda: escurre de la punta y cuelga
+  const fin = (t - (PULSOS_CORRIDA - 1) * PULSO_CORRIDA) / 1.5;
+  if (fin > 0) {
+    const g = Math.min(1, fin);
     out += `<path d="M${f(punta[0])} ${f(punta[1])} q${f(0.3 * k)} ${f(2 * k * g)} 0 ${f(4 * k * g)}" fill="none" stroke="#f3f0e6" stroke-opacity="0.9" stroke-width="${f(1.2 * k)}" stroke-linecap="round"/>` +
       `<ellipse cx="${f(punta[0])}" cy="${f(punta[1] + 4.6 * k * g)}" rx="${f(1 * k)}" ry="${f(1.3 * k)}" fill="#f3f0e6" fill-opacity="0.9" stroke="#cfc8b6" stroke-opacity="0.3" stroke-width="0.3"/>`;
   }
