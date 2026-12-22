@@ -356,8 +356,10 @@ export function huevosUnidos(raiz: P2, centro: P2, lado: P2, r: number, piel: st
   const ovalo = (x: number, y: number, rx: number, ry: number): string => `M${f(x - rx)} ${f(y)}a${f(rx)} ${f(ry)} 0 1 0 ${f(2 * rx)} 0a${f(rx)} ${f(ry)} 0 1 0 ${f(-2 * rx)} 0Z`;
   const partes = (d: string): string => d.split(/(?=M)/).map((x) => `<path d="${x}"/>`).join('');
   // pegados bajo la base: el de adelante hacia el cuerpo (cae sobre la pierna) y el del fondo asoma hacia la punta
-  const ax = centro[0] + lado[0] * r * 0.62 - adelante * r * 0.55, ay = centro[1] + lado[1] * r * 0.62 - r * 0.05;
-  const fx = centro[0] - lado[0] * r * 0.62 + adelante * r * 0.45, fy = centro[1] - lado[1] * r * 0.62 + r * 0.05;
+  // de frente se juntan al centro, uno junto al otro; de lado se escalonan (uno hacia el cuerpo, otro hacia la punta)
+  const perfil = 1 - Math.min(1, Math.hypot(lado[0], lado[1]));
+  const ax = centro[0] + lado[0] * r * 0.36 - adelante * r * 0.55 * perfil, ay = centro[1] + lado[1] * r * 0.36 - r * 0.05;
+  const fx = centro[0] - lado[0] * r * 0.36 + adelante * r * 0.45 * perfil, fy = centro[1] - lado[1] * r * 0.36 + r * 0.15;
   // un saco que cuelga: angosto arriba, pesado y un poco chueco abajo
   const saco = (x: number, y: number): string =>
     `M${f(x - r * 0.78)} ${f(y - r * 0.55)} C${f(x - r * 0.98)} ${f(y + r * 0.45)} ${f(x - r * 0.7)} ${f(y + r * 1.2)} ${f(x + r * 0.1)} ${f(y + r * 1.22)} ` +
