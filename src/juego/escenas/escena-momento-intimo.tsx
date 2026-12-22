@@ -9,6 +9,7 @@ import { CHICO_PARADO } from '../chico/chico-cuerpo-y-poses';
 import type { PoseChico } from '../chico/chico-cuerpo-y-poses';
 import { SC, SE, poner } from '../escenario/escenario-caminar';
 import { Mamada as MamadaJuego } from './escena-mamada';
+import { BocaPorDentro } from './vista-boca';
 import { nivelDe as nivelMamada } from '../reacciones/reacciones-mamada';
 import type { Estado as EstadoMamada, ResultadoM } from '../reacciones/reacciones-mamada';
 import { ELLA_AGACHA, ELLA_TRAGA, EL_MANOS, SEPARACION, T_BAJAR, Y_RODILLAS, anticipo, fondo, mezclaChico, mezclaPose, posesDe, profundidadDe, vaiven as vaivenM } from '../animaciones/animacion-mamada';
@@ -113,7 +114,7 @@ const SUBE_ACTO: Record<Exclude<ActoMomento, IdPropia>, number> = {
 /** Qué tanto entra de pie, de frente (0 la punta, 1 hasta el fondo). */
 const HONDO_DEPIE: [number, number] = [0.2, 0.85];
 /** En la mamada: qué tanto le entra en la boca en cada profundidad. */
-const HONDO_MAMADA: Record<'suave' | 'honda' | 'garganta', [number, number]> = { suave: [0.12, 0.45], honda: [0.3, 0.75], garganta: [0.55, 1] };
+const HONDO_MAMADA: Record<'suave' | 'honda' | 'garganta', [number, number]> = { suave: [0.05, 0.3], honda: [0.15, 0.5], garganta: [0.3, 0.7] };
 type Ritmo = 'lento' | 'firme' | 'rapido';
 
 const g = (id: string): Gesto => gestoPorId(id) ?? (gestoPorId('neutra') as Gesto);
@@ -956,7 +957,8 @@ export function Momento({ escena, ancho, capa, x, lugar, otro, nombreEl, etapa, 
   // --- 3D: se traduce todo lo de arriba a cuerpos, ropa y cámara ---
   // De pie se miran; cuando él entra o ella se aparta, ella gira hacia la puerta.
   // En las posturas de espaldas (perrito, agachada, al revés) le da la espalda.
-  const ellaGira = postura ? (postura.deEspaldas ? GIRO + 180 : GIRO) : fase === 'parando' ? -GIRO : GIRO;
+  // En la mamada los dos van de perfil: así su boca y la verga de él quedan en la misma línea.
+  const ellaGira = mamando ? 88 : postura ? (postura.deEspaldas ? GIRO + 180 : GIRO) : fase === 'parando' ? -GIRO : GIRO;
   // él la sigue mirando aunque ella se voltee
   const otroGira = postura ? -GIRO : -ellaGira;
   // De perrito se apoya en el piso (el apoyo la inclina sola hasta que las manos tocan el suelo).
@@ -1316,6 +1318,21 @@ export function Momento({ escena, ancho, capa, x, lugar, otro, nombreEl, etapa, 
                 />
               </g>
             )}
+            {/* La mamada: lo que queda afuera de su boca se dibuja encima de su pelo, de sus labios a la raíz de él. */}
+            {mamaBoca && enc && (() => {
+              const kEl = contacto3D(pjEl, poseOtro3D, otroGira, ELEV);
+              const rz = aEscena(kEl.raiz, otroX, SC, 0, PISO), dx = rz[0] - boca[0], dy = rz[1] - boca[1], lg = Math.hypot(dx, dy) || 1;
+              const nx = (-dy / lg) * 4.5, ny = (dx / lg) * 4.5, ex = (dx / lg) * 2, ey = (dy / lg) * 2;
+              const cuad = [[boca[0] + nx, boca[1] + ny], [rz[0] + ex + nx, rz[1] + ey + ny], [rz[0] + ex - nx, rz[1] + ey - ny], [boca[0] - nx, boca[1] - ny]].map((q) => `${q[0].toFixed(1)},${q[1].toFixed(1)}`).join(' ');
+              return (
+                <g pointerEvents="none">
+                  <clipPath id={`cm${uid.current}`}><polygon points={cuad} /></clipPath>
+                  <g clipPath={`url(#cm${uid.current})`}>
+                    <g transform={poner(otroX, 1, SC)} dangerouslySetInnerHTML={{ __html: dibujarCuerpo3D(pjEl, poseOtro3D, { gesto: g(caraOtro), uid: `mv${uid.current}`, giro: otroGira, elev: ELEV, ropaEl: ropaEl3D }) }} />
+                  </g>
+                </g>
+              );
+            })()}
             {/* Se vino en su boca: le escurre blanco por la barbilla. */}
             {escurreBoca && (
               <g pointerEvents="none">
@@ -1438,6 +1455,15 @@ export function Momento({ escena, ancho, capa, x, lugar, otro, nombreEl, etapa, 
               ellaViene={sueltas}
               mojada={vecesElla}
             />
+          </svg>
+        </div>
+      )}
+
+      {/* En la mamada, el mismo lente enseña su boca por dentro. */}
+      {rayos && mamando && (
+        <div className={styles.rayosEl}>
+          <svg viewBox="-46 -46 92 106" aria-hidden>
+            <BocaPorDentro hondo={mamaBoca ? hondo * bajaK : 0} piel={otro.look.piel} pielElla={ELLA_3D.c.piel} labios={ELLA_3D.c.boca} corrida={mm?.fase === 'corrida'} queda={escurreBoca} />
           </svg>
         </div>
       )}
