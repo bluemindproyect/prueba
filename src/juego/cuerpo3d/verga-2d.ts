@@ -331,12 +331,9 @@ export function vergaUnida(raiz: P2, punta: P2, grueso: number, piel: string, bo
       `<path d="${t.vena}" fill="none" stroke="${mezclar(piel, '#6a5a8a', 0.36)}" stroke-width="${f(anchoVena * 0.6)}" stroke-linecap="round" opacity="0.4"/>` +
       `<path d="${t.rama}" fill="none" stroke="${mezclar(piel, '#6a5a8a', 0.3)}" stroke-width="${f(anchoVena * 0.45)}" stroke-linecap="round" opacity="0.32"/>` +
       '</g>' +
-      // el contorno: dos líneas que siguen hasta meterse en el cuerpo (la de arriba se abre hacia la panza)
-      `<path d="M${suave([pt(-r * 1.9, -1.75), pt(-r * 0.9, -1.38), ...arriba])}" fill="none" stroke="${borde}" stroke-width="0.9" stroke-linecap="round" stroke-linejoin="round"/>` +
-      `<path d="M${suave([pt(-r * 2.1, 1.2), pt(-r * 1.0, 1.22), ...abajo])}" fill="none" stroke="${borde}" stroke-width="0.9" stroke-linecap="round" stroke-linejoin="round"/>` +
       `<path d="${t.brillo}" fill="none" stroke="#fff" stroke-opacity="0.34" stroke-width="${f(Math.max(0.6, r * 0.22))}" stroke-linecap="round"/>` +
       `<path d="${t.sombraCuello}" fill="none" stroke="${mezclar(piel, '#6a3a34', 0.5)}" stroke-width="${f(Math.max(0.8, r * 0.36))}" stroke-linecap="round" opacity="0.26"/>` +
-      `<path d="${t.glande}" fill="${glandeColor}" stroke="${borde}" stroke-width="0.9" stroke-linejoin="round"/>` +
+      `<path d="${t.glande}" fill="${glandeColor}"/>` +
       `<path d="${t.bajoGlande}" fill="${oscuro}" fill-opacity="0.3"/>` +
       `<path d="${t.orilla}" fill="none" stroke="${oscuro}" stroke-width="${f(Math.max(0.6, r * 0.16))}" stroke-linecap="round" opacity="0.7"/>` +
       `<path d="${t.frenillo}" fill="none" stroke="${oscuro}" stroke-width="${f(Math.max(0.4, r * 0.09))}" stroke-linecap="round" opacity="0.5"/>` +
