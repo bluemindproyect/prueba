@@ -2,7 +2,7 @@ import type { Gesto } from '../caras/caras-lista-de-gestos';
 import type { Pose, Ropa } from '../chica/chica-cuerpo-ropa-y-poses';
 import type { PoseChico } from '../chico/chico-cuerpo-y-poses';
 import type { Look } from '../datos/datos-lugares-personas-y-tiempos';
-import { chorrosDe, huevosUnidos, vergaUnida } from './verga-2d';
+import { chorrosDe, chorrosEnCurso, huevosUnidos, pulsoDeCorrida, vergaUnida } from './verga-2d';
 
 /**
  * CUERPO 3D de ella y de él.
@@ -584,6 +584,8 @@ export interface OpcionesCuerpo {
   residuo?: number;
   /** él en pleno clímax, viniéndose afuera: 0 nada, 1 tenso, rojo y con los chorros */
   corrida?: number;
+  /** segundos desde que empezó a venirse: con esto palpita y los chorros brotan uno por uno (sin esto, foto fija) */
+  corridaT?: number;
 }
 
 export function dibujarCuerpo3D(pj: Personaje3D, n: Pose3D, op: OpcionesCuerpo): string {
@@ -959,8 +961,10 @@ export function dibujarCuerpo3D(pj: Personaje3D, n: Pose3D, op: OpcionesCuerpo):
   let pene = '', formaPene = '', huevosEntre = '', peneAtras = false;
   let suaveEn: [number, number, number] | null = null; // dónde se aclara el contorno del cuerpo junto a la base
   if (!pj.femenino && !ropaEl) {
-    const { raiz, punta } = peneDe(T, n), esc0 = ap3(T.pelvis, [120, 275, 15]);
-    const rP = proy(raiz), pP0 = proy(punta), eP = proy(esc0), lP = proy(ap3(T.pelvis, [124, 275, 15]));
+    // al venirse palpita: en cada apretón da un brinco hacia arriba, se engruesa y los huevos se suben
+    const apr = op.corridaT !== undefined && (op.corrida ?? 0) > 0 ? pulsoDeCorrida(op.corridaT).aprieta * (op.corrida ?? 0) : 0;
+    const { raiz, punta } = peneDe(T, apr > 0 ? { ...n, pene: (n.pene ?? 9) + 11 * apr } : n), esc0 = ap3(T.pelvis, [120, 275 - 2.2 * apr, 15]);
+    const rP = proy(raiz), pP0 = proy(punta), eP = proy(esc0), lP = proy(ap3(T.pelvis, [124, 275 - 2.2 * apr, 15]));
     // De frente apuntaría directo a quien mira y solo se vería la punta: cuando se acorta, sube hacia la panza
     // para que siempre se vea casi todo su largo. De lado no cambia.
     const eR = Math.max(0, Math.min(1, n.ereccion ?? 0));
@@ -970,7 +974,7 @@ export function dibujarCuerpo3D(pj: Personaje3D, n: Pose3D, op: OpcionesCuerpo):
     pP[1] -= subir;
     // Los huevos colgando y la verga con su glande y su sombra. Sin vello.
     const huevos = huevosUnidos([rP[0], rP[1]], [eP[0], eP[1]], [(lP[0] - eP[0]) / 4, (lP[1] - eP[1]) / 4], 6.2 * k, c.piel, c.contorno, `vh${uid}`, pP[0] < rP[0] ? -1 : 1);
-    const verga = vergaUnida([rP[0], rP[1]], [pP[0], pP[1]], 8.6 * k, c.piel, c.contorno, n.ereccion ?? 0, `vg${uid}`, op.corrida ?? 0);
+    const verga = vergaUnida([rP[0], rP[1]], [pP[0], pP[1]], 8.6 * k * (1 + 0.1 * apr), c.piel, c.contorno, n.ereccion ?? 0, `vg${uid}`, Math.min(1, (op.corrida ?? 0) * (0.75 + 0.35 * apr)));
     formaPene = verga.forma;
     // Los huevos van entre las piernas: de lado, todo va debajo de la línea de la pierna de encima; de frente se ve entero.
     const deFrenteEl = Math.hypot(lP[0] - eP[0], lP[1] - eP[1]) / (4 * k) > 0.6;
@@ -983,7 +987,9 @@ export function dibujarCuerpo3D(pj: Personaje3D, n: Pose3D, op: OpcionesCuerpo):
     // El rastro del otro: se le va poniendo blanca de la punta hacia la base. Poco: un brillo con
     // grumos cerca del glande; mucho: una capa blanca y espesa, un anillo en la base y un hilo que cuelga.
     // en pleno clímax: los chorros salen de la punta, por encima de todo
-    if ((op.corrida ?? 0) > 0) pene += chorrosDe([pP[0], pP[1]], [pP[0] - rP[0], pP[1] - rP[1]], k, op.corrida ?? 0);
+    if ((op.corrida ?? 0) > 0) pene += op.corridaT !== undefined
+      ? chorrosEnCurso([pP[0], pP[1]], [pP[0] - rP[0], pP[1] - rP[1]], k, op.corridaT)
+      : chorrosDe([pP[0], pP[1]], [pP[0] - rP[0], pP[1] - rP[1]], k, op.corrida ?? 0);
     const br = clamp(op.residuo ?? 0, 0, 1);
     if (br > 0.01) {
       const lx = pP[0] - rP[0], ly = pP[1] - rP[1], L2 = Math.hypot(lx, ly) || 1;
