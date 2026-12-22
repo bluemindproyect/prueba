@@ -1463,7 +1463,7 @@ export function Momento({ escena, ancho, capa, x, lugar, otro, nombreEl, etapa, 
       {rayos && mamando && (
         <div className={styles.rayosEl}>
           <svg viewBox="-46 -46 92 106" aria-hidden>
-            <BocaPorDentro hondo={mamaBoca ? hondo * bajaK : 0} piel={otro.look.piel} pielElla={ELLA_3D.c.piel} labios={ELLA_3D.c.boca} corrida={mm?.fase === 'corrida'} queda={escurreBoca} />
+            <BocaPorDentro hondo={mamaBoca ? hondo * bajaK : 0} piel={otro.look.piel} pielElla={ELLA_3D.c.piel} labios={ELLA_3D.c.boca} pelo={ELLA_3D.c.pelo} corrida={mm?.fase === 'corrida'} queda={escurreBoca} />
           </svg>
         </div>
       )}

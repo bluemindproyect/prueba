@@ -6,7 +6,7 @@ import { ACTO_EN_ESCENA } from '../datos/textos-pantalla-sistemas';
 /**
  * LA BOCA POR DENTRO
  * ==================
- * Un lente como el de rayos X, pero de su boca en la mamada: un corte de lado con los labios, los
+ * Un lente como el de rayos X, pero sobre su cara de perfil en la mamada: a través de ella se ven los labios, los
  * dientes, el paladar, la lengua, la campanilla y la garganta. Él entra por la derecha según lo hondo;
  * la lengua se aplasta y lo lame, y cuando se viene se le llena y se lo traga.
  */
@@ -23,6 +23,8 @@ interface Props {
   pielElla: string;
   /** el color de sus labios */
   labios: string;
+  /** el color de su pelo */
+  pelo: string;
   /** él se está viniendo en su boca */
   corrida: boolean;
   /** ya se vino: le queda blanco adentro y le escurre */
@@ -35,7 +37,7 @@ const LABIOS = 21;
 const LARGO = 46;
 const GRUESO = 10.5;
 
-export function BocaPorDentro({ hondo, piel, pielElla, labios, corrida, queda }: Props) {
+export function BocaPorDentro({ hondo, piel, pielElla, labios, pelo, corrida, queda }: Props) {
   const h = Math.max(0, Math.min(1, hondo));
   const t = Date.now() / 1000;
   const punta = LABIOS - 4 - h * 40;
@@ -61,9 +63,14 @@ export function BocaPorDentro({ hondo, piel, pielElla, labios, corrida, queda }:
       </defs>
       <circle r={R + 1.6} fill="#0f0a14" stroke="#7fe3ff" strokeWidth="1.4" />
       <g clipPath="url(#bcLente)">
-        {/* la carne de la cabeza, cortada */}
-        <rect x={-R} y={-R} width={R * 2} height={R * 2} fill={mezclar(pielElla, '#d9838a', 0.45)} />
-        <path d={`M${LABIOS + 3} -40 L40 -40 L40 40 L${LABIOS + 1} 40 C${LABIOS + 6} 26 ${LABIOS + 5} 16 ${LABIOS + 2} 12 L${LABIOS + 2} -12 C${LABIOS + 7} -18 ${LABIOS + 8} -28 ${LABIOS + 3} -40Z`} fill="#16101c" />
+        {/* su cara de perfil, como en una radiografía: la piel, el pelo, el ojo y la nariz; la boca se ve a través */}
+        <rect x={-R} y={-R} width={R * 2} height={R * 2} fill="#16101c" />
+        <path d={`M-40 -40 L13 -40 C18 -31 19.5 -24 20.5 -19 C22 -16 27 -13.5 28.5 -10.5 C29 -8 25 -7 22.6 -6.6 L${LABIOS + 1.6} ${f(-abre - 4)} L${LABIOS + 1.6} ${f(abre + 4.4)} C${LABIOS - 1} ${f(abre + 8)} ${LABIOS + 1.5} ${f(abre + 11)} ${LABIOS} ${f(abre + 15)} C${LABIOS - 2} ${f(abre + 21)} 12 ${f(abre + 22)} 6 ${f(abre + 21)} C-2 ${f(abre + 19.5)} -8 ${f(abre + 18)} -11 ${f(abre + 20)} L-12 40 L-40 40Z`} fill={pielElla} stroke={mezclar(pielElla, '#7a4a3a', 0.5)} strokeWidth="0.7" strokeLinejoin="round" />
+        <ellipse cx="6" cy="-9" rx="6.5" ry="4" fill="#ee7f86" opacity="0.4" />
+        <path d="M9.5 -24.5 q3.6 -2.6 7.4 -0.6" fill="none" stroke={pelo} strokeWidth="1.1" strokeLinecap="round" />
+        <path d={corrida ? 'M9.5 -19.5 q3.4 2.6 7 0.2' : 'M9.5 -19.8 q3.5 -3.2 7 0 q-3.5 2.6 -7 0Z'} fill={corrida ? 'none' : '#3a2418'} stroke="#3a2418" strokeWidth="0.9" strokeLinecap="round" />
+        <path d="M-40 -40 L15 -40 C9 -36 2 -33 -4 -24 C-11 -12 -17 6 -18 40 L-40 40Z" fill={pelo} opacity="0.55" />
+        <path d="M2 -40 C6 -32 5 -20 3 -8" fill="none" stroke={pelo} strokeWidth="2.6" strokeLinecap="round" opacity="0.5" />
         {/* el hueco de la boca y la garganta que baja */}
         <path d={`M${LABIOS} ${f(-abre - 1)} C8 ${f(-abre - 4.5)} -10 ${f(-abre - 5)} -20 ${f(-abre - 2)} C-27 ${f(-abre + 1)} -29 8 -29 ${f(12)} L-31 44 L${f(-31 + gA * 2)} 44 L${f(-29 + gA * 2)} 14 C${f(-28 + gA * 2)} ${f(yL + 6)} -22 ${f(yL + 9)} -18 ${f(yL + 8)} L${LABIOS} ${f(abre + 1)}Z`} fill="url(#bcCav)" />
         {/* el paladar arrugado y la campanilla */}
