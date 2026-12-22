@@ -188,9 +188,33 @@ function filtrosPiel(id: string, p: PaletaIntima): string {
       `<feMerge result="t"><feMergeNode in="os"/><feMergeNode in="cl"/></feMerge>` +
       `<feGaussianBlur in="SourceAlpha" stdDeviation="${f2(borde)}" result="m"/><feComposite in="t" in2="m" operator="in"/></filter>`;
   };
+  // el grano fino de la piel: el mismo relieve pero sin filtro de luz (los filtros de luz se rompen cuando
+  // el dibujo va volteado): el ruido contra sí mismo corrido hacia la luz da el lado claro y el lado en
+  // sombra de cada granito. Solo dentro de la forma, con orilla suave.
+  const grano = (nombre: string, frec: string, octavas: number, semilla: number, corre: number, oscuro: string, claro: string, k: number, kLuz: number, borde: number): string =>
+    `<filter id="${id}${nombre}" ${region}>` +
+    `<feTurbulence type="fractalNoise" baseFrequency="${frec}" numOctaves="${octavas}" seed="${semilla}" result="n"/>` +
+    `<feColorMatrix in="n" type="matrix" values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1 0 0 0 0" result="a"/>` +
+    `<feOffset in="a" dx="${f2(-corre)}" dy="${f2(-corre)}" result="ao"/>` +
+    `<feComposite in="a" in2="ao" operator="arithmetic" k2="${f2(k)}" k3="${f2(-k)}" result="s"/>` +
+    `<feComposite in="ao" in2="a" operator="arithmetic" k2="${f2(kLuz)}" k3="${f2(-kLuz)}" result="c"/>` +
+    `<feFlood flood-color="${oscuro}"/><feComposite in2="s" operator="in" result="os"/>` +
+    `<feFlood flood-color="${claro}"/><feComposite in2="c" operator="in" result="cl"/>` +
+    `<feMerge result="t"><feMergeNode in="os"/><feMergeNode in="cl"/></feMerge>` +
+    `<feGaussianBlur in="SourceAlpha" stdDeviation="${f2(borde)}" result="m"/><feComposite in="t" in2="m" operator="in"/></filter>`;
   const difu = (nombre: string, d: number): string =>
     `<filter id="${id}${nombre}" filterUnits="userSpaceOnUse" x="-30" y="-20" width="60" height="64"><feGaussianBlur stdDeviation="${f2(d)}"/></filter>`;
-  return relieve('tp', '7 4.5', 3, 7, 0.45, 60, p.sombraPiel, 1.2, 0.8, 1.2) +
+  // el manchado de la piel: la zona rosa no es un degradado parejo; a manchas amplias y blandas (alargadas
+  // con la raja) va un poco más subida de color o un poco más clara. Ruido grueso, sin orilla ninguna.
+  const manchado = `<filter id="${id}mz" filterUnits="userSpaceOnUse" x="-15" y="-6" width="30" height="34" color-interpolation-filters="sRGB">` +
+    `<feTurbulence type="fractalNoise" baseFrequency="0.62 0.38" numOctaves="2" seed="29" result="n"/>` +
+    `<feColorMatrix in="n" type="matrix" values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 2.4 0 0 0 -1.16" result="a"/>` +
+    `<feColorMatrix in="n" type="matrix" values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 2.2 0 0 -1.12" result="b"/>` +
+    `<feFlood flood-color="${mezclaHex(p.rosa, p.sombraPiel, 0.3)}"/><feComposite in2="a" operator="in" result="os"/>` +
+    `<feFlood flood-color="${p.luz}"/><feComposite in2="b" operator="in" result="cl"/>` +
+    `<feMerge result="t"><feMergeNode in="os"/><feMergeNode in="cl"/></feMerge>` +
+    `<feGaussianBlur in="SourceAlpha" stdDeviation="1.5" result="m"/><feComposite in="t" in2="m" operator="in"/></filter>`;
+  return manchado + grano('tp', '7 4.5', 3, 7, 0.04, p.sombraPiel, mezclaHex(p.luz, '#ffffff', 0.25), 4, 2.2, 1.2) +
     relieve('tm', '1.9 2.2', 2, 11, 0.5, 55, p.vino, 1.1, 0.7, 0.25) +
     difu('d1', 0.22) + difu('d2', 0.45) + difu('d3', 1.6) +
     // grano fino sobre los degradados grandes: sin él, en piel oscura se ven curvas de nivel
@@ -218,6 +242,8 @@ function zonaRosa(id: string, p: PaletaIntima, W: number, H: number, abre: numbe
   // (más compacto arriba: no sube hasta el pliegue del monte; y no más ancho de lo que pide la piel)
   r += `<ellipse cx="0" cy="${f(H * 0.64)}" rx="${f(Math.min(14.4, W * 1.85 + 1.2))}" ry="${f(H * 0.57)}" fill="url(#${id}gr)" filter="url(#${id}di)"/>`;
   r += `<ellipse cx="0" cy="${f(H * 0.61)}" rx="${f(W * 1.2 + 0.5)}" ry="${f(H * 0.51)}" fill="url(#${id}gc)" filter="url(#${id}di)"/>`;
+  // el manchado natural de la piel (se pierde antes de la orilla del rubor)
+  r += `<ellipse cx="0" cy="${f(H * 0.63)}" rx="${f(Math.min(8.5, W * 0.95 + 0.3))}" ry="${f(H * 0.4)}" fill="#000" filter="url(#${id}mz)" opacity="${f2(0.22 + 0.2 * k)}"/>`;
   // la textura fina de la piel encima (sin vello, sin cáscara)
   // (en piel morena el relieve se nota más: se baja para que no quede un óvalo granulado)
   r += `<path d="${forma}" fill="#000" filter="url(#${id}tp)" opacity="${f2(0.58 * (0.55 + 0.45 * claridad(p.luz)))}"/>`;
@@ -657,26 +683,16 @@ function formaCapuchon(id: string, g: GeoForma, c: ColoresForma): string {
 const BRILLO_FUERZA = 0.8, BRILLO_HALO = 0.7, BRILLO_ANCHO = 0.8, BRILLO_LARGO = 0.9;
 
 /** Filtros de lo mojado: orilla nítida pero irregular para los brillos, halo suave y destellos de piel. */
-function defsHumedad(id: string, mo: number): string {
+function defsHumedad(id: string): string {
   const reg = `filterUnits="userSpaceOnUse" x="-17" y="-7" width="34" height="34"`;
-  // el brillo de la piel mojada: zonas amplias e irregulares (ruido grueso cortado suave contra la zona),
-  // veteadas a lo largo de la raja (la película sigue el relieve de la piel) y, donde más pega la luz, un
-  // corazón más claro de orilla definida. Con más `moja`, crecen. Nunca manchas blancas llenas ni chispas.
-  const c1 = mezcla(0.54, 0.4, mo);
+  // el brillo de la piel mojada (`hp`): bandas anchas y blandas que el ruido ondula y apaga por tramos
   return `<filter id="${id}hn" ${reg}><feTurbulence type="fractalNoise" baseFrequency="1.3" numOctaves="2" seed="5" result="t"/>` +
     `<feDisplacementMap in="SourceGraphic" in2="t" scale="0.09" xChannelSelector="R" yChannelSelector="G" result="d"/><feGaussianBlur in="d" stdDeviation="0.03"/></filter>` +
     `<filter id="${id}hh" ${reg}><feGaussianBlur stdDeviation="0.2"/></filter><filter id="${id}hw" ${reg}><feGaussianBlur stdDeviation="0.55"/></filter>` +
     `<filter id="${id}s2" ${reg}><feGaussianBlur stdDeviation="0.18"/></filter>` +
-    `<filter id="${id}hp" ${reg} color-interpolation-filters="sRGB"><feGaussianBlur in="SourceGraphic" stdDeviation="0.4" result="z"/>` +
-    `<feTurbulence type="fractalNoise" baseFrequency="0.5 0.26" numOctaves="2" seed="13" result="t1"/>` +
-    `<feColorMatrix in="t1" type="matrix" values="0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 7 0 0 0 ${f2(-7 * c1)}" result="m1"/>` +
-    `<feTurbulence type="fractalNoise" baseFrequency="1.7 0.6" numOctaves="2" seed="31" result="t2"/>` +
-    `<feColorMatrix in="t2" type="matrix" values="0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 3 0 0 -0.9" result="m2"/>` +
-    `<feComposite in="z" in2="m1" operator="in" result="a1"/><feComposite in="a1" in2="m2" operator="in" result="a2"/>` +
-    `<feComponentTransfer in="a2" result="nu"><feFuncA type="linear" slope="6" intercept="-3.3"/></feComponentTransfer>` +
-    `<feFlood flood-color="#fff" flood-opacity="0.34"/><feComposite in2="a2" operator="in" result="a"/>` +
-    `<feFlood flood-color="#fff" flood-opacity="0.36"/><feComposite in2="nu" operator="in" result="b"/>` +
-    `<feMerge><feMergeNode in="a"/><feMergeNode in="b"/></feMerge></filter>`;
+    `<filter id="${id}hp" ${reg} color-interpolation-filters="sRGB"><feTurbulence type="fractalNoise" baseFrequency="0.9 0.5" numOctaves="2" seed="13" result="t"/>` +
+    `<feDisplacementMap in="SourceGraphic" in2="t" scale="0.3" xChannelSelector="R" yChannelSelector="G" result="d"/><feGaussianBlur in="d" stdDeviation="0.09" result="b"/>` +
+    `<feColorMatrix in="t" type="matrix" values="0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 2.4 0 -0.5" result="q"/><feComposite in="b" in2="q" operator="in"/></filter>`;
 }
 
 /** Una manchita de brillo irregular (5 a 7 puntas suaves) alrededor de (cx, cy). */
@@ -749,17 +765,41 @@ function brillosDePliegue(lomo: Pt[], tramos: readonly (readonly [number, number
 const capaDeBrillo = (id: string, piezas: string, halo: number): string =>
   piezas ? `<g fill="#fff" filter="url(#${id}hw)" opacity="${f2(halo * 0.6 * BRILLO_HALO)}">${piezas}</g><g fill="#fff" filter="url(#${id}hh)" opacity="${f2(halo * BRILLO_HALO)}">${piezas}</g><g fill="#fff" filter="url(#${id}hn)" opacity="${f2(BRILLO_FUERZA)}">${piezas}</g>` : '';
 
-/** El brillo de la piel mojada de los labios de afuera: manchones amplios sobre lo más redondo de cada
- *  lomo, corridos hacia la luz (arriba a la izquierda). Los pliegues se pintan encima y lo parten. */
-function brilloDePielMojada(id: string, g: GeoForma): string {
-  const k = suave(0.05, 0.8, g.mo);
-  if (k <= 0.01) return '';
-  const y0 = g.yArriba + 0.6, y1 = g.yB - 1.4;
-  const zonas = [-1, 1].map((sg) => {
-    const ab = (y: number) => abertura(g, y, sg), om = (y: number) => orillaMayor(g, y, sg);
-    return `<path d="${cinta(y0, y1, (y) => sg * (ab(y) + (om(y) - ab(y)) * (0.5 - 0.1 * sg)), (y, u) => (om(y) - ab(y)) * (0.3 + 0.1 * g.mo) * (1.05 - 0.3 * u), 16, 0.7)}"/>`;
-  }).join('');
-  return `<g fill="#fff" filter="url(#${id}hp)" opacity="${f2(k)}">${zonas}</g>`;
+/** Dónde brilla la piel mojada de cada labio de afuera: bandas a lo largo del labio, sobre el lomo que
+ *  queda entre dos pliegues. [a lo ancho (0 junto a los labios de adentro, 1 la orilla de afuera), altura
+ *  donde empieza y donde acaba (0 arriba, 1 abajo), ancho, desde qué tan mojada aparece]. Cada lado, distinto. */
+const BANDAS_MOJADAS: Record<number, ReadonlyArray<readonly [number, number, number, number, number]>> = {
+  [-1]: [[0.2, 0.24, 0.6, 0.5, 0.05], [0.44, 0.42, 0.74, 0.42, 0.25], [0.5, 0.22, 0.44, 0.3, 0.45]],
+  [1]: [[0.26, 0.34, 0.68, 0.46, 0.1], [0.5, 0.2, 0.5, 0.4, 0.3], [0.4, 0.62, 0.84, 0.3, 0.5]],
+};
+
+/**
+ * El brillo de la piel mojada de los labios de afuera: zonas amplias y blandas a lo largo de cada labio (la
+ * luz resbalando sobre la piel húmeda), con un corazón más claro del lado de la luz. No son manchas llenas
+ * ni chispas: bandas irregulares, de orilla suave, que dejan ver la piel; los pliegues se pintan encima.
+ */
+function brilloDePielMojada(id: string, g: GeoForma, piel: string): string {
+  if (g.mo <= 0.05) return '';
+  const y0 = g.yArriba + 0.4, y1 = g.yB - 0.6;
+  let anchas = '', finas = '';
+  for (const sg of [-1, 1]) BANDAS_MOJADAS[sg].forEach(([t, ua, ub, ancho, umbral], i) => {
+    const vis = suave(umbral, umbral + 0.45, g.mo);
+    if (vis <= 0.01) return;
+    const lomo: Pt[] = [];
+    for (let k = 0; k <= 10; k++) {
+      const y = mezcla(y0, y1, mezcla(ua, ub, k / 10)), a0 = abertura(g, y, sg);
+      lomo.push([sg * (a0 + 0.25 + (orillaMayor(g, y, sg) - a0) * t), y]);
+    }
+    const sem = (sg < 0 ? 700 : 760) + i * 13, w = ancho * (0.7 + 0.3 * g.mo);
+    anchas += `<path d="${lenguetaDeBrillo(lomo, 0, 1, w, 0, sem)}" fill-opacity="${f2(vis)}"/>`;
+    // el corazón: más angosto y corto, corrido hacia la luz (arriba a la izquierda)
+    finas += `<path d="${lenguetaDeBrillo(lomo.map(([x, y]): Pt => [x - 0.07, y]), 0.18, 0.7, w * 0.3, 0, sem + 5)}" fill-opacity="${f2(vis * suave(0.3, 0.9, g.mo))}"/>`;
+  });
+  if (!anchas) return '';
+  // en piel morena el brillo de la piel es más apagado y toma su color (blanco puro se vería como gis)
+  const claro = suave01(0.35, 0.75, claridad(piel)), tono = mezclaHex(piel, '#ffffff', 0.55 + 0.45 * claro), kk = 0.55 + 0.45 * claro;
+  return `<g fill="${tono}" filter="url(#${id}hw)" opacity="${f2(0.13 * kk)}">${anchas}</g><g fill="${tono}" filter="url(#${id}hp)" opacity="${f2(0.42 * kk)}">${anchas}</g>` +
+    `<g fill="${tono}" filter="url(#${id}hp)" opacity="${f2(0.62 * BRILLO_FUERZA * kk)}">${finas}</g>`;
 }
 
 /**
@@ -1050,23 +1090,32 @@ function contornoMayor(g: GeoForma): string {
 
 /** Filtro de los pliegues de la piel: los hace ondular con ruido y los pasa a relieve: el surco suave, su
  *  hombro con luz, y alrededor el lomo ancho que se abomba (luz de un lado, sombra del otro). */
-function filtroPliegues(id: string, surco: string, sombra: string, luz: string): string {
-  const reg = 'filterUnits="userSpaceOnUse" x="-17" y="-7" width="34" height="34" color-interpolation-filters="sRGB"';
+function filtroPliegues(id: string, surco: string, sombra: string, luz: string, kLuz: number, kSombra: number): string {
+  const reg = 'filterUnits="userSpaceOnUse" x="-16" y="-5" width="32" height="31" color-interpolation-filters="sRGB"';
   const tinta = (col: string, de: string, sal: string): string => `<feFlood flood-color="${col}"/><feComposite in2="${de}" operator="in" result="${sal}"/>`;
   return `<filter id="${id}ar" ${reg}>` +
     `<feTurbulence type="fractalNoise" baseFrequency="0.6 0.9" numOctaves="2" seed="17" result="n"/>` +
     `<feDisplacementMap in="SourceGraphic" in2="n" scale="0.16" xChannelSelector="R" yChannelSelector="G" result="d"/>` +
-    `<feGaussianBlur in="d" stdDeviation="0.07" result="h"/>` +
+    `<feGaussianBlur in="d" stdDeviation="0.1" result="h0"/>` +
+    `<feComponentTransfer in="h0" result="h"><feFuncA type="linear" slope="${f2(1.2 * kSombra)}"/></feComponentTransfer>` +
     // el hombro que ve la luz: el surco corrido contra sí mismo
-    `<feOffset in="h" dx="0.09" dy="0.07" result="ho"/>` +
-    `<feComposite in="ho" in2="h" operator="arithmetic" k2="1" k3="-1" result="lz"/>` +
+    `<feOffset in="h0" dx="0.09" dy="0.07" result="ho"/>` +
+    `<feComposite in="ho" in2="h0" operator="arithmetic" k2="${f2(0.5 * kLuz)}" k3="${f2(-0.5 * kLuz)}" result="lz"/>` +
     // el lomo ancho a cada lado del pliegue: luz de un lado, sombra del otro
     `<feGaussianBlur in="d" stdDeviation="0.24" result="H"/>` +
     `<feOffset in="H" dx="0.24" dy="0.18" result="Ho"/>` +
-    `<feComposite in="Ho" in2="H" operator="arithmetic" k2="2.6" k3="-2.6" result="LZ"/>` +
-    `<feComposite in="H" in2="Ho" operator="arithmetic" k2="2.6" k3="-2.6" result="SM"/>` +
+    `<feComposite in="Ho" in2="H" operator="arithmetic" k2="${f2(2.4 * kLuz)}" k3="${f2(-2.4 * kLuz)}" result="LZ"/>` +
+    `<feComposite in="H" in2="Ho" operator="arithmetic" k2="${f2(4.4 * kSombra)}" k3="${f2(-4.4 * kSombra)}" result="SM"/>` +
     tinta(sombra, 'SM', 'c1') + tinta(luz, 'LZ', 'c2') + tinta(surco, 'h', 'c3') + tinta(luz, 'lz', 'c4') +
-    `<feMerge><feMergeNode in="c1"/><feMergeNode in="c2"/><feMergeNode in="c3"/><feMergeNode in="c4"/></feMerge></filter>`;
+    `<feMerge><feMergeNode in="c1"/><feMergeNode in="c2"/><feMergeNode in="c3"/><feMergeNode in="c4"/></feMerge></filter>` +
+    // los lomitos: ondas anchas de la piel entre pliegue y pliegue; solo su luz y su sombra, muy difusas
+    `<filter id="${id}ao" ${reg}>` +
+    `<feTurbulence type="fractalNoise" baseFrequency="0.5 0.7" numOctaves="2" seed="23" result="n"/>` +
+    `<feDisplacementMap in="SourceGraphic" in2="n" scale="0.22" xChannelSelector="R" yChannelSelector="G" result="d"/>` +
+    `<feGaussianBlur in="d" stdDeviation="0.22" result="H"/><feOffset in="H" dx="0.2" dy="0.15" result="Ho"/>` +
+    `<feComposite in="Ho" in2="H" operator="arithmetic" k2="${f2(1.6 * kLuz)}" k3="${f2(-1.6 * kLuz)}" result="LZ"/>` +
+    `<feComposite in="H" in2="Ho" operator="arithmetic" k2="${f2(2.4 * kSombra)}" k3="${f2(-2.4 * kSombra)}" result="SM"/>` +
+    tinta(sombra, 'SM', 'c1') + tinta(luz, 'LZ', 'c2') + `<feMerge><feMergeNode in="c1"/><feMergeNode in="c2"/></feMerge></filter>`;
 }
 
 /** Los pliegues de cada lado: [altura donde nace, a lo ancho donde nace, altura donde se pierde, a lo ancho
@@ -1079,33 +1128,48 @@ const PLIEGUES: Record<number, ReadonlyArray<readonly [number, number, number, n
     [0.94, 0.16, 0.64, 0.88, 1.5, 0.65, 0.05], [0.78, 0.14, 0.55, 0.38, 1, 0.5, 0.04], [0.18, 0.44, 0.42, 0.98, 1.2, 0.4, 0.04]],
 };
 
+/** Los lomitos de cada lado (ondas anchas entre los pliegues): mismas columnas que `PLIEGUES`; aquí la
+ *  hondura es qué tanto se abomba. Son más anchos y no llevan surco. */
+const LOMITOS: Record<number, ReadonlyArray<readonly [number, number, number, number, number, number, number]>> = {
+  [-1]: [[0.2, 0.2, 0.62, 0.7, 1.3, 0.8, 0.2], [0.36, 0.42, 0.7, 0.86, 1.2, 0.6, 0.18], [0.88, 0.24, 0.56, 0.6, 1.3, 0.7, 0.2], [0.1, 0.5, 0.34, 1, 1.2, 0.5, 0.16]],
+  [1]: [[0.16, 0.3, 0.56, 0.8, 1.4, 0.7, 0.2], [0.42, 0.24, 0.76, 0.7, 1.2, 0.7, 0.19], [0.9, 0.3, 0.6, 0.96, 1.3, 0.6, 0.18], [0.3, 0.6, 0.5, 1.05, 1.1, 0.45, 0.16]],
+};
+
 /**
  * Los pliegues de la piel de alrededor. Cada uno sigue el labio de afuera: nace junto a la raja (hondo) y
  * corre hacia afuera adelgazándose hasta perderse; por eso van con la raja y se abren en abanico desde las
- * comisuras. Cerrada de pie se ven menos; estirada alrededor de él, la piel se alisa un poco.
+ * comisuras. Entre ellos, los lomitos: ondas anchas que solo ponen luz y sombra. Cerrada de pie se ven
+ * menos; estirada alrededor de él, la piel se alisa un poco.
  */
 function plieguesDePiel(id: string, g: GeoForma, c: ColoresForma): string {
   const y0 = g.yArriba * 0.6 + 0.3, y1 = g.yB - 0.1, M = 16;
-  const vis = (0.6 + 0.4 * g.verAdentro) * (1 - 0.25 * g.den);
-  let piezas = '';
-  for (const sg of [-1, 1]) {
-    const ab = (y: number) => abertura(g, y, sg), om = (y: number) => orillaMayor(g, y, sg);
-    PLIEGUES[sg].forEach(([ua, ta, ub, tb, cu, hon, w], i) => {
-      const sem = (sg < 0 ? 510 : 930) + i * 7.3, amp = 0.04 + 0.05 * ruido(sem), fr = 3 + 3 * ruido(sem + 1), fa = 6.28 * ruido(sem + 2);
-      const izq: Pt[] = [], der: Pt[] = [];
-      for (let k = 0; k <= M; k++) {
-        const v = k / M, y = y0 + (y1 - y0) * mezcla(ua, ub, v), a0 = ab(y);
-        // nace corriendo con la raja y se va abriendo hacia afuera
-        const x = a0 + 0.1 + (om(y) - a0) * mezcla(ta, tb, Math.pow(v, cu)) + amp * Math.sin(v * fr + fa) * v;
-        // hondo cerca de donde nace; se adelgaza y se pierde hacia afuera
-        const hw = w * Math.sqrt(suave01(0, 0.14, v)) * Math.pow(1 - suave01(0.3, 1, v), 0.8) * (0.8 + 0.4 * ondula(v, sem + 9));
-        izq.push([sg * (x - hw), y]); der.push([sg * (x + hw), y]);
-      }
-      piezas += `<path d="${curvaCerrada([...izq, ...der.reverse()])}" fill-opacity="${f2(hon * vis)}"/>`;
-    });
-  }
-  const surco = mezclaHex(c.flanco, c.orilla, 0.35), sombra = mezclaHex(c.sombra, c.flanco, 0.5);
-  return `<defs>${filtroPliegues(id, surco, sombra, c.luz)}</defs><g fill="#000" filter="url(#${id}ar)">${piezas}</g>`;
+  const vis = (0.45 + 0.55 * g.verAdentro) * (1 - 0.15 * g.den);
+  const tiras = (tabla: typeof PLIEGUES, semBase: number): string => {
+    let piezas = '';
+    for (const sg of [-1, 1]) {
+      const ab = (y: number) => abertura(g, y, sg), om = (y: number) => orillaMayor(g, y, sg);
+      tabla[sg].forEach(([ua, ta, ub, tb, cu, hon, w], i) => {
+        const sem = semBase + (sg < 0 ? 510 : 930) + i * 7.3, amp = 0.04 + 0.05 * ruido(sem), fr = 3 + 3 * ruido(sem + 1), fa = 6.28 * ruido(sem + 2);
+        const izq: Pt[] = [], der: Pt[] = [];
+        for (let k = 0; k <= M; k++) {
+          const v = k / M, y = y0 + (y1 - y0) * mezcla(ua, ub, v), a0 = ab(y);
+          // nace corriendo con la raja y se va abriendo hacia afuera
+          const x = a0 + 0.1 + (om(y) - a0) * (1 + 0.6 * g.den) * mezcla(ta, tb, Math.pow(v, cu)) + amp * Math.sin(v * fr + fa) * v;
+          // hondo cerca de donde nace; se adelgaza y se pierde hacia afuera
+          const hw = w * Math.sqrt(suave01(0, 0.14, v)) * Math.pow(1 - suave01(0.3, 1, v), 0.8) * (0.8 + 0.4 * ondula(v, sem + 9));
+          izq.push([sg * (x - hw), y]); der.push([sg * (x + hw), y]);
+        }
+        piezas += `<path d="${curvaCerrada([...izq, ...der.reverse()])}" fill-opacity="${f2(hon * vis)}"/>`;
+      });
+    }
+    return piezas;
+  };
+  const surco = mezclaHex(c.flanco, c.orilla, 0.22 + 0.2 * g.ex), sombra = mezclaHex(c.sombra, c.flanco, 0.5);
+  // en piel morena la luz del hombro casi no se pone (si no, quedan rayas claras) y el relieve lo lleva
+  // la sombra, un poco más marcada
+  const mate = 0.15 + 0.85 * suave01(0.35, 0.75, claridad(c.piel));
+  return `<defs>${filtroPliegues(id, surco, sombra, mezclaHex(c.piel, c.luz, 0.75), mate, 1 + 0.7 * (1 - mate))}</defs>` +
+    `<g fill="#000" filter="url(#${id}ao)">${tiras(LOMITOS, 40)}</g><g fill="#000" filter="url(#${id}ar)">${tiras(PLIEGUES, 0)}</g>`;
 }
 
 /**
@@ -1174,7 +1238,7 @@ export function vulvaSvg(op: VulvaOp): string {
   const g = geometriaForma(op, io);
   const P = paletaIntima(piel, S, g.ex), c = coloresDeLaForma(piel, P, g);
   const cae = clamp(op.cae ?? 1, -1, 1), le = clamp(io.leche ?? 0, 0, 1);
-  let r = `<defs>${filtrosPiel(id, P)}${defsForma(id, g, c)}${defsHumedad(id, g.mo)}</defs>`;
+  let r = `<defs>${filtrosPiel(id, P)}${defsForma(id, g, c)}${defsHumedad(id)}</defs>`;
   // la piel: rubor amplio, coral hacia el centro y textura fina
   r += zonaRosa(id, P, g.W, g.H, g.verAdentro, g.ex, contornoMayor(g));
   // el hundido del centro: donde los lomos se meten
@@ -1183,7 +1247,7 @@ export function vulvaSvg(op: VulvaOp): string {
   // (con grano fino encima: sus difuminados grandes dejan curvas de nivel si no)
   r += `<g filter="url(#${id}di)">${formaLabiosDeAfuera(id, g, c)}</g>`;
   // el relieve de la piel de alrededor: pliegues largos y suaves
-  r += brilloDePielMojada(id, g) + plieguesDePiel(id, g, c);
+  r += brilloDePielMojada(id, g, piel) + plieguesDePiel(id, g, c);
   // la entrada va encima de las raíces de los labios de adentro: el anillo estirado los jala hacia él
   r += formaVestibulo(id, g, c) + formaHorquilla(id, g, c) + formaLabiosDeAdentro(id, g, c) + formaEntrada(id, g, c) + formaCapuchon(id, g, c) + formaHendidura(id, g, c);
   // lo mojado encima de sus pliegues
