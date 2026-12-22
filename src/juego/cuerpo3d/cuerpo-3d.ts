@@ -956,7 +956,7 @@ export function dibujarCuerpo3D(pj: Personaje3D, n: Pose3D, op: OpcionesCuerpo):
     // un huevo al fondo, el tronco, y el otro huevo encima de la base
     const todo = huevos.forma + verga.encima + huevos.encima;
     if (deFrenteEl) pene = todo;
-    else { huevosEntre = huevos.forma; pene = verga.encima + huevos.encima; } // el de adelante cae sobre la pierna
+    else { huevosEntre = todo; pene = ''; } // de lado, la pierna de encima tapa una parte // el de adelante cae sobre la pierna
     peneAtras = camZ(punta) < zPelvis - 4;
     // El rastro del otro: se le va poniendo blanca de la punta hacia la base. Poco: un brillo con
     // grumos cerca del glande; mucho: una capa blanca y espesa, un anillo en la base y un hilo que cuelga.
