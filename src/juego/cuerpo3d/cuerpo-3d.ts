@@ -448,6 +448,11 @@ const mezclaHex = (a: string, b: string, t: number): string => {
   const n = (h: string, i: number) => parseInt(h.slice(1 + i * 2, 3 + i * 2), 16);
   return '#' + [0, 1, 2].map((i) => Math.round(n(a, i) + (n(b, i) - n(a, i)) * t).toString(16).padStart(2, '0')).join('');
 };
+/** Como `unir`, pero el contorno se va aclarando alrededor de `en` ([x, y, radio]): junto a la base del pene la línea de la pierna queda tenue. */
+const contornoSuave = (d: string, relleno: string, borde: string, en: [number, number, number], uid: string): string =>
+  `<radialGradient id="cs${uid}" gradientUnits="userSpaceOnUse" cx="${f(en[0])}" cy="${f(en[1])}" r="${f(en[2])}"><stop offset="0" stop-color="#fff" stop-opacity="0.82"/><stop offset="0.55" stop-color="#fff" stop-opacity="0.6"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient>` +
+  `<mask id="cm2${uid}" maskUnits="userSpaceOnUse" x="-600" y="-600" width="1800" height="1800"><rect x="-600" y="-600" width="1800" height="1800" fill="#fff"/><circle cx="${f(en[0])}" cy="${f(en[1])}" r="${f(en[2])}" fill="#000" fill-opacity="1"/><circle cx="${f(en[0])}" cy="${f(en[1])}" r="${f(en[2])}" fill="url(#cs${uid})"/></mask>` +
+  `<g mask="url(#cm2${uid})"><g fill="${borde}" stroke="${borde}" stroke-width="1.7" stroke-linejoin="round">${partes(d)}</g></g><g fill="${relleno}">${partes(d)}</g>`;
 const trazo = (d: string, ancho: number, o: number, color: string): string => `<path d="${d}" fill="none" stroke="${color}" stroke-width="${ancho}" stroke-opacity="${o}" stroke-linecap="round" stroke-linejoin="round"/>`;
 const dosLados = (svg: string): string => `${svg}<g transform="matrix(-1 0 0 1 240 0)">${svg}</g>`;
 const enMedio = (A: Pt, B: Pt, t: number): [number, number] => [lerp(A[0], B[0], t), lerp(A[1], B[1], t)];
@@ -944,6 +949,7 @@ export function dibujarCuerpo3D(pj: Personaje3D, n: Pose3D, op: OpcionesCuerpo):
   // Pene de él, sin ropa: en 3D para que se vea desde cualquier ángulo.
   // No es una pieza pegada: su forma entra en la silueta del cuerpo (misma piel, mismo contorno).
   let pene = '', formaPene = '', huevosEntre = '', peneAtras = false;
+  let suaveEn: [number, number, number] | null = null; // dónde se aclara el contorno del cuerpo junto a la base
   if (!pj.femenino && !ropaEl) {
     const { raiz, punta } = peneDe(T, n), esc0 = ap3(T.pelvis, [120, 275, 15]);
     const rP = proy(raiz), pP = proy(punta), eP = proy(esc0), lP = proy(ap3(T.pelvis, [124, 275, 15]));
@@ -957,7 +963,7 @@ export function dibujarCuerpo3D(pj: Personaje3D, n: Pose3D, op: OpcionesCuerpo):
     const todo = huevos.forma + verga.encima + huevos.encima;
     if (deFrenteEl) pene = todo;
     // de lado: la pierna de encima tapa los huevos; el tronco sale por encima y su base se funde con la piel
-    else { huevosEntre = huevos.forma + huevos.encima; pene = verga.encima; } // el de adelante cae sobre la pierna
+    else { huevosEntre = huevos.forma + huevos.encima; pene = verga.encima; suaveEn = [rP[0], rP[1] + 3 * k, 13 * k]; } // el de adelante cae sobre la pierna
     peneAtras = camZ(punta) < zPelvis - 4;
     // El rastro del otro: se le va poniendo blanca de la punta hacia la base. Poco: un brillo con
     // grumos cerca del glande; mucho: una capa blanca y espesa, un anillo en la base y un hilo que cuelga.
@@ -1134,6 +1140,6 @@ export function dibujarCuerpo3D(pj: Personaje3D, n: Pose3D, op: OpcionesCuerpo):
   const cabezaAtrasSvg = cabezaLejos ? peloDetras + cuelloAtras + cabeza + peloDelante : '';
   if (op.soloBrazos) return `${defs}${brazosSvg}`;
   return `${defs}${cabezaAtrasSvg}${cabezaLejos ? '' : peloDetras}${peneAtras ? unir(formaPene, c.piel, c.contorno) + huevosEntre + pene : ''}${unir(atras.piel.join(''), c.piel, c.contorno)}${volAtrasSvg}${unir(atras.pie.join(''), colorPie, oscurecer(colorPie, 0.3), 2)}${unir(suelasAtras.join(''), colorSuela, oscurecer(colorSuela, 0.35), 1.2)}${ropaAtras}` +
-    `${peneAtras ? '' : huevosEntre}${unir(pielCuerpo, c.piel, c.contorno)}<g clip-path="url(#c${uid})">${volCuerpo}${anatFrente}${anatEspalda}${gluteos}${piezaAbajo}${detPiernas}${dedosPies ? tz(dedosPies, 0.8, 0.45, c.contorno) : ''}</g>` +
+    `${peneAtras ? '' : huevosEntre}${suaveEn && !peneAtras ? contornoSuave(pielCuerpo, c.piel, c.contorno, suaveEn, uid) : unir(pielCuerpo, c.piel, c.contorno)}<g clip-path="url(#c${uid})">${volCuerpo}${anatFrente}${anatEspalda}${gluteos}${piezaAbajo}${detPiernas}${dedosPies ? tz(dedosPies, 0.8, 0.45, c.contorno) : ''}</g>` +
     `${unir(frente.pie.join(''), colorPie, oscurecer(colorPie, 0.3), 2)}${unir(suelas.join(''), colorSuela, oscurecer(colorSuela, 0.35), 1.2)}${ropaTorso}${encajeSvg}${busto}${peneAtras ? '' : pene}${cabezaLejos ? '' : peloDelante}${brazosSvg}${cabezaLejos ? '' : cabeza}`;
 }
