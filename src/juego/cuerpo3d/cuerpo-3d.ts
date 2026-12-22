@@ -450,7 +450,7 @@ const mezclaHex = (a: string, b: string, t: number): string => {
 };
 /** Como `unir`, pero el contorno se va aclarando alrededor de `en` ([x, y, radio]): junto a la base del pene la línea de la pierna queda tenue. */
 const contornoSuave = (d: string, relleno: string, borde: string, en: [number, number, number], uid: string): string =>
-  `<radialGradient id="cs${uid}" gradientUnits="userSpaceOnUse" cx="${f(en[0])}" cy="${f(en[1])}" r="${f(en[2])}"><stop offset="0" stop-color="#fff" stop-opacity="0.9"/><stop offset="0.6" stop-color="#fff" stop-opacity="0.75"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient>` +
+  `<radialGradient id="cs${uid}" gradientUnits="userSpaceOnUse" cx="${f(en[0])}" cy="${f(en[1])}" r="${f(en[2])}"><stop offset="0" stop-color="#fff" stop-opacity="0.5"/><stop offset="0.6" stop-color="#fff" stop-opacity="0.35"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient>` +
   `<mask id="cm2${uid}" maskUnits="userSpaceOnUse" x="-600" y="-600" width="1800" height="1800"><rect x="-600" y="-600" width="1800" height="1800" fill="#fff"/><circle cx="${f(en[0])}" cy="${f(en[1])}" r="${f(en[2])}" fill="#000" fill-opacity="1"/><circle cx="${f(en[0])}" cy="${f(en[1])}" r="${f(en[2])}" fill="url(#cs${uid})"/></mask>` +
   `<g mask="url(#cm2${uid})"><g fill="${borde}" stroke="${borde}" stroke-width="1.7" stroke-linejoin="round">${partes(d)}</g></g><g fill="${relleno}">${partes(d)}</g>`;
 const trazo = (d: string, ancho: number, o: number, color: string): string => `<path d="${d}" fill="none" stroke="${color}" stroke-width="${ancho}" stroke-opacity="${o}" stroke-linecap="round" stroke-linejoin="round"/>`;
@@ -962,8 +962,8 @@ export function dibujarCuerpo3D(pj: Personaje3D, n: Pose3D, op: OpcionesCuerpo):
     // un huevo al fondo, el tronco, y el otro huevo encima de la base
     const todo = huevos.forma + verga.encima + huevos.encima;
     if (deFrenteEl) pene = todo;
-    // de lado: la pierna de encima tapa los huevos; el tronco sale por encima y su base se funde con la piel
-    else { huevosEntre = huevos.forma + huevos.encima; pene = verga.encima; suaveEn = [rP[0] + 1 * k, rP[1] - 6 * k, 9 * k]; } // el de adelante cae sobre la pierna
+    // entre las piernas: la línea de la pierna pasa por encima de la base, más suave ahí
+    else { huevosEntre = todo; pene = ''; suaveEn = [rP[0], rP[1], 8 * k]; }
     peneAtras = camZ(punta) < zPelvis - 4;
     // El rastro del otro: se le va poniendo blanca de la punta hacia la base. Poco: un brillo con
     // grumos cerca del glande; mucho: una capa blanca y espesa, un anillo en la base y un hilo que cuelga.
