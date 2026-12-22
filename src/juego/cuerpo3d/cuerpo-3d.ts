@@ -943,15 +943,18 @@ export function dibujarCuerpo3D(pj: Personaje3D, n: Pose3D, op: OpcionesCuerpo):
 
   // Pene de él, sin ropa: en 3D para que se vea desde cualquier ángulo.
   // No es una pieza pegada: su forma entra en la silueta del cuerpo (misma piel, mismo contorno).
-  let pene = '', formaPene = '', peneAtras = false;
+  let pene = '', formaPene = '', huevosEntre = '', peneAtras = false;
   if (!pj.femenino && !ropaEl) {
-    const { raiz, punta } = peneDe(T, n), esc0 = ap3(T.pelvis, [120, 274, 7]);
-    const rP = proy(raiz), pP = proy(punta), eP = proy(esc0), lP = proy(ap3(T.pelvis, [124, 274, 7]));
+    const { raiz, punta } = peneDe(T, n), esc0 = ap3(T.pelvis, [120, 276, 17]);
+    const rP = proy(raiz), pP = proy(punta), eP = proy(esc0), lP = proy(ap3(T.pelvis, [124, 276, 17]));
     // Los huevos colgando y la verga con su glande y su sombra. Sin vello.
     const huevos = huevosUnidos([eP[0], eP[1]], [(lP[0] - eP[0]) / 4, (lP[1] - eP[1]) / 4], 6.2 * k, c.piel, c.contorno);
     const verga = vergaUnida([rP[0], rP[1]], [pP[0], pP[1]], 8.2 * k, c.piel, c.contorno, n.ereccion ?? 0, `vg${uid}`);
     formaPene = huevos.forma + verga.forma;
-    pene = huevos.encima + verga.encima;
+    // Los huevos van entre las piernas: de lado, la pierna de adelante les tapa una parte; de frente se ven enteros.
+    const deFrenteEl = Math.hypot(lP[0] - eP[0], lP[1] - eP[1]) / (4 * k) > 0.6;
+    if (deFrenteEl) pene = huevos.encima + verga.encima;
+    else { huevosEntre = huevos.encima; pene = verga.encima; }
     peneAtras = camZ(punta) < zPelvis - 4;
     // El rastro del otro: se le va poniendo blanca de la punta hacia la base. Poco: un brillo con
     // grumos cerca del glande; mucho: una capa blanca y espesa, un anillo en la base y un hilo que cuelga.
@@ -1127,7 +1130,7 @@ export function dibujarCuerpo3D(pj: Personaje3D, n: Pose3D, op: OpcionesCuerpo):
     ${['I', 'D'].map((l) => `<radialGradient id="gb${uid}${l}" cx="${l === 'I' ? '35%' : '65%'}" cy="20%" r="85%"><stop offset="0" stop-color="${sombraTop}" stop-opacity="0"/><stop offset="0.55" stop-color="${sombraTop}" stop-opacity="0"/><stop offset="1" stop-color="${sombraTop}" stop-opacity="${busto0 ? 0.85 : 0.5}"/></radialGradient>`).join('')}</defs>`;
   const cabezaAtrasSvg = cabezaLejos ? peloDetras + cuelloAtras + cabeza + peloDelante : '';
   if (op.soloBrazos) return `${defs}${brazosSvg}`;
-  return `${defs}${cabezaAtrasSvg}${cabezaLejos ? '' : peloDetras}${peneAtras ? unir(formaPene, c.piel, c.contorno) + pene : ''}${unir(atras.piel.join(''), c.piel, c.contorno)}${volAtrasSvg}${unir(atras.pie.join(''), colorPie, oscurecer(colorPie, 0.3), 2)}${unir(suelasAtras.join(''), colorSuela, oscurecer(colorSuela, 0.35), 1.2)}${ropaAtras}` +
-    `${unir(pielCuerpo, c.piel, c.contorno)}<g clip-path="url(#c${uid})">${volCuerpo}${anatFrente}${anatEspalda}${gluteos}${piezaAbajo}${detPiernas}${dedosPies ? tz(dedosPies, 0.8, 0.45, c.contorno) : ''}</g>` +
+  return `${defs}${cabezaAtrasSvg}${cabezaLejos ? '' : peloDetras}${peneAtras ? unir(formaPene, c.piel, c.contorno) + huevosEntre + pene : ''}${unir(atras.piel.join(''), c.piel, c.contorno)}${volAtrasSvg}${unir(atras.pie.join(''), colorPie, oscurecer(colorPie, 0.3), 2)}${unir(suelasAtras.join(''), colorSuela, oscurecer(colorSuela, 0.35), 1.2)}${ropaAtras}` +
+    `${peneAtras ? '' : huevosEntre}${unir(pielCuerpo, c.piel, c.contorno)}<g clip-path="url(#c${uid})">${volCuerpo}${anatFrente}${anatEspalda}${gluteos}${piezaAbajo}${detPiernas}${dedosPies ? tz(dedosPies, 0.8, 0.45, c.contorno) : ''}</g>` +
     `${unir(frente.pie.join(''), colorPie, oscurecer(colorPie, 0.3), 2)}${unir(suelas.join(''), colorSuela, oscurecer(colorSuela, 0.35), 1.2)}${ropaTorso}${encajeSvg}${busto}${peneAtras ? '' : pene}${cabezaLejos ? '' : peloDelante}${brazosSvg}${cabezaLejos ? '' : cabeza}`;
 }

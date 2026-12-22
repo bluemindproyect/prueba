@@ -308,7 +308,7 @@ export function vergaUnida(raiz: P2, punta: P2, grueso: number, piel: string, bo
   const tronco = `M${suave(arriba)} L${suave(abajo.slice().reverse())} Q${P(-r * 2.4, 0)} ${f(arriba[0][0])} ${f(arriba[0][1])}Z`;
   // El degradado solo cubre la raíz: ahí el tono y el borde nacen de la piel del cuerpo, sin línea.
   const g0 = mapa(-r * 1.0, 0), g1 = mapa(r * 0.5, 0);
-  const tono = mezclar(piel, '#f2ab9c', 0.2); // el tronco, apenas más rosado que el cuerpo
+  const tono = piel; // el tronco, del mismo tono que el cuerpo
   const grad = (nombre: string, color: string): string => `<linearGradient id="${nombre}" gradientUnits="userSpaceOnUse" x1="${f(g0[0])}" y1="${f(g0[1])}" x2="${f(g1[0])}" y2="${f(g1[1])}"><stop offset="0" stop-color="${color}" stop-opacity="0"/><stop offset="1" stop-color="${color}"/></linearGradient>`;
   const anchoVena = Math.max(0.5, r * 0.15);
   const p = Math.max(0, Math.min(1, prep));
@@ -345,7 +345,7 @@ export function vergaUnida(raiz: P2, punta: P2, grueso: number, piel: string, bo
 
 /** Los huevos como parte del cuerpo (ver `vergaUnida`): su forma entra en la silueta y encima va solo un tono rosado y sus pliegues. */
 export function huevosUnidos(centro: P2, lado: P2, r: number, piel: string, borde: string): ParteUnida {
-  const bolsa = mezclar(piel, '#e79488', 0.24);
+  const bolsa = mezclar(piel, '#e79488', 0.12);
   const frente = Math.min(1, Math.hypot(lado[0], lado[1]));
   const ovalo = (x: number, y: number, rx: number, ry: number): string => `M${f(x - rx)} ${f(y)}a${f(rx)} ${f(ry)} 0 1 0 ${f(2 * rx)} 0a${f(rx)} ${f(ry)} 0 1 0 ${f(-2 * rx)} 0Z`;
   const bolas = ([[-1, 0.18], [1, 0]] as const).map(([s, baja]) => [centro[0] + lado[0] * r * 0.62 * s, centro[1] + lado[1] * r * 0.62 * s + r * (0.35 + baja)] as const);
