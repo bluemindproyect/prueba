@@ -56,7 +56,7 @@ import { Burbuja, Medidor, Pildora, partirLinea } from './hud-del-acto';
 import type { Camara, Foco } from '../escenario/escenario-caminar';
 import { RayosX, VistaDeEl } from './vista-rayos-x';
 import { Detalle } from './vista-detalle';
-import { PULSO_CORRIDA, PULSOS_CORRIDA, vergaRayos } from '../cuerpo3d/verga-2d';
+import { PULSO_CORRIDA, PULSOS_CORRIDA } from '../cuerpo3d/verga-2d';
 import { manchasSvg } from '../cuerpo3d/manchas';
 import { charcoSvg, ondaSvg } from '../cuerpo3d/charco';
 import type { DondeManchas } from '../cuerpo3d/manchas';
@@ -263,7 +263,8 @@ export function Momento({ escena, ancho, capa, x, lugar, otro, nombreEl, etapa, 
   // Cuántas veces se vino adentro (se ve por rayos X y le escurre después).
   const [leche, setLeche] = useState(0);
   // Cuál de las formas de escurrir toca: se sortea otra cada vez que alguien se viene.
-  const [formaEscurre, setFormaEscurre] = useState(() => Math.floor(Math.random() * FORMAS_DE_ESCURRIR));
+  const [formaEscurre, setFormaEscurre] = useState(0);
+  useEffect(() => setFormaEscurre(Math.floor(Math.random() * FORMAS_DE_ESCURRIR)), []);
   // Los rayos X (ver por dentro) y su vista (lo que ve él).
   const [rayos, setRayos] = useState(true);
   const [vista, setVista] = useState(false);
@@ -948,7 +949,9 @@ export function Momento({ escena, ancho, capa, x, lugar, otro, nombreEl, etapa, 
   const corrida = veces > 0 || (mamando && (mm?.fase === 'corrida' || pasoElFinal));
   // Lo que chorrea: desde que entra en una postura (o de pie) hasta que él entra o ella se aparta; si ya se vino adentro, blanco.
   const chorrea = (!!postura || depie) && (enActo >= 4 || leche > 0);
-  const charco = chorrea ? Math.min(26, Math.max(leche * 8, (enActo - 4) * 1.4)) : 0;
+  // El charco solo crece cuando de verdad le caen gotas al piso (lo avisa el escurrido, más abajo).
+  const charco = chorrea ? Math.min(26, Math.max(leche * 8, (enActo - 9) * 1.4)) : 0;
+  let caeEscurre: number | null = null;
 
   // --- 3D: se traduce todo lo de arriba a cuerpos, ropa y cámara ---
   // De pie se miran; cuando él entra o ella se aparta, ella gira hacia la puerta.
@@ -1091,6 +1094,7 @@ export function Momento({ escena, ancho, capa, x, lugar, otro, nombreEl, etapa, 
           t: enActo,
           forma: formaEscurre,
         });
+        caeEscurre = e.cae;
         return <g pointerEvents="none" dangerouslySetInnerHTML={{ __html: e.svg }} />;
       })()}
       {manchas.current.length > 0 &&
@@ -1312,13 +1316,6 @@ export function Momento({ escena, ancho, capa, x, lugar, otro, nombreEl, etapa, 
                 />
               </g>
             )}
-            {/* Rayos X: la verga adentro de ella, y la leche si ya se vino. */}
-            {rayos && verga && hondo > 0 && (
-              <g pointerEvents="none" className={styles.rayosFantasma}>
-                <g dangerouslySetInnerHTML={{ __html: vergaRayos(verga.entrada, verga.punta, Math.hypot(verga.punta[0] - verga.raiz[0], verga.punta[1] - verga.raiz[1]) * 0.3) }} />
-                {leche > 0 && <circle cx={verga.punta[0]} cy={verga.punta[1]} r={1.6 + Math.min(4, leche) * 0.7 + (espasmo ? 1.2 : 0)} fill="#fff" opacity="0.9" />}
-              </g>
-            )}
             {/* Se vino en su boca: le escurre blanco por la barbilla. */}
             {escurreBoca && (
               <g pointerEvents="none">
@@ -1347,9 +1344,9 @@ export function Momento({ escena, ancho, capa, x, lugar, otro, nombreEl, etapa, 
           </g>
         ))}
         {/* lo que le chorrea por la pierna y el charco que deja */}
-        {chorrea && (() => {
-          // desde su entrada hasta el piso; blanco si ya se vino adentro
-          const [gx] = goteo;
+        {chorrea && caeEscurre !== null && charco > 0 && (() => {
+          // el charco va justo donde caen las gotas; si no gotea, no hay charco
+          const gx = aEscena([caeEscurre, 437], ellaX, SE, ellaSube, PISO)[0] - 2;
           return (
             <g pointerEvents="none">
               <g dangerouslySetInnerHTML={{ __html: charcoSvg(gx + 2, PISO - 2, charco, leche > 0 ? 'leche' : 'agua', 3) }} />
@@ -1458,6 +1455,7 @@ export function Momento({ escena, ancho, capa, x, lugar, otro, nombreEl, etapa, 
             ellaViene={sueltas}
             mojada={vecesElla}
             embarra={residuoBr}
+            intimo={intimoElla}
           />
         </div>
       )}
@@ -1493,8 +1491,8 @@ export function Momento({ escena, ancho, capa, x, lugar, otro, nombreEl, etapa, 
       <div className={styles.actoAbajo}>
       {extra}
       {fase === 'mamada' ? (
-        <div ref={panelRef} className={cn(styles.actoPanel, styles.actoPanelMamada)} role="group" aria-label={ACTO_EN_ESCENA.panel}>
-          <div className={styles.mamadaCapa}>
+        <div ref={panelRef} className={styles.actoPanel} role="group" aria-label={ACTO_EN_ESCENA.panel}>
+          <div>
             {/* arriba, en su propia fila: no tapa nada del minijuego */}
             <div className={styles.filaMamada}>
               <label className={cn(styles.intensidad, styles.intensidadMamada)}>
@@ -1506,7 +1504,8 @@ export function Momento({ escena, ancho, capa, x, lugar, otro, nombreEl, etapa, 
                 {ACTO_EN_ESCENA.levantarte}
               </button>
             </div>
-            <MamadaJuego pausada={desde < T_BAJAR} onProgreso={setMm} onFinish={alMamada} intensidad={intensidad} look={otro.look} />
+            {/* va sola: sin pantalla aparte ni botón que apretar; se ve en el cuarto, con los dos cuerpos */}
+            <MamadaJuego sola pausada={desde < T_BAJAR} onProgreso={setMm} onFinish={alMamada} intensidad={intensidad} look={otro.look} />
           </div>
         </div>
       ) : (

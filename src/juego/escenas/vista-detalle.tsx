@@ -2,6 +2,7 @@
 
 import { useRef } from 'react';
 import { embarrado, mezclar, troncoDeLado, vergaDeLado } from '../cuerpo3d/verga-2d';
+import { vulvaSvg, type IntimoElla } from '../cuerpo3d/vulva-2d';
 import { ACTO_EN_ESCENA } from '../datos/textos-pantalla-sistemas';
 import styles from '../juego-principal.module.css';
 
@@ -31,6 +32,9 @@ const N = [-D[1], D[0]] as const;
 const LARGO = 64;
 const ADENTRO = 50;
 const GRUESO = 22;
+/** la vulva nueva: su alto en sus propias unidades y cuánto se agranda para que la entrada abrace la verga */
+const ALTO_V = 18;
+const ESC_V = (GRUESO / 2) / 3.1;
 /** el acercamiento: el recuadro enseña solo la vulva y lo que la rodea, centrado un poco arriba de la entrada */
 const ZOOM = 1.7;
 const VISTA = `${f(O[0] - W / ZOOM / 2)} ${f(O[1] - 4 - H / ZOOM / 2)} ${f(W / ZOOM)} ${f(H / ZOOM)}`;
@@ -52,9 +56,11 @@ interface Props {
   mojada: number;
   /** lo blanco de otro que se le embarra a él (0 a 1) */
   embarra: number;
+  /** cómo reacciona ella: lo mismo que se le dibuja en el cuerpo */
+  intimo: IntimoElla;
 }
 
-export function Detalle({ hondo, piel, pielElla, leche, espasmo, ellaViene, mojada, embarra }: Props) {
+export function Detalle({ hondo, piel, pielElla, leche, espasmo, ellaViene, mojada, embarra, intimo }: Props) {
   const h = Math.max(0, Math.min(1, hondo));
   const dentro = h > 0.03;
   // Con cada embestida los labios de adentro se meten con él (al entrar) o salen arrastrados (al sacarla).
@@ -197,54 +203,8 @@ export function Detalle({ hondo, piel, pielElla, leche, espasmo, ellaViene, moja
       <ellipse cx="16" cy="26" rx="15" ry="6" fill="#fff" opacity="0.4" filter="url(#dtBlurS)" transform="rotate(-28 16 26)" />
       <ellipse cx="132" cy="20" rx="13" ry="5" fill="#fff" opacity="0.35" filter="url(#dtBlurS)" transform="rotate(26 132 20)" />
       <ellipse cx={O[0]} cy={O[1] - 38} rx="16" ry="6" fill="#fff" opacity="0.28" filter="url(#dtBlurS)" />
-      {/* la sombra que hace la entrepierna alrededor de la entrada */}
-      <ellipse cx={O[0]} cy={O[1] + 4} rx={f(rx + 16)} ry={f(ry + 24)} fill={tinta} opacity="0.16" filter="url(#dtBlur)" />
-      {/* los labios de afuera, gorditos: piel por fuera, rosados por dentro */}
-      {[-1, 1].map((sg) => {
-        const d = `M${O[0]} ${O[1] - 30} C${O[0] + sg * (rx + 17)} ${O[1] - 27} ${O[0] + sg * (rx + 19)} ${O[1] + 19} ${O[0] + sg * 1} ${O[1] + 31} C${O[0] + sg * (rx + 5)} ${O[1] + 14} ${O[0] + sg * (rx + 4)} ${O[1] - 14} ${O[0]} ${O[1] - 30} Z`;
-        return (
-          <g key={sg}>
-            <path d={d} fill={tinta} opacity="0.25" filter="url(#dtBlurS)" transform={`translate(${sg * 1.2} 1.5)`} />
-            <path d={d} fill={`url(#dtLabio${sg < 0 ? 'I' : 'D'})`} />
-            <path d={d} fill="#000" filter="url(#dtGrano)" opacity="0.12" />
-            <path d={`M${O[0] + sg * 1} ${O[1] + 31} C${O[0] + sg * (rx + 5)} ${O[1] + 14} ${O[0] + sg * (rx + 4)} ${O[1] - 14} ${O[0]} ${O[1] - 30}`} fill="none" stroke={tinta} strokeWidth="2.4" opacity="0.22" filter="url(#dtBlurS)" />
-            <ellipse cx={f(O[0] + sg * (rx + 11))} cy={O[1] - 10} rx="2" ry="5.5" fill="#fff" opacity={f(0.18 + moja * 0.12)} filter="url(#dtBlurS)" />
-          </g>
-        );
-      })}
-      {/* los labios de adentro: rosas, arrugaditos en la orilla, abiertos alrededor de la entrada */}
-      {[-1, 1].map((sg) => {
-        const x0 = O[0] + sg * 0.5, xa = O[0] + sg * (rx + 1.2), xb = O[0] + sg * (rx + 5.5 + hincha + sale * 2.2 - mete * 1.6);
-        const d =
-          `M${f(x0)} ${O[1] - 24} C${f(O[0] + sg * 4)} ${O[1] - 22} ${f(xb)} ${f(O[1] - ry * 0.8)} ${f(xb)} ${f(O[1] - ry * 0.3)} ` +
-          `q${f(sg * 1.6)} 2.2 ${f(sg * 0.2)} 4.2 q${f(sg * 1.8)} 2.3 ${f(sg * 0.1)} 4.6 q${f(sg * 1.6)} 2.4 ${f(-sg * 0.4)} 4.6 ` +
-          `C${f(xb - sg * 1)} ${f(O[1] + ry + 4)} ${f(O[0] + sg * 3)} ${O[1] + 24} ${f(x0)} ${O[1] + 26} ` +
-          `C${f(xa)} ${f(O[1] + ry * 0.9)} ${f(xa)} ${f(O[1] - ry * 0.9)} ${f(x0)} ${O[1] - 24} Z`;
-        return (
-          <g key={sg}>
-            <path d={d} fill="url(#dtPetalo)" stroke="#a8455a" strokeWidth="0.4" strokeOpacity="0.45" strokeLinejoin="round" />
-            <path d={d} fill="#000" filter="url(#dtPliegue)" opacity="0.16" />
-            <path d={`M${f(xb - sg * 1.4)} ${f(O[1] - ry * 0.55)} q${f(sg * 1.5)} 4.5 0 9.5 q${f(sg * 0.5)} -4.5 0 -9.5Z`} fill="#fff" opacity={f(0.25 + moja * 0.35)} filter="url(#dtBrillo)" />
-          </g>
-        );
-      })}
-      {/* el capuchón y el clítoris asomando */}
-      <path d={`M${O[0] - 6} ${O[1] - 21} Q${O[0]} ${O[1] - 31} ${O[0] + 6} ${O[1] - 21} Q${O[0]} ${O[1] - 25} ${O[0] - 6} ${O[1] - 21} Z`} fill={mezclar(labio, '#ffffff', 0.1)} stroke={tinta} strokeWidth="0.4" strokeOpacity="0.3" opacity="0.9" />
-      <ellipse cx={O[0]} cy={O[1] - 20} rx={f(2.1 + moja * 0.6)} ry={f(1.8 + moja * 0.5)} fill="#e0607a" />
-      <circle cx={O[0] - 0.7} cy={O[1] - 20.8} r="0.55" fill="#fff" opacity="0.65" filter="url(#dtBrillo)" />
-      {/* la entrada: el borde rosa que se estira y lo oscuro de adentro */}
-      <ellipse cx={O[0]} cy={O[1]} rx={f(rx + 2.6)} ry={f(ry + 2.4)} fill="#d8606f" stroke="#a8455a" strokeWidth="0.4" strokeOpacity="0.5" />
-      <ellipse cx={O[0]} cy={O[1]} rx={f(rx)} ry={f(ry)} fill="url(#dtHoyo)" />
-      {!dentro && <path d={`M${O[0]} ${O[1] - ry + 2} L${O[0]} ${O[1] + ry - 2}`} stroke="#3e0a16" strokeWidth="1.2" strokeLinecap="round" />}
-      {/* el perineo hacia abajo */}
-      <path d={`M${O[0]} ${O[1] + 31} C${O[0] - 1} ${O[1] + 42} ${O[0] + 1} ${O[1] + 52} ${O[0]} ${O[1] + 64}`} fill="none" stroke={tinta} strokeWidth="0.7" opacity="0.45" />
-      {/* lo mojado: gotitas y brillos en los labios */}
-      {[[-1, -8, 2.6], [1, 3, 2.2], [-1, 13, 1.8], [1, -15, 1.6], [-1, 2, 1.4]].map(([sg, dy, t], i) => (
-        <g key={i} opacity={f(0.35 + 0.55 * moja)}>
-          <ellipse cx={f(O[0] + sg * (rx + 4.5))} cy={f(O[1] + dy)} rx={f(t * 0.25)} ry={f(t * 0.75)} fill="#fff" opacity="0.6" filter="url(#dtBrillo)" />
-        </g>
-      ))}
-      {moja > 0.5 && <path d={`M${f(O[0] + 1)} ${f(O[1] + ry + 2)} q-1 ${f(6 * moja)} 0.6 ${f(12 * moja)}`} fill="none" stroke="#e8f4ff" strokeWidth="1.2" strokeLinecap="round" opacity="0.75" />}
+      {/* su vulva: el mismo dibujo que lleva en el cuerpo, de cerca; la entrada cae justo en O */}
+      <g transform={`translate(${O[0]} ${f(O[1] - 0.7 * ALTO_V * ESC_V)}) scale(${ESC_V})`} dangerouslySetInnerHTML={{ __html: vulvaSvg({ id: 'dtv', ancho: 4.6, alto: ALTO_V, apertura: 0.5, piel: pielElla, sombra: mezclar(pielElla, '#b5705f', 0.4), intimo, cae: 1 }) }} />
       {/* la verga: sale de él, abajo a la derecha, y se mete; lo que entró ya no se ve */}
       <g clipPath="url(#dtCorte)">
         <g transform={`translate(${f(raiz[0])} ${f(raiz[1])}) rotate(${f(ang)})`}>
@@ -266,24 +226,6 @@ export function Detalle({ hondo, piel, pielElla, leche, espasmo, ellaViene, moja
         {/* la sombra que le hacen los labios en la orilla */}
         {dentro && <ellipse cx={f(O[0] + D[0] * 4)} cy={f(O[1] + D[1] * 4)} rx={f(rx + 2)} ry={f(ry * 0.7)} fill={tinta} opacity="0.35" filter="url(#dtBlurS)" />}
       </g>
-      {/* los labios de adentro que la abrazan del lado de ella */}
-      {dentro && orilla.length > 1 && (
-        <>
-          <g transform={`translate(${f(D[0] * (sale * 2.4 - mete * 1.2))} ${f(D[1] * (sale * 2.4 - mete * 1.2))})`}>
-            <path d={`M${orilla.join(' L')}`} fill="none" stroke="#a8455a" strokeWidth={f(2.6 + sale * 1.2)} strokeOpacity="0.3" filter="url(#dtBrillo)" strokeLinecap="round" strokeLinejoin="round" />
-            <path d={`M${orilla.join(' L')}`} fill="none" stroke="#dc6c7c" strokeWidth={f(1.9 + sale * 1)} strokeLinecap="round" strokeLinejoin="round" />
-            <path d={`M${orilla.join(' L')}`} fill="none" stroke="#fff" strokeWidth="0.5" strokeLinecap="round" strokeDasharray="5 3 2 4" opacity={f(0.25 + moja * 0.3)} filter="url(#dtBrillo)" transform="translate(-0.6 -0.8)" />
-          </g>
-        </>
-      )}
-      {/* él ya se vino adentro: le sale blanco alrededor y escurre hacia abajo */}
-      {lleno > 0 && (
-        <>
-          <ellipse cx={f(O[0] + D[0] * 1.5)} cy={f(O[1] + D[1] * 1.5)} rx={f(rx + 1.5)} ry={f(ry + 1.2)} fill="none" stroke="#fbfaf3" strokeWidth={f(1.4 + lleno * 2.2)} strokeDasharray={`${f(4 + lleno * 6)} 3`} opacity="0.9" />
-          <path d={`M${f(O[0] - rx * 0.4)} ${f(O[1] + ry)} q-1.5 ${f(6 + lleno * 6)} 0.5 ${f(10 + lleno * 14)}`} fill="none" stroke="#fbfaf3" strokeWidth={f(1.6 + lleno * 1.4)} strokeLinecap="round" />
-          <ellipse cx={f(O[0] - rx * 0.4 + 0.5)} cy={f(O[1] + ry + 11 + lleno * 14)} rx={f(1.6 + lleno)} ry={f(2.2 + lleno * 1.2)} fill="#fbfaf3" />
-        </>
-      )}
       {espasmo &&
         [0, 1, 2].map((i) => (
           <ellipse key={i} cx={f(O[0] - D[0] * 2)} cy={f(O[1] - D[1] * 2)} rx="3" ry="2.2" fill="#fff" className={styles.gotaDetalle} style={{ animationDelay: `${i * 0.15}s` }} />

@@ -45,6 +45,8 @@ interface Props {
   look?: Look;
   /** 0 a 100: más alta, él termina antes y deja más */
   intensidad?: number;
+  /** va sola: no pide apretar nada ni pinta su propia pantalla; solo lleva la cuenta para la escena */
+  sola?: boolean;
 }
 
 export function Mamada({
@@ -55,7 +57,10 @@ export function Mamada({
   modoInicial = 'mamada',
   look = LOOK_EL,
   intensidad = 50,
+  sola = false,
 }: Props) {
+  const solaRef = useRef(sola);
+  solaRef.current = sola;
   const intRef = useRef(intensidad);
   intRef.current = intensidad;
   const [s, setS] = useState<Estado>(() => startMamada(modoInicial));
@@ -84,7 +89,7 @@ export function Mamada({
       if (document.hidden || quieto.current) return;
       reloj.current += dt;
       setS((p) => {
-        const n = tickMamada(p, aprieta.current, dt, intRef.current);
+        const n = tickMamada(p, solaRef.current ? reloj.current % 1.6 < 1 : aprieta.current, dt, intRef.current);
         sRef.current = n;
         return n;
       });
@@ -200,6 +205,7 @@ export function Mamada({
     </g>
   );
 
+  if (sola) return null;
   return (
     <div className={styles.panel} role="dialog" aria-label="La mamada">
       <div className={styles.tabs}>
