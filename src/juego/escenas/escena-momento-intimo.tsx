@@ -1057,6 +1057,8 @@ export function Momento({ escena, ancho, capa, x, lugar, otro, nombreEl, etapa, 
     dentro: abiertaRef.current,
     tira: adentro && hMax > hMin ? 1 - 2 * Math.min(1, Math.max(0, (hondo - hMin) / (hMax - hMin))) : 0,
     late: espasmoElla ? 0.5 + 0.5 * Math.sin(segundos.current * 16) : 0,
+    // la leche que trae adentro: la que él le acaba de dejar, o la del otro si llegó sin bañarse
+    leche: Math.min(1, leche * 0.6 + (residuo ? 0.45 : 0)),
   };
 
   // Jadea (el pecho sube y baja rápido) cuando el acto ya va en serio y la intensidad es alta.
