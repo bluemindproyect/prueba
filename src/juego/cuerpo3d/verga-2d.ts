@@ -364,7 +364,7 @@ export function huevosUnidos(raiz: P2, centro: P2, lado: P2, r: number, piel: st
     `C${f(x + r * 0.85)} ${f(y + r * 1.2)} ${f(x + r * 1.0)} ${f(y + r * 0.4)} ${f(x + r * 0.8)} ${f(y - r * 0.5)} C${f(x + r * 0.6)} ${f(y - r * 0.98)} ${f(x - r * 0.6)} ${f(y - r * 0.98)} ${f(x - r * 0.78)} ${f(y - r * 0.55)}Z`;
   const bola = (x: number, y: number, n: string, color: string): string =>
     `<radialGradient id="${id}${n}" gradientUnits="userSpaceOnUse" cx="${f(x - r * 0.25)}" cy="${f(y - r * 0.3)}" r="${f(r * 1.5)}"><stop offset="0" stop-color="${mezclar(color, '#ffffff', 0.12)}"/><stop offset="0.5" stop-color="${color}"/><stop offset="1" stop-color="${mezclar(color, sombra, 0.55)}"/></radialGradient>` +
-    `<path d="${saco(x, y)}" fill="url(#${id}${n})" stroke="${borde}" stroke-width="0.9" stroke-linejoin="round"/>`;
+    `<path d="${saco(x, y)}" fill="url(#${id}${n})" stroke="${mezclar(color, sombra, 0.6)}" stroke-width="0.45" stroke-opacity="0.7" stroke-linejoin="round"/>`;
   return {
     forma: bola(fx, fy, 'f', mezclar(bolsa, '#6a352e', 0.3)),
     encima: bola(ax, ay, 'a', bolsa) +
