@@ -307,7 +307,7 @@ export function vergaUnida(raiz: P2, punta: P2, grueso: number, piel: string, bo
   // la raíz se mete en el cuerpo: ahí la silueta es una sola
   const tronco = `M${suave(arriba)} L${suave(abajo.slice().reverse())} Q${P(-r * 2.4, 0)} ${f(arriba[0][0])} ${f(arriba[0][1])}Z`;
   // El degradado solo cubre la raíz: ahí el tono y el borde nacen de la piel del cuerpo, sin línea.
-  const g0 = mapa(-r * 1.8, 0), g1 = mapa(-r * 0.5, 0);
+  const g0 = mapa(-r * 2.3, 0), g1 = mapa(-r * 1.1, 0);
   const tono = piel; // el tronco, del mismo tono que el cuerpo
   const grad = (nombre: string, color: string): string => `<linearGradient id="${nombre}" gradientUnits="userSpaceOnUse" x1="${f(g0[0])}" y1="${f(g0[1])}" x2="${f(g1[0])}" y2="${f(g1[1])}"><stop offset="0" stop-color="${color}" stop-opacity="0"/><stop offset="1" stop-color="${color}"/></linearGradient>`;
   const anchoVena = Math.max(0.5, r * 0.15);
@@ -331,9 +331,12 @@ export function vergaUnida(raiz: P2, punta: P2, grueso: number, piel: string, bo
       `<path d="${t.vena}" fill="none" stroke="${mezclar(piel, '#6a5a8a', 0.36)}" stroke-width="${f(anchoVena * 0.6)}" stroke-linecap="round" opacity="0.4"/>` +
       `<path d="${t.rama}" fill="none" stroke="${mezclar(piel, '#6a5a8a', 0.3)}" stroke-width="${f(anchoVena * 0.45)}" stroke-linecap="round" opacity="0.32"/>` +
       '</g>' +
+      // el contorno: dos líneas que siguen hasta meterse en el cuerpo (la de arriba se abre hacia la panza)
+      `<path d="M${suave([pt(-r * 1.9, -1.75), pt(-r * 0.9, -1.38), ...arriba])}" fill="none" stroke="${borde}" stroke-width="0.9" stroke-linecap="round" stroke-linejoin="round"/>` +
+      `<path d="M${suave([pt(-r * 2.1, 1.2), pt(-r * 1.0, 1.22), ...abajo])}" fill="none" stroke="${borde}" stroke-width="0.9" stroke-linecap="round" stroke-linejoin="round"/>` +
       `<path d="${t.brillo}" fill="none" stroke="#fff" stroke-opacity="0.34" stroke-width="${f(Math.max(0.6, r * 0.22))}" stroke-linecap="round"/>` +
       `<path d="${t.sombraCuello}" fill="none" stroke="${mezclar(piel, '#6a3a34', 0.5)}" stroke-width="${f(Math.max(0.8, r * 0.36))}" stroke-linecap="round" opacity="0.26"/>` +
-      `<path d="${t.glande}" fill="${glandeColor}"/>` +
+      `<path d="${t.glande}" fill="${glandeColor}" stroke="${borde}" stroke-width="0.9" stroke-linejoin="round"/>` +
       `<path d="${t.bajoGlande}" fill="${oscuro}" fill-opacity="0.3"/>` +
       `<path d="${t.orilla}" fill="none" stroke="${oscuro}" stroke-width="${f(Math.max(0.6, r * 0.16))}" stroke-linecap="round" opacity="0.7"/>` +
       `<path d="${t.frenillo}" fill="none" stroke="${oscuro}" stroke-width="${f(Math.max(0.4, r * 0.09))}" stroke-linecap="round" opacity="0.5"/>` +
@@ -349,7 +352,7 @@ export function vergaUnida(raiz: P2, punta: P2, grueso: number, piel: string, bo
  * que cae encima de la base del pene (`encima`, va después). `raiz` es la base, `centro` dónde cuelgan,
  * `lado` el vector de la cadera en la escena y `adelante` hacia dónde apunta él en pantalla (-1 o 1).
  */
-export function huevosUnidos(raiz: P2, centro: P2, lado: P2, r: number, piel: string, id: string, adelante: number): ParteUnida {
+export function huevosUnidos(raiz: P2, centro: P2, lado: P2, r: number, piel: string, borde: string, id: string, adelante: number): ParteUnida {
   const bolsa = mezclar(piel, '#b9675c', 0.42);
   const sombra = mezclar(piel, '#8a4a44', 0.45);
   const arruga = mezclar(piel, '#7a4038', 0.5);
@@ -358,9 +361,13 @@ export function huevosUnidos(raiz: P2, centro: P2, lado: P2, r: number, piel: st
   // pegados bajo la base: el de adelante hacia el cuerpo (cae sobre la pierna) y el del fondo asoma hacia la punta
   const ax = centro[0] + lado[0] * r * 0.62 - adelante * r * 0.55, ay = centro[1] + lado[1] * r * 0.62 - r * 0.05;
   const fx = centro[0] - lado[0] * r * 0.62 + adelante * r * 0.45, fy = centro[1] - lado[1] * r * 0.62 + r * 0.05;
+  // un saco que cuelga: angosto arriba, pesado y un poco chueco abajo
+  const saco = (x: number, y: number): string =>
+    `M${f(x - r * 0.78)} ${f(y - r * 0.55)} C${f(x - r * 0.98)} ${f(y + r * 0.45)} ${f(x - r * 0.7)} ${f(y + r * 1.2)} ${f(x + r * 0.1)} ${f(y + r * 1.22)} ` +
+    `C${f(x + r * 0.85)} ${f(y + r * 1.2)} ${f(x + r * 1.0)} ${f(y + r * 0.4)} ${f(x + r * 0.8)} ${f(y - r * 0.5)} C${f(x + r * 0.6)} ${f(y - r * 0.98)} ${f(x - r * 0.6)} ${f(y - r * 0.98)} ${f(x - r * 0.78)} ${f(y - r * 0.55)}Z`;
   const bola = (x: number, y: number, n: string, color: string): string =>
     `<radialGradient id="${id}${n}" gradientUnits="userSpaceOnUse" cx="${f(x - r * 0.25)}" cy="${f(y - r * 0.3)}" r="${f(r * 1.5)}"><stop offset="0" stop-color="${mezclar(color, '#ffffff', 0.12)}"/><stop offset="0.5" stop-color="${color}"/><stop offset="1" stop-color="${mezclar(color, sombra, 0.55)}"/></radialGradient>` +
-    `<g fill="url(#${id}${n})">${partes(ovalo(x, y, r * 0.95, r * 0.95))}</g>`;
+    `<path d="${saco(x, y)}" fill="url(#${id}${n})" stroke="${borde}" stroke-width="0.9" stroke-linejoin="round"/>`;
   return {
     forma: bola(fx, fy, 'f', mezclar(bolsa, '#6a352e', 0.3)),
     encima: bola(ax, ay, 'a', bolsa) +

@@ -948,7 +948,7 @@ export function dibujarCuerpo3D(pj: Personaje3D, n: Pose3D, op: OpcionesCuerpo):
     const { raiz, punta } = peneDe(T, n), esc0 = ap3(T.pelvis, [120, 275, 15]);
     const rP = proy(raiz), pP = proy(punta), eP = proy(esc0), lP = proy(ap3(T.pelvis, [124, 275, 15]));
     // Los huevos colgando y la verga con su glande y su sombra. Sin vello.
-    const huevos = huevosUnidos([rP[0], rP[1]], [eP[0], eP[1]], [(lP[0] - eP[0]) / 4, (lP[1] - eP[1]) / 4], 6.2 * k, c.piel, `vh${uid}`, pP[0] < rP[0] ? -1 : 1);
+    const huevos = huevosUnidos([rP[0], rP[1]], [eP[0], eP[1]], [(lP[0] - eP[0]) / 4, (lP[1] - eP[1]) / 4], 6.2 * k, c.piel, c.contorno, `vh${uid}`, pP[0] < rP[0] ? -1 : 1);
     const verga = vergaUnida([rP[0], rP[1]], [pP[0], pP[1]], 8.2 * k, c.piel, c.contorno, n.ereccion ?? 0, `vg${uid}`);
     formaPene = verga.forma;
     // Los huevos van entre las piernas: de lado, todo va debajo de la línea de la pierna de encima; de frente se ve entero.
@@ -956,7 +956,7 @@ export function dibujarCuerpo3D(pj: Personaje3D, n: Pose3D, op: OpcionesCuerpo):
     // un huevo al fondo, el tronco, y el otro huevo encima de la base
     const todo = huevos.forma + verga.encima + huevos.encima;
     if (deFrenteEl) pene = todo;
-    else { huevosEntre = huevos.forma + verga.encima; pene = huevos.encima; } // el de adelante cae sobre la pierna
+    else { huevosEntre = huevos.forma; pene = verga.encima + huevos.encima; } // el de adelante cae sobre la pierna
     peneAtras = camZ(punta) < zPelvis - 4;
     // El rastro del otro: se le va poniendo blanca de la punta hacia la base. Poco: un brillo con
     // grumos cerca del glande; mucho: una capa blanca y espesa, un anillo en la base y un hilo que cuelga.
