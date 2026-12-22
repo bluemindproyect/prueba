@@ -78,13 +78,13 @@ export function piernasDe(p: { flex?: number; cadera?: number; rodilla?: number;
 }
 
 /** Lo que tienen en común las dos poses planas y no viene de `flex`. */
-interface Extras3D { pi?: number; pfi?: number; pd?: number; pfd?: number; dobla?: number; cabF?: number; cadera?: number; rodilla?: number; pie?: number; flex?: number }
+interface Extras3D { pi?: number; pfi?: number; pd?: number; pfd?: number; pmi?: number; pmd?: number; mi?: number; md?: number; dobla?: number; cabF?: number; cadera?: number; rodilla?: number; pie?: number; flex?: number }
 
-/** Mezcla los valores nuevos (brazos adelante, torso, cabeza, pierna directa) de dos poses. Va al final de cada `mezcla`. */
+/** Mezcla los valores nuevos (brazos adelante, muñecas, torso, cabeza, pierna directa) de dos poses. Va al final de cada `mezcla`. */
 export function mezclarExtras(a: Extras3D, b: Extras3D, t: number, quien: 'ella' | 'el' = 'ella'): Partial<Extras3D> {
   const L = (x: number, y: number) => x + (y - x) * t;
   const out: Partial<Extras3D> = {};
-  for (const k of ['pi', 'pfi', 'pd', 'pfd', 'dobla', 'cabF'] as const) if (a[k] !== undefined || b[k] !== undefined) out[k] = L(a[k] ?? 0, b[k] ?? 0);
+  for (const k of ['pi', 'pfi', 'pd', 'pfd', 'pmi', 'pmd', 'mi', 'md', 'dobla', 'cabF'] as const) if (a[k] !== undefined || b[k] !== undefined) out[k] = L(a[k] ?? 0, b[k] ?? 0);
   if ([a.cadera, a.rodilla, a.pie, b.cadera, b.rodilla, b.pie].some((x) => x !== undefined)) {
     const pa = piernasDe(a, quien), pb = piernasDe(b, quien);
     out.cadera = L(pa.cadera, pb.cadera);
@@ -102,6 +102,7 @@ export function poseDeElla(p: Pose): Pose3D {
     inclinar: p.inclinar ?? 0, ladear: p.ladear ?? 0,
     inc: p.inc, cab: p.cab, di: p.di, fi: p.fi, dd: p.dd, fd: p.fd,
     pi: p.pi ?? 0, pfi: p.pfi ?? 0, pd: p.pd ?? 0, pfd: p.pfd ?? 0,
+    pmi: p.pmi ?? 0, pmd: p.pmd ?? 0, mi: p.mi ?? 0, md: p.md ?? 0,
     cinturaF: dobla * 0.5, pechoF: dobla * 0.5, cabezaF: p.cabF ?? 0,
     abre: 3 + (p.sep ?? 0) * 0.45, giro: p.rod ?? 0,
     cadera: pr.cadera, rodilla: pr.rodilla, pie: pr.pie,
@@ -118,6 +119,7 @@ export function poseDeEl(p: PoseChico): Pose3D {
     inc: p.inc ?? 0, cab: p.cab ?? 0,
     di: p.izq[0], fi: p.izq[1], dd: p.der[0], fd: p.der[1],
     pi: p.pi ?? 0, pfi: p.pfi ?? 0, pd: p.pd ?? 0, pfd: p.pfd ?? 0,
+    pmi: p.pmi ?? 0, pmd: p.pmd ?? 0, mi: p.mi ?? 0, md: p.md ?? 0,
     cinturaF: dobla * 0.5, pechoF: dobla * 0.5, cabezaF: p.cabF ?? 0,
     abre: 3 + (p.sep ?? 0) * 0.45,
     cadera: pr.cadera, rodilla: pr.rodilla + Math.abs(paso) * 12, pie: pr.pie,

@@ -52,6 +52,12 @@ export interface PoseChico {
   /** brazo derecho hacia adelante (+) o atrás (−): hombro y antebrazo */
   pd?: number;
   pfd?: number;
+  /** muñecas: la mano hacia adelante (+) o atrás (−), como `pfi`/`pfd`; igual que el antebrazo = mano recta */
+  pmi?: number;
+  pmd?: number;
+  /** muñecas: la mano de lado respecto al antebrazo */
+  mi?: number;
+  md?: number;
   /** dobla el torso hacia adelante (+) o atrás (−) desde la cintura */
   dobla?: number;
   /** cabeza hacia adelante (+, asiente) o atrás (−) */
