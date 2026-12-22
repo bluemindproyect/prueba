@@ -185,7 +185,7 @@ const CAMPOS_GESTO: { k: keyof Gesto; nombre: string; min: number; max: number; 
 ];
 const FORMAS = ['Normal', 'Feliz (arco)', 'Cerrados', 'Entrecerrados'];
 const EXTRAS: Extra[] = Object.values(X);
-const ASPECTO_OTRO: Aspecto = { piel: '#f5dcc8', pelo: '#2a1a12' };
+const ASPECTO_OTRO: Aspecto = { piel: '#edc9aa', pelo: '#2a1a12' };
 const ASPECTO_DE: Record<Quien, Aspecto> = { el: ASPECTO_EL, ella: ASPECTO_ELLA, otro: ASPECTO_OTRO };
 const QUIEN_NOMBRE: Record<Quien, string> = { el: 'Él', ella: 'Ella', otro: 'Los otros' };
 

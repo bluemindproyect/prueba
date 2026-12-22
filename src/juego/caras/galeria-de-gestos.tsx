@@ -7,7 +7,7 @@ import type { Gesto, Quien } from './caras-lista-de-gestos';
 import styles from './galeria-de-gestos.module.css';
 
 const ETAPAS = ['Confianza', 'Duda', 'Celos', 'Rabia', 'Tristeza', 'Quiebre'] as const;
-const ASPECTO_OTRO: Aspecto = { piel: '#f5dcc8', pelo: '#2a1a12' };
+const ASPECTO_OTRO: Aspecto = { piel: '#edc9aa', pelo: '#2a1a12' };
 
 function Celda({ g, aspecto }: { g: Gesto; aspecto: Aspecto }) {
   return (
