@@ -328,8 +328,8 @@ export function vergaUnida(raiz: P2, punta: P2, grueso: number, piel: string, bo
       `<filter id="${id}f" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="${f(Math.max(0.5, r * 0.3))}"/></filter><clipPath id="${id}c"><path d="${tronco}"/></clipPath>` +
       `<g clip-path="url(#${id}c)"><path d="${t.panza}" fill="${mezclar(piel, '#a8584e', 0.4)}" fill-opacity="0.34" filter="url(#${id}f)"/></g>` +
       `<path d="${t.rafe}" fill="none" stroke="${mezclar(piel, '#8a4a44', 0.4)}" stroke-width="${f(Math.max(0.4, r * 0.1))}" stroke-linecap="round" opacity="0.5"/>` +
-      `<path d="${t.vena}" fill="none" stroke="${mezclar(piel, '#6a5a8a', 0.36)}" stroke-width="${f(anchoVena)}" stroke-linecap="round" opacity="0.6"/>` +
-      `<path d="${t.rama}" fill="none" stroke="${mezclar(piel, '#6a5a8a', 0.3)}" stroke-width="${f(anchoVena * 0.75)}" stroke-linecap="round" opacity="0.5"/>` +
+      `<path d="${t.vena}" fill="none" stroke="${mezclar(piel, '#6a5a8a', 0.36)}" stroke-width="${f(anchoVena * 0.6)}" stroke-linecap="round" opacity="0.4"/>` +
+      `<path d="${t.rama}" fill="none" stroke="${mezclar(piel, '#6a5a8a', 0.3)}" stroke-width="${f(anchoVena * 0.45)}" stroke-linecap="round" opacity="0.32"/>` +
       '</g>' +
       `<path d="${t.brillo}" fill="none" stroke="#fff" stroke-opacity="0.34" stroke-width="${f(Math.max(0.6, r * 0.22))}" stroke-linecap="round"/>` +
       `<path d="${t.sombraCuello}" fill="none" stroke="${mezclar(piel, '#6a3a34', 0.5)}" stroke-width="${f(Math.max(0.8, r * 0.36))}" stroke-linecap="round" opacity="0.26"/>` +
@@ -357,21 +357,18 @@ export function huevosUnidos(raiz: P2, centro: P2, lado: P2, r: number, piel: st
   const bolas = ([[-1, 0.3], [1, 0.05]] as const).map(([s, baja]) => [centro[0] + lado[0] * r * 0.62 * s, centro[1] + lado[1] * r * 0.62 * s + r * (0.35 + baja)] as const);
   const cx = centro[0], cy = centro[1] + r * 0.5;
   // el cuello de la bolsa: de debajo de la raíz a las bolas, más angosto arriba
-  const cuello = `M${f(raiz[0] - r * 0.55)} ${f(raiz[1] + r * 0.2)} L${f(raiz[0] + r * 0.55)} ${f(raiz[1] + r * 0.2)} L${f(cx + r * 0.85)} ${f(cy)} L${f(cx - r * 0.85)} ${f(cy)}Z`;
+  const cuello = `M${f(raiz[0] - r * 0.55)} ${f(raiz[1] + r * 0.2)} L${f(raiz[0] + r * 0.55)} ${f(raiz[1] + r * 0.2)} L${f(cx + r * 0.6)} ${f(cy)} L${f(cx - r * 0.6)} ${f(cy)}Z`;
   const forma = cuello + bolas.map(([x, y]) => ovalo(x, y, r * 0.74, r * 0.9)).join('');
-  const arrugas = [[-0.75, 0.15, 0.5], [-0.45, 0.0, 0.7], [-0.1, 0.1, 0.75], [0.25, 0.0, 0.7], [0.6, 0.2, 0.5], [-0.3, -0.5, 0.4], [0.2, -0.55, 0.4]]
-    .map(([o, y0, l], i) => `M${f(cx + r * o)} ${f(cy + r * y0)} q${f(r * 0.14 * (i % 2 ? 1 : -1))} ${f(r * l * 0.5)} ${f(r * 0.03)} ${f(r * l)}`).join('');
+  const piezas = forma.split(/(?=M)/).map((d) => `<path d="${d}"/>`).join('');
+  // tres pliegues finos, apenas marcados
+  const pliegues = [[-0.5, 0.1, 0.6], [0, 0.2, 0.7], [0.5, 0.1, 0.6]]
+    .map(([o, y0, l]) => `M${f(cx + r * o)} ${f(cy + r * y0)} q${f(r * 0.1)} ${f(r * l * 0.5)} 0 ${f(r * l)}`).join('');
   return {
     forma: '',
     encima:
-      `<filter id="${id}" x="-40%" y="-40%" width="180%" height="180%"><feGaussianBlur stdDeviation="${f(r * 0.16)}"/></filter><clipPath id="${id}c">${forma.split(/(?=M)/).map((d) => `<path d="${d}"/>`).join('')}</clipPath>` +
-      `<g fill="${bolsa}">${forma.split(/(?=M)/).map((d) => `<path d="${d}"/>`).join('')}</g>` +
-      `<g clip-path="url(#${id}c)">` +
-      // la sombra de abajo y la de arriba, donde la tapa el tronco
-      `<path d="M${f(cx - r * 1.4)} ${f(cy + r * 0.75)} Q${f(cx)} ${f(cy + r * 1.6)} ${f(cx + r * 1.4)} ${f(cy + r * 0.75)}" fill="none" stroke="${sombra}" stroke-width="${f(r * 0.5)}" stroke-linecap="round" opacity="0.4" filter="url(#${id})"/>` +
-      `<path d="M${f(raiz[0] - r * 0.8)} ${f(raiz[1] + r * 0.45)} L${f(raiz[0] + r * 0.8)} ${f(raiz[1] + r * 0.45)}" fill="none" stroke="${sombra}" stroke-width="${f(r * 0.5)}" stroke-linecap="round" opacity="0.4" filter="url(#${id})"/>` +
-      `<path d="${arrugas}" fill="none" stroke="${arruga}" stroke-width="0.5" stroke-linecap="round" opacity="0.5"/>` +
-      `<path d="M${f(cx)} ${f(cy - r * 0.5)} Q${f(cx + r * 0.08)} ${f(cy + r * 0.3)} ${f(cx)} ${f(cy + r * 1.1)}" fill="none" stroke="${arruga}" stroke-width="0.6" opacity="${f(0.5 * frente)}"/>` +
-      '</g>',
+      // sombreado parejo: claro arriba a la izquierda, más oscuro hacia abajo
+      `<radialGradient id="${id}" gradientUnits="userSpaceOnUse" cx="${f(cx - r * 0.3)}" cy="${f(cy - r * 0.1)}" r="${f(r * 1.9)}"><stop offset="0" stop-color="${mezclar(bolsa, '#ffffff', 0.12)}"/><stop offset="0.55" stop-color="${bolsa}"/><stop offset="1" stop-color="${mezclar(bolsa, sombra, 0.5)}"/></radialGradient>` +
+      `<g fill="url(#${id})">${piezas}</g>` +
+      `<path d="${pliegues}" fill="none" stroke="${arruga}" stroke-width="0.35" stroke-linecap="round" opacity="${f(0.3 + 0.1 * frente)}"/>`,
   };
 }
