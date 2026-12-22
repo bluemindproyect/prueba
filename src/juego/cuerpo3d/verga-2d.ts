@@ -306,10 +306,12 @@ export function vergaUnida(raiz: P2, punta: P2, grueso: number, piel: string, bo
   const arriba = us.map((u) => pt(finL * u, -lomo(u))), abajo = us.map((u) => pt(finP * u, panzaW(u)));
   // la raíz se mete en el cuerpo: ahí la silueta es una sola
   const tronco = `M${suave(arriba)} L${suave(abajo.slice().reverse())} Q${P(-r * 2.4, 0)} ${f(arriba[0][0])} ${f(arriba[0][1])}Z`;
-  const desde = us.filter((u) => u >= 0.1);
-  const g0 = mapa(largo * 0.06, 0), g1 = mapa(largo * 0.34, 0);
-  const tono = mezclar(piel, '#f4b3a6', 0.3); // el tronco, un poco más rosado que el cuerpo
+  // El degradado solo cubre la raíz: ahí el tono y el borde nacen de la piel del cuerpo, sin línea.
+  const g0 = mapa(-r * 1.1, 0), g1 = mapa(r * 0.9, 0);
+  const tono = mezclar(piel, '#f2ab9c', 0.2); // el tronco, apenas más rosado que el cuerpo
+  const grad = (nombre: string, color: string): string => `<linearGradient id="${nombre}" gradientUnits="userSpaceOnUse" x1="${f(g0[0])}" y1="${f(g0[1])}" x2="${f(g1[0])}" y2="${f(g1[1])}"><stop offset="0" stop-color="${color}" stop-opacity="0"/><stop offset="1" stop-color="${color}"/></linearGradient>`;
   const linea = (d: string): string => `<path d="M${d}" fill="none" stroke="url(#${id})" stroke-width="0.9" stroke-linecap="round" stroke-linejoin="round"/>`;
+  const anchoVena = Math.max(0.5, r * 0.15);
   const p = Math.max(0, Math.min(1, prep));
   const hasta = t.xc + cab * 0.98 * p, pico = cab * 0.2 * t.paso(0.6, 1, p);
   // floja: la piel envuelve el glande
@@ -321,26 +323,30 @@ export function vergaUnida(raiz: P2, punta: P2, grueso: number, piel: string, bo
   return {
     forma: tronco + t.glande + funda,
     encima:
-      `<linearGradient id="${id}" gradientUnits="userSpaceOnUse" x1="${f(g0[0])}" y1="${f(g0[1])}" x2="${f(g1[0])}" y2="${f(g1[1])}"><stop offset="0" stop-color="${borde}" stop-opacity="0"/><stop offset="1" stop-color="${borde}" stop-opacity="1"/></linearGradient>` +
-      `<linearGradient id="${id}t" gradientUnits="userSpaceOnUse" x1="${f(g0[0])}" y1="${f(g0[1])}" x2="${f(g1[0])}" y2="${f(g1[1])}"><stop offset="0" stop-color="${tono}" stop-opacity="0"/><stop offset="1" stop-color="${tono}"/></linearGradient>` +
+      grad(id, borde) + grad(`${id}t`, tono) +
+      // el tronco entero, sólido, con todo su detalle: la panza más oscura, la costura, las venas y el brillo
       `<path d="${tronco}" fill="url(#${id}t)"/>` +
-      `<path d="${t.panza}" fill="${mezclar(piel, '#b86a5e', 0.4)}" fill-opacity="0.32"/>` +
-      `<path d="${t.vena}" fill="none" stroke="${mezclar(piel, '#7a6a8a', 0.3)}" stroke-width="${f(Math.max(0.4, r * 0.11))}" stroke-linecap="round" opacity="0.3"/>` +
-      linea(suave(desde.map((u) => pt(finL * u, -lomo(u))))) + linea(suave(desde.map((u) => pt(finP * u, panzaW(u))))) +
-      `<path d="${t.brillo}" fill="none" stroke="#fff" stroke-opacity="0.28" stroke-width="${f(Math.max(0.6, r * 0.22))}" stroke-linecap="round"/>` +
+      `<path d="${t.panza}" fill="${mezclar(piel, '#a8584e', 0.4)}" fill-opacity="0.36"/>` +
+      `<path d="${t.rafe}" fill="none" stroke="${mezclar(piel, '#8a4a44', 0.4)}" stroke-width="${f(Math.max(0.4, r * 0.1))}" stroke-linecap="round" opacity="0.5"/>` +
+      `<path d="${t.vena}" fill="none" stroke="${mezclar(piel, '#6a5a8a', 0.36)}" stroke-width="${f(anchoVena)}" stroke-linecap="round" opacity="0.6"/>` +
+      `<path d="${t.rama}" fill="none" stroke="${mezclar(piel, '#6a5a8a', 0.3)}" stroke-width="${f(anchoVena * 0.75)}" stroke-linecap="round" opacity="0.5"/>` +
+      linea(suave(arriba)) + linea(suave(abajo)) +
+      `<path d="${t.brillo}" fill="none" stroke="#fff" stroke-opacity="0.34" stroke-width="${f(Math.max(0.6, r * 0.22))}" stroke-linecap="round"/>` +
+      `<path d="${t.sombraCuello}" fill="none" stroke="${mezclar(piel, '#6a3a34', 0.5)}" stroke-width="${f(Math.max(0.8, r * 0.36))}" stroke-linecap="round" opacity="0.26"/>` +
       `<path d="${t.glande}" fill="${glandeColor}" stroke="${borde}" stroke-width="0.9" stroke-linejoin="round"/>` +
-      `<path d="${t.bajoGlande}" fill="${oscuro}" fill-opacity="0.2"/>` +
-      `<path d="${t.orilla}" fill="none" stroke="${oscuro}" stroke-width="${f(Math.max(0.5, r * 0.14))}" stroke-linecap="round" opacity="0.55"/>` +
+      `<path d="${t.bajoGlande}" fill="${oscuro}" fill-opacity="0.3"/>` +
+      `<path d="${t.orilla}" fill="none" stroke="${oscuro}" stroke-width="${f(Math.max(0.6, r * 0.16))}" stroke-linecap="round" opacity="0.7"/>` +
+      `<path d="${t.frenillo}" fill="none" stroke="${oscuro}" stroke-width="${f(Math.max(0.4, r * 0.09))}" stroke-linecap="round" opacity="0.5"/>` +
       `<path d="M${P(xD + cab * 0.28, -0.98)} Q${P(xD + cab * 0.55, -0.98)} ${P(largo - cab * 0.3, -0.62)}" fill="none" stroke="#fff" stroke-opacity="0.4" stroke-width="${f(Math.max(0.6, r * 0.24))}" stroke-linecap="round"/>` +
       `<path d="${t.raja}" stroke="${oscuro}" stroke-width="${f(Math.max(0.6, r * 0.12))}" fill="none" stroke-linecap="round"/>` +
-      (funda ? `<path d="${funda}" fill="${piel}"/><path d="M${P(hasta - cab * 0.1, -0.5)} Q${P(hasta - cab * 0.22, -0.2)} ${P(hasta - cab * 0.08, 0)}" fill="none" stroke="${borde}" stroke-width="0.5" opacity="0.4"/>` +
+      (funda ? `<path d="${funda}" fill="${tono}" stroke="${borde}" stroke-width="0.8" stroke-linejoin="round"/><path d="M${P(hasta - cab * 0.1, -0.5)} Q${P(hasta - cab * 0.22, -0.2)} ${P(hasta - cab * 0.08, 0)}" fill="none" stroke="${borde}" stroke-width="0.5" opacity="0.4"/>` +
         (p > 0.6 ? `<circle cx="${f(pt(hasta + pico * 0.85, 0.04)[0])}" cy="${f(pt(hasta + pico * 0.85, 0.04)[1])}" r="${f(Math.max(0.5, r * 0.2))}" fill="${glandeColor}"/>` : '') : ''),
   };
 }
 
 /** Los huevos como parte del cuerpo (ver `vergaUnida`): su forma entra en la silueta y encima va solo un tono rosado y sus pliegues. */
 export function huevosUnidos(centro: P2, lado: P2, r: number, piel: string, borde: string): ParteUnida {
-  const rosa = mezclar(piel, '#ee9f96', 0.5);
+  const bolsa = mezclar(piel, '#e79488', 0.24);
   const frente = Math.min(1, Math.hypot(lado[0], lado[1]));
   const ovalo = (x: number, y: number, rx: number, ry: number): string => `M${f(x - rx)} ${f(y)}a${f(rx)} ${f(ry)} 0 1 0 ${f(2 * rx)} 0a${f(rx)} ${f(ry)} 0 1 0 ${f(-2 * rx)} 0Z`;
   const bolas = ([[-1, 0.18], [1, 0]] as const).map(([s, baja]) => [centro[0] + lado[0] * r * 0.62 * s, centro[1] + lado[1] * r * 0.62 * s + r * (0.35 + baja)] as const);
@@ -348,8 +354,10 @@ export function huevosUnidos(centro: P2, lado: P2, r: number, piel: string, bord
     forma: ovalo(centro[0], centro[1] - r * 0.25, r * 0.8, r * 0.8) + bolas.map(([x, y]) => ovalo(x, y, r * 0.72, r * 0.86)).join(''),
     encima:
       bolas.map(([x, y]) =>
-        `<path d="${ovalo(x, y + r * 0.1, r * 0.66, r * 0.72)}" fill="${rosa}" fill-opacity="0.55"/>` +
-        `<path d="M${f(x - r * 0.7)} ${f(y + r * 0.15)} Q${f(x - r * 0.6)} ${f(y + r * 0.86)} ${f(x)} ${f(y + r * 0.86)} Q${f(x + r * 0.6)} ${f(y + r * 0.86)} ${f(x + r * 0.7)} ${f(y + r * 0.15)}" fill="none" stroke="${borde}" stroke-width="0.9" stroke-linecap="round" opacity="0.9"/>`).join('') +
-      `<path d="M${f(centro[0])} ${f(centro[1] + r * 0.3)} Q${f(centro[0] + r * 0.06)} ${f(centro[1] + r * 0.8)} ${f(centro[0])} ${f(centro[1] + r * 1.3)}" fill="none" stroke="${borde}" stroke-width="0.5" opacity="${f(0.35 * frente)}"/>`,
+        `<path d="${ovalo(x, y, r * 0.72, r * 0.86)}" fill="${bolsa}"/>` +
+        `<path d="M${f(x - r * 0.687)} ${f(y - r * 0.26)} A${f(r * 0.72)} ${f(r * 0.86)} 0 1 0 ${f(x + r * 0.687)} ${f(y - r * 0.26)}" fill="none" stroke="${borde}" stroke-width="0.9" stroke-linecap="round"/>` +
+        `<path d="M${f(x - r * 0.45)} ${f(y + r * 0.35)} Q${f(x)} ${f(y + r * 0.85)} ${f(x + r * 0.45)} ${f(y + r * 0.35)}" fill="none" stroke="${mezclar(piel, '#a8605a', 0.45)}" stroke-width="${f(r * 0.28)}" stroke-linecap="round" opacity="0.32"/>`).join('') +
+      `<path d="M${f(centro[0])} ${f(centro[1] + r * 0.2)} Q${f(centro[0] + r * 0.06)} ${f(centro[1] + r * 0.8)} ${f(centro[0])} ${f(centro[1] + r * 1.35)}" fill="none" stroke="${borde}" stroke-width="0.6" opacity="${f(0.55 * frente)}"/>` +
+      [-0.5, -0.15, 0.25].map((o) => `<path d="M${f(centro[0] + r * o)} ${f(centro[1] + r * 0.55)} q${f(r * 0.12)} ${f(r * 0.18)} ${f(r * 0.04)} ${f(r * 0.38)}" fill="none" stroke="${borde}" stroke-width="0.45" opacity="0.4"/>`).join(''),
   };
 }
