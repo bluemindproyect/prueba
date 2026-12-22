@@ -68,6 +68,8 @@ export function accionesYaViene(e: Estado): AccionVisible[] {
 /** Paso del minuto: si él viene y hay algo que esconder, empieza la cuenta. */
 export function revisarLlegada(e: Estado): Estado {
   if (e.alerta || e.enActo || e.escena || e.situacion || e.aviso || e.encierro || e.final) return e;
+  // En la calle no hay cuarto al que llegue: ahí te lo encuentras de frente.
+  if (e.lugar === 'fuera-calle') return e;
   const t = ahora(e);
   if (t - e.ultimaAlerta < PAUSA_MIN) return e;
   if (conSeguro(e)) return e;

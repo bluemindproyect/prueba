@@ -1,0 +1,241 @@
+/* La calle vista desde arriba: el mundo llena la pantalla y lo demás flota encima. */
+.calle,
+.caja {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+}
+.calle {
+  background: #1a1622;
+}
+.canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.carga {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.8rem;
+  padding: 2rem;
+  text-align: center;
+  background: #1a1622;
+  color: var(--text);
+  font-family: var(--prose);
+  font-style: italic;
+  font-size: 1.05rem;
+}
+.carga p {
+  margin: 0 0 0.6rem;
+  max-width: 22rem;
+}
+.globo {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: max-content;
+  max-width: min(230px, 62vw);
+  padding: 0.45rem 0.75rem 0.55rem;
+  border-radius: 16px;
+  background: #fff;
+  color: #241c2f;
+  font-family: var(--prose);
+  font-size: 0.92rem;
+  line-height: 1.35;
+  box-shadow: 0 3px 16px rgba(20, 12, 30, 0.28);
+  pointer-events: none;
+}
+.globo i {
+  display: block;
+  font-family: var(--util);
+  font-style: normal;
+  font-size: 0.7rem;
+  color: #6d6078;
+}
+.globo::after {
+  content: '';
+  position: absolute;
+  left: calc(50% + var(--cola, 0px) - 6px);
+  bottom: -5px;
+  width: 12px;
+  height: 12px;
+  border-radius: 2px;
+  background: #fff;
+  transform: rotate(45deg);
+}
+.palanca {
+  position: absolute;
+  width: 96px;
+  height: 96px;
+  margin: -48px 0 0 -48px;
+  border-radius: 50%;
+  border: 1.5px solid rgba(255, 255, 255, 0.7);
+  background: rgba(255, 255, 255, 0.22);
+  pointer-events: none;
+}
+.palanca[hidden] {
+  display: none;
+}
+.palanca b {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 42px;
+  height: 42px;
+  margin: -21px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.94);
+}
+
+/* Abajo: los botones para pasear, o la tarjeta de lo que está pasando */
+.abajo {
+  position: absolute;
+  z-index: 4;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  padding: 0 calc(env(safe-area-inset-right, 0px) + 0.75rem) calc(env(safe-area-inset-bottom, 0px) + 0.85rem) calc(env(safe-area-inset-left, 0px) + 0.75rem);
+  pointer-events: none;
+}
+.barra {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.5rem;
+}
+.boton,
+.fuerte,
+.fila,
+.liga {
+  min-height: 46px;
+  border: 0;
+  color: var(--text);
+  font-family: var(--prose);
+  font-size: 1rem;
+  pointer-events: auto;
+  -webkit-tap-highlight-color: transparent;
+}
+.boton {
+  padding: 0 1.15rem;
+  border-radius: 999px;
+  background: rgba(33, 25, 45, 0.92);
+  box-shadow: 0 4px 14px rgba(10, 6, 16, 0.35);
+}
+.boton:active {
+  background: #352942;
+}
+.entrar {
+  background: var(--lamp);
+  color: #241a0c;
+}
+.pista {
+  width: fit-content;
+  max-width: 100%;
+  margin: 0 auto 0.7rem;
+  padding: 0.4rem 0.85rem;
+  border-radius: 14px;
+  background: rgba(23, 18, 31, 0.78);
+  color: var(--text);
+  font-family: var(--prose);
+  font-size: 0.92rem;
+  text-align: center;
+}
+.tarjeta {
+  max-width: 29rem;
+  margin: 0 auto;
+  padding: 1rem 1.15rem;
+  border-radius: 22px;
+  background: rgba(27, 20, 38, 0.96);
+  box-shadow: 0 6px 26px rgba(10, 6, 16, 0.45);
+  color: var(--text);
+  pointer-events: auto;
+}
+.texto {
+  margin: 0;
+  font-family: var(--prose);
+  font-size: 1.02rem;
+  line-height: 1.42;
+}
+.cambios {
+  margin: 0.45rem 0 0;
+  font-family: var(--util);
+  font-size: 0.82rem;
+  color: var(--lamp);
+}
+.fuerte {
+  display: block;
+  width: 100%;
+  margin-top: 0.85rem;
+  border-radius: 14px;
+  background: var(--raised);
+}
+.carga .fuerte {
+  width: auto;
+  margin: 0;
+  padding: 0 1.6rem;
+}
+.fila {
+  display: block;
+  width: 100%;
+  padding: 0.6rem 0;
+  border-top: 1px solid var(--line);
+  background: none;
+  text-align: left;
+}
+.texto + .fila {
+  margin-top: 0.8rem;
+}
+.fila:active {
+  color: var(--lamp);
+}
+.lista {
+  max-height: 36vh;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+}
+.lista h2 {
+  margin: 0.2rem 0 0.45rem;
+  font-family: var(--util);
+  font-size: 0.8rem;
+  font-weight: 500;
+  color: var(--lamp);
+}
+.lista section + section h2 {
+  margin-top: 1.1rem;
+}
+.liga {
+  width: 100%;
+  border-top: 1px solid var(--line);
+  background: none;
+  color: var(--muted);
+}
+.boton:focus-visible,
+.fuerte:focus-visible,
+.fila:focus-visible,
+.liga:focus-visible {
+  outline: 2px solid var(--lamp);
+  outline-offset: 2px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .tarjeta,
+  .globo {
+    animation: sale 0.22s ease-out;
+  }
+}
+@keyframes sale {
+  from {
+    opacity: 0;
+  }
+}

@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import dynamic from 'next/dynamic';
 import { Escenario } from './escenario/escenario-caminar';
 import type { Camara, Foco } from './escenario/escenario-caminar';
 import type { Burbuja } from './escenario/escenario-caminar';
@@ -77,7 +78,13 @@ import { MenuDelPaseo } from './pantalla-principal/menu-del-paseo';
 import { QuienEstaCerca } from './pantalla-principal/quien-esta-cerca';
 import { useGuiasDelPaseo, verGuiaOtraVez } from './pantalla-principal/usar-guias-del-paseo';
 import { usePantallaCompleta, useQuitarDespues, useReloj, useVisibleUnRato } from './pantalla-principal/usar-reloj-y-pantalla';
+import { CALLE, salidaDe } from './exterior/calle-reglas';
+import type { LugarFueraId } from './exterior/contrato';
+import { CALLE_UI } from './datos/exterior/textos-calle';
 import styles from './juego-principal.module.css';
+
+// La calle en 3D solo se baja cuando sales; en el servidor no hay dónde pintarla.
+const CalleDesdeArriba = dynamic(() => import('./exterior/calle-desde-arriba'), { ssr: false });
 
 /**
  * El paseo: la pantalla principal. Ella camina con el dedo por los cuartos vistos de lado y
@@ -115,6 +122,10 @@ export default function Paseo() {
   // El baño dibujado (regadera, pestillo, espejo y lavarte ahí abajo).
   const [banoAbierto, setBanoAbierto] = useState(false);
   const [pausa, setPausa] = useState(false);
+  /** la calle vista desde arriba: por dónde saliste, si pasa algo y en qué lugar vas */
+  const [salida, setSalida] = useState<LugarFueraId>('casa');
+  const [escenaCalle, setEscenaCalle] = useState(false);
+  const [nombreCalle, setNombreCalle] = useState<string>(CALLE_UI.calle);
   const [enCurso, setEnCurso] = useState<EnCurso | null>(null);
   const [resultado, setResultado] = useState<Resultado | null>(null);
   /** el resultado es del acto con él */
@@ -168,7 +179,7 @@ export default function Paseo() {
     });
   }, [listo, e.escena, setE]);
 
-  useReloj(listo, pausa || probador, MIN_POR_SEG, setE);
+  useReloj(listo, pausa || probador || escenaCalle, MIN_POR_SEG, setE);
 
   // La nota de abajo se muestra unos segundos y luego se va sola, para no tapar nada.
   const notaViva = useVisibleUnRato(e.ultima, 6000);
@@ -201,6 +212,7 @@ export default function Paseo() {
   const todos = useMemo(() => lugaresDelMapa(e), [e.ciclo, e.final, velorio]); // eslint-disable-line react-hooks/exhaustive-deps
   const zonas = useMemo(() => [...new Set(todos.map((l) => l.zona))], [todos]);
   const lugarAct = lugarPorId(e.ciclo, e.lugar);
+  const enCalle = e.lugar === CALLE;
   // Si sales del baño (o te mueven), el baño dibujado se cierra solo.
   useEffect(() => {
     if (lugarAct.escena !== 'bano') setBanoAbierto(false);
@@ -348,14 +360,17 @@ export default function Paseo() {
   const lenceriaVista = traesPuesta ? { color: conjuntoDe(traesPuesta).color, encaje: conjuntoDe(traesPuesta).encaje, mancha: traesPuesta.mancha, seca: traesPuesta.seca } : null;
   const tiradasVista = tiradasAqui(e).map((p) => ({ id: p.id, color: conjuntoDe(p).color, mancha: p.mancha, humeda: p.humeda, seca: p.seca, sitio: p.sitio }));
 
-  /** Ella llegó a una orilla: pasa al cuarto de al lado o sale a la calle (el mapa). */
+  /** Ella llegó a una orilla: pasa al cuarto de al lado o sale a la calle, vista desde arriba. */
   const alPuerta = (lado: 'izq' | 'der') => {
     const s = eRef.current;
     const pu = puertasDe(lugares(s.ciclo), lugarPorId(s.ciclo, s.lugar));
     const d = lado === 'izq' ? pu.izq : pu.der;
     setBurbuja(null);
     if (d.tipo === 'salida') {
-      setMapa(true);
+      setSalida(salidaDe(s, s.lugar));
+      setCerca(null);
+      setDesde(null);
+      hacer((x) => ir(x, CALLE, 1));
       return;
     }
     setEntrada(lado === 'izq' ? 'der' : 'izq');
@@ -363,15 +378,17 @@ export default function Paseo() {
     hacer((x) => ir(x, d.id));
   };
 
-  /** Ir a un lugar desde el mapa. */
-  const irA = (id: string) => {
+  /** Ir a un lugar desde el mapa, o por la puerta si ya estás enfrente (tarda menos). */
+  const irA = (id: string, minutos?: number) => {
     const s = eRef.current;
+    if (id === CALLE) setSalida(salidaDe(s, s.lugar));
+    setCerca(null);
     const pu = puertasDe(lugares(s.ciclo), lugarPorId(s.ciclo, id));
     setEntrada(pu.izq.tipo === 'salida' ? 'izq' : 'centro');
     setDesde(null);
     setBurbuja(null);
     setMapa(false);
-    hacer((x) => ir(x, id));
+    hacer((x) => ir(x, id, minutos));
   };
 
   /** Irte desde el teléfono (app Taxi): caminando o en taxi pagado. Cierra el teléfono. */
@@ -563,13 +580,13 @@ export default function Paseo() {
       ? { id: cerca, ico: juntoAEl ? '🤍' : tipoCerca ? '⚠️' : '💗', titulo: juntoAEl ? e.nombre : tipoCerca ? (gente.find((g) => g.id === cerca)?.nombre ?? '') : (personaCerca?.p.nombre ?? ''), acciones: enBolita }
       : null;
 
-  useGuiasDelPaseo({ listo, sinGuias: !!enCurso || !!e.alerta, sigue, puedeCerrarAhora, enCurso: !!enCurso, bolitaId: bolita?.id ?? null, bloqueado });
+  useGuiasDelPaseo({ listo, sinGuias: !!enCurso || !!e.alerta || enCalle, sigue, puedeCerrarAhora, enCurso: !!enCurso, bolitaId: bolita?.id ?? null, bloqueado });
 
   return (
     <div className={styles.root}>
       <header className={styles.top}>
         <span className={styles.topLugar}>
-          {lugarAct.nombre}
+          {enCalle ? nombreCalle : lugarAct.nombre}
           {lugarAct.privado ? ' 🔒' : ''}
         </span>
         <span className={styles.topChip} data-tour="reloj">
@@ -593,38 +610,53 @@ export default function Paseo() {
         </button>
       </header>
 
-      <Escenario
-        clave={e.lugar}
-        lenta={temblando(e)}
-        escena={lugarAct.escena}
-        ancho={ancho}
-        luz={luz}
-        puertas={puertas}
-        gente={gente}
-        ropa={ropaVista}
-        ropaN={ropaN}
-        lenceria={lenceriaVista}
-        tiradas={tiradasVista}
-        despeinada={!!e.rastros.despeinada}
-        manchasElla={manchasVisibles(e)}
-        gestoElla={gesto(caraElla)}
-        seguidor={sigue ? { look: sigue.look, g: gesto('embobado'), nombre: sigue.nombre } : null}
-        seguidorDesde={desde}
-        entrada={entrada}
-        bloqueado={bloqueado}
-        acto={enCurso ? { ocultar: enCurso.con ? ['sigue', enCurso.con.id, 'el'] : ['el'] } : null}
-        xElla={xElla}
-        onCapa={setCapaActo}
-        tapaDesde={enCurso ? tapaActo : null}
-        camara={camaraActo}
-        foco={focoActo}
-        burbuja={burbuja}
-        bolita={bolita}
-        efecto={efecto}
-        onEfectoFin={() => setAbrazando(false)}
-        onCerca={setCerca}
-        onPuerta={alPuerta}
-      />
+      {enCalle ? (
+        <CalleDesdeArriba
+          e={e}
+          hacer={hacer}
+          desde={salida}
+          quieto={bloqueado || pausa}
+          acompanante={sigue}
+          onEntrar={(id) => irA(id, 2)}
+          onMapa={() => setMapa(true)}
+          onEscena={setEscenaCalle}
+          onLugar={setNombreCalle}
+          registrar={guardado.registrar}
+        />
+      ) : (
+        <Escenario
+          clave={e.lugar}
+          lenta={temblando(e)}
+          escena={lugarAct.escena}
+          ancho={ancho}
+          luz={luz}
+          puertas={puertas}
+          gente={gente}
+          ropa={ropaVista}
+          ropaN={ropaN}
+          lenceria={lenceriaVista}
+          tiradas={tiradasVista}
+          despeinada={!!e.rastros.despeinada}
+          manchasElla={manchasVisibles(e)}
+          gestoElla={gesto(caraElla)}
+          seguidor={sigue ? { look: sigue.look, g: gesto('embobado'), nombre: sigue.nombre } : null}
+          seguidorDesde={desde}
+          entrada={entrada}
+          bloqueado={bloqueado}
+          acto={enCurso ? { ocultar: enCurso.con ? ['sigue', enCurso.con.id, 'el'] : ['el'] } : null}
+          xElla={xElla}
+          onCapa={setCapaActo}
+          tapaDesde={enCurso ? tapaActo : null}
+          camara={camaraActo}
+          foco={focoActo}
+          burbuja={burbuja}
+          bolita={bolita}
+          efecto={efecto}
+          onEfectoFin={() => setAbrazando(false)}
+          onCerca={setCerca}
+          onPuerta={alPuerta}
+        />
+      )}
 
       {/* Dónde está él (el medallón) */}
       <Medallon e={e} hacer={hacer} />
@@ -632,34 +664,36 @@ export default function Paseo() {
       {!tel && <BurbujaEl e={e} onAbrir={() => abrirTel('mensajes', 'el')} />}
 
       {/* Mientras alguien habla, este texto se esconde: el globo es lo que importa. */}
-      {!burbuja && (
+      {!burbuja && !escenaCalle && (
         <div className={styles.info}>
           {notaViva && (
             <p key={e.ultima} className={styles.nota}>
               {e.ultima}
             </p>
           )}
-          <div className={styles.quien} data-tour="quien">
-            <QuienEstaCerca
-              e={e}
-              personaCerca={personaCerca}
-              juntoAEl={juntoAEl}
-              piensa={piensa}
-              sigue={sigue}
-              puedeCerrarAhora={puedeCerrarAhora}
-              aquiEl={aquiEl}
-              lugarPrivado={lugarAct.privado}
-              lugarEl={lugarEl.nombre}
-              haceEl={el.hace}
-            />
-            <button type="button" className={styles.ayuda} onClick={verGuia} aria-label="Cómo se juega">
-              ?
-            </button>
-          </div>
+          {!enCalle && (
+            <div className={styles.quien} data-tour="quien">
+              <QuienEstaCerca
+                e={e}
+                personaCerca={personaCerca}
+                juntoAEl={juntoAEl}
+                piensa={piensa}
+                sigue={sigue}
+                puedeCerrarAhora={puedeCerrarAhora}
+                aquiEl={aquiEl}
+                lugarPrivado={lugarAct.privado}
+                lugarEl={lugarEl.nombre}
+                haceEl={el.hace}
+              />
+              <button type="button" className={styles.ayuda} onClick={verGuia} aria-label="Cómo se juega">
+                ?
+              </button>
+            </div>
+          )}
         </div>
       )}
 
-      {dockVisible.length > 0 && !enCurso && (
+      {dockVisible.length > 0 && !enCurso && !enCalle && (
         <div className={styles.dock} data-tour="acciones">
           {botonesDock}
         </div>
@@ -668,6 +702,7 @@ export default function Paseo() {
       {/* Mapa: a dónde vas al salir a la calle */}
       {mapa && (
         <MapaDeLaCiudad
+          onPasear={enCalle ? undefined : () => irA(CALLE, 1)}
           zonas={zonas.map(
             (z): ZonaEnMapa => ({
               id: z,

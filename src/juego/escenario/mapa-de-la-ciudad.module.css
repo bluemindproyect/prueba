@@ -64,6 +64,34 @@
     linear-gradient(90deg, transparent calc(50% - 5px), rgba(240, 179, 90, 0.18) calc(50% - 5px) calc(50% + 5px), transparent calc(50% + 5px));
 }
 
+/* Salir a caminar: ocupa todo el ancho, arriba de las manzanas. */
+.pasear {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 14px;
+  text-align: left;
+  color: var(--text);
+  background: color-mix(in srgb, #8fd19a 16%, #1b1526);
+  border: 2px solid color-mix(in srgb, #8fd19a 55%, transparent);
+  border-radius: 16px;
+  box-shadow: 0 6px 0 rgba(0, 0, 0, 0.35);
+}
+.pasear b {
+  display: block;
+  font-family: var(--prose);
+  font-weight: 400;
+  font-style: italic;
+  font-size: 1.08rem;
+  color: #a9dfb2;
+}
+.pasear small {
+  font-family: var(--prose);
+  font-size: 0.86rem;
+  color: var(--muted);
+}
+
 .manzana {
   --zona: #e88fb0;
   position: relative;
