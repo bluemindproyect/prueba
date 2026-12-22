@@ -1472,7 +1472,7 @@ export function Momento({ escena, ancho, capa, x, lugar, otro, nombreEl, etapa, 
               <rect x="-40" y="-40" width="80" height="80" fill="#2a2f45" />
               <g
                 dangerouslySetInnerHTML={{
-                  __html: caraDeCercaSvg({ id: `cc${uid.current}`, hondo: mamaBoca ? hondo * bajaK : 0, t: segundos.current, piel: otro.look.piel, pielElla: ELLA_3D.c.piel, labios: ELLA_3D.c.boca, pelo: ELLA_3D.c.pelo, ojos: ELLA_3D.c.ojos, corrida: mm?.fase === 'corrida', queda: escurreBoca, semilla: formaEscurre }),
+                  __html: caraDeCercaSvg({ id: `cc${uid.current}`, hondo: mamaBoca ? hondo * bajaK : 0, t: segundos.current, piel: otro.look.piel, pielElla: ELLA_3D.c.piel, pelo: ELLA_3D.c.pelo, ojos: ELLA_3D.c.ojos, corrida: mm?.fase === 'corrida', queda: escurreBoca, semilla: formaEscurre }),
                 }}
               />
             </g>
