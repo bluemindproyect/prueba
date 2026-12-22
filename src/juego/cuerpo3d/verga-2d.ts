@@ -345,30 +345,27 @@ export function vergaUnida(raiz: P2, punta: P2, grueso: number, piel: string, bo
 }
 
 /**
- * Los huevos: una bolsa que nace bajo la raíz (`raiz`) y cuelga hasta `centro`, con una bola más baja
- * que la otra, sombra abajo y arrugas. Sin contorno. `lado` es el vector de la cadera en la escena.
+ * Los huevos, sin contorno: uno al fondo, más oscuro (`forma`, va antes del tronco), y otro adelante,
+ * que cae encima de la base del pene (`encima`, va después). `raiz` es la base, `centro` dónde cuelgan,
+ * `lado` el vector de la cadera en la escena y `adelante` hacia dónde apunta él en pantalla (-1 o 1).
  */
-export function huevosUnidos(raiz: P2, centro: P2, lado: P2, r: number, piel: string, id: string): ParteUnida {
+export function huevosUnidos(raiz: P2, centro: P2, lado: P2, r: number, piel: string, id: string, adelante: number): ParteUnida {
   const bolsa = mezclar(piel, '#b9675c', 0.42);
   const sombra = mezclar(piel, '#8a4a44', 0.45);
   const arruga = mezclar(piel, '#7a4038', 0.5);
-  const frente = Math.min(1, Math.hypot(lado[0], lado[1]));
   const ovalo = (x: number, y: number, rx: number, ry: number): string => `M${f(x - rx)} ${f(y)}a${f(rx)} ${f(ry)} 0 1 0 ${f(2 * rx)} 0a${f(rx)} ${f(ry)} 0 1 0 ${f(-2 * rx)} 0Z`;
-  const bolas = ([[-1, 0.3], [1, 0.05]] as const).map(([s, baja]) => [centro[0] + lado[0] * r * 0.62 * s, centro[1] + lado[1] * r * 0.62 * s + r * (0.35 + baja)] as const);
-  const cx = centro[0], cy = centro[1] + r * 0.5;
-  // el cuello de la bolsa: de debajo de la raíz a las bolas, más angosto arriba
-  const cuello = `M${f(raiz[0] - r * 0.55)} ${f(raiz[1] + r * 0.2)} L${f(raiz[0] + r * 0.55)} ${f(raiz[1] + r * 0.2)} L${f(cx + r * 0.6)} ${f(cy)} L${f(cx - r * 0.6)} ${f(cy)}Z`;
-  const forma = cuello + bolas.map(([x, y]) => ovalo(x, y, r * 0.74, r * 0.9)).join('');
-  const piezas = forma.split(/(?=M)/).map((d) => `<path d="${d}"/>`).join('');
-  // tres pliegues finos, apenas marcados
-  const pliegues = [[-0.5, 0.1, 0.6], [0, 0.2, 0.7], [0.5, 0.1, 0.6]]
-    .map(([o, y0, l]) => `M${f(cx + r * o)} ${f(cy + r * y0)} q${f(r * 0.1)} ${f(r * l * 0.5)} 0 ${f(r * l)}`).join('');
+  const partes = (d: string): string => d.split(/(?=M)/).map((x) => `<path d="${x}"/>`).join('');
+  // el del fondo, más atrás y más arriba; el de adelante, más bajo y hacia la punta
+  const fx = centro[0] - lado[0] * r * 0.62 + adelante * r * 0.75, fy = centro[1] - lado[1] * r * 0.62 + r * 0.2;
+  const ax = centro[0] + lado[0] * r * 0.62, ay = centro[1] + lado[1] * r * 0.62 + r * 0.45;
+  // el cuello de la bolsa: un óvalo angosto que sube de la bola a la base
+  const cuello = (x: number, y: number): string => ovalo((x + raiz[0]) / 2, (y + raiz[1]) / 2 + r * 0.25, r * 0.5, Math.abs(y - raiz[1]) / 2 + r * 0.1);
+  const bola = (x: number, y: number, n: string, color: string): string =>
+    `<radialGradient id="${id}${n}" gradientUnits="userSpaceOnUse" cx="${f(x - r * 0.25)}" cy="${f(y - r * 0.3)}" r="${f(r * 1.5)}"><stop offset="0" stop-color="${mezclar(color, '#ffffff', 0.12)}"/><stop offset="0.5" stop-color="${color}"/><stop offset="1" stop-color="${mezclar(color, sombra, 0.55)}"/></radialGradient>` +
+    `<g fill="url(#${id}${n})">${partes(cuello(x, y) + ovalo(x, y, r * 0.74, r * 0.9))}</g>`;
   return {
-    forma: '',
-    encima:
-      // sombreado parejo: claro arriba a la izquierda, más oscuro hacia abajo
-      `<radialGradient id="${id}" gradientUnits="userSpaceOnUse" cx="${f(cx - r * 0.3)}" cy="${f(cy - r * 0.1)}" r="${f(r * 1.9)}"><stop offset="0" stop-color="${mezclar(bolsa, '#ffffff', 0.12)}"/><stop offset="0.55" stop-color="${bolsa}"/><stop offset="1" stop-color="${mezclar(bolsa, sombra, 0.5)}"/></radialGradient>` +
-      `<g fill="url(#${id})">${piezas}</g>` +
-      `<path d="${pliegues}" fill="none" stroke="${arruga}" stroke-width="0.35" stroke-linecap="round" opacity="${f(0.3 + 0.1 * frente)}"/>`,
+    forma: bola(fx, fy, 'f', mezclar(bolsa, '#6a352e', 0.3)),
+    encima: bola(ax, ay, 'a', bolsa) +
+      `<path d="${[-0.35, 0.05, 0.4].map((o) => `M${f(ax + r * o)} ${f(ay + r * 0.15)} q${f(r * 0.1)} ${f(r * 0.3)} 0 ${f(r * 0.6)}`).join('')}" fill="none" stroke="${arruga}" stroke-width="0.35" stroke-linecap="round" opacity="0.35"/>`,
   };
 }
