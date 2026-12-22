@@ -29,7 +29,7 @@ const sinMover: Mapa = (x, y) => [x, y];
  */
 function trazosVerga(largo: number, grueso: number, prepucio: number, curva: number, mapa: Mapa = sinMover) {
   const r = grueso / 2;
-  const cab = Math.min(largo * 0.26, grueso * 1.3); // largo del glande
+  const cab = Math.min(largo * 0.42, Math.max(largo * 0.28, grueso * 1.05), grueso * 1.4); // largo del glande: aunque el pene se vea corto, el glande no se aplana
   const xc = largo - cab; // el cuello, donde empieza el glande
   const h = curva * r;
   // Un punto del dibujo: `x` a lo largo y `o` hacia el lomo (-) o la panza (+), en radios, siguiendo la curva.
@@ -64,8 +64,8 @@ function trazosVerga(largo: number, grueso: number, prepucio: number, curva: num
   const xD = xc - cab * 0.06, xV = xc + cab * 0.34;
   const fl = 1 - 0.22 * Math.max(0, Math.min(1, prepucio)); // floja, el casco abulta menos bajo la piel
   const glande =
-    `M${P(xD, -1.24 * fl)} C${P(xD + cab * 0.34, -1.36 * fl)} ${P(largo - cab * 0.32, -1.04 * fl)} ${P(largo - cab * 0.07, -0.42)} ` +
-    `C${P(largo + cab * 0.03, -0.12)} ${P(largo + cab * 0.03, 0.4)} ${P(largo - cab * 0.1, 0.62)} ` +
+    `M${P(xD, -1.24 * fl)} C${P(xD + cab * 0.36, -1.44 * fl)} ${P(largo - cab * 0.22, -1.2 * fl)} ${P(largo - cab * 0.02, -0.5)} ` +
+    `C${P(largo + cab * 0.1, -0.14)} ${P(largo + cab * 0.1, 0.36)} ${P(largo - cab * 0.06, 0.64)} ` +
     `C${P(largo - cab * 0.3, 0.92)} ${P(xV + cab * 0.24, 1.04)} ${P(xV, 0.9)} ` +
     `C${P(xV - cab * 0.22, 0.5)} ${P(xc - cab * 0.02, -0.35)} ${P(xD - cab * 0.1, -0.98 * fl)} ` +
     `Q${P(xD - cab * 0.13, -1.22 * fl)} ${P(xD, -1.24 * fl)}Z`;
@@ -274,7 +274,7 @@ export interface ParteUnida { forma: string; encima: string }
  * que en la base no hay línea. `encima` trae solo los detalles: el glande, un borde tenue que nace
  * ya sobre el tronco, la sombra de abajo y el brillo. `id` es un nombre único para su degradado.
  */
-export function vergaUnida(raiz: P2, punta: P2, grueso: number, piel: string, borde: string, ereccion: number, id: string): ParteUnida {
+export function vergaUnida(raiz: P2, punta: P2, grueso: number, piel: string, borde: string, ereccion: number, id: string, sombraEn = ''): ParteUnida {
   const e = Math.max(0, Math.min(1, ereccion));
   const dx = punta[0] - raiz[0], dy = punta[1] - raiz[1];
   const L0 = Math.hypot(dx, dy);
@@ -323,6 +323,10 @@ export function vergaUnida(raiz: P2, punta: P2, grueso: number, piel: string, bo
     forma: '', // sin contorno: va encima del cuerpo, sin ninguna línea alrededor
     encima:
       grad(`${id}t`, '#ffffff') + `<mask id="${id}m" maskUnits="userSpaceOnUse" x="-600" y="-600" width="1800" height="1800"><rect x="-600" y="-600" width="1800" height="1800" fill="url(#${id}t)"/></mask><g mask="url(#${id}m)">` +
+      // la sombra que el tronco echa sobre el cuerpo: lo despega de la piel aunque sean del mismo tono
+      `<filter id="${id}s" x="-40%" y="-40%" width="180%" height="180%"><feGaussianBlur stdDeviation="${f(Math.max(0.8, r * 0.55))}"/></filter>` +
+      // (solo sobre el cuerpo: `sombraEn` es el recorte de la silueta; sin él, no hay sombra)
+      (sombraEn ? `<g clip-path="url(#${sombraEn})"><path d="${tronco}" transform="translate(${f(r * 0.25)} ${f(r * 0.95)})" fill="${mezclar(piel, '#5a2e28', 0.6)}" fill-opacity="0.42" filter="url(#${id}s)"/></g>` : '') +
       // el tronco entero, sólido, con todo su detalle: la panza más oscura, la costura, las venas y el brillo
       `<path d="${tronco}" fill="${tono}"/>` +
       `<filter id="${id}f" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="${f(Math.max(0.5, r * 0.3))}"/></filter><clipPath id="${id}c"><path d="${tronco}"/></clipPath>` +
