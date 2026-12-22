@@ -206,8 +206,8 @@ function puntosDeNalga(pj: Personaje3D, lado: number, extra = 0): V3[] {
   const na = pj.medidas.nalga ?? 0;
   if (na <= 0) return [];
   const ca = pj.medidas.cadera / 2;
-  const cx = 120 + lado * ca * 0.43, cy = 262, cz = -(10.4 + na * 0.8);
-  const rx = ca * 0.56 + extra, ry = 14.5 + extra, rz = 7.5 + na * 0.8 + extra;
+  const cx = 120 + lado * ca * 0.43, cy = 259, cz = -(9 + na * 0.7);
+  const rx = ca * 0.56 + extra, ry = 16.5 + extra, rz = 9 + na * 0.9 + extra;
   const pts: V3[] = [];
   for (let i = 1; i < 8; i++) {
     const la = (i / 8) * Math.PI, sy = Math.cos(la), r = Math.sin(la);
@@ -221,8 +221,8 @@ function puntosDeNalga(pj: Personaje3D, lado: number, extra = 0): V3[] {
 export const ELLA_3D: Personaje3D = geometria({
   id: 'ella', femenino: true, escala: 1,
   c: { piel: '#f4cfb0', sombra: '#e6b794', contorno: '#a27667', pelo: '#2b1d22', peloLuz: '#4a3a58', ojos: '#3a2418', boca: '#b8605a', rubor: '#ee7f86' },
-  medidas: { hombros: 60, bustoAncho: 52, bustoVolumen: 34, cintura: 38, cadera: 76, piernas: 157, nalga: 9 },
-  r: { muslo: [19, 15.4, 8.6], pierna: [8.6, 8.2, 4.4], pie: [4.2, 3.8, 2.8], brazo: [7, 6.4, 4.6], ante: [4.6, 4.8, 3.3] },
+  medidas: { hombros: 60, bustoAncho: 52, bustoVolumen: 34, cintura: 39, cadera: 72, piernas: 157, nalga: 6 },
+  r: { muslo: [17.2, 14.4, 9.2], pierna: [9.2, 8.4, 4.3], pie: [4.2, 3.8, 2.8], brazo: [7, 6.4, 4.6], ante: [4.6, 4.8, 3.3] },
 });
 
 const hombres = new Map<string, Personaje3D>();
@@ -299,8 +299,8 @@ const PERFIL_EL: Record<'muslo' | 'pierna' | 'brazo' | 'ante', Perfil> = {
   ante: [[0, 5.6], [0.15, 6.4], [0.35, 6.2], [0.6, 5], [0.82, 4.1], [1, 3.9]],
 };
 const PERFIL_ELLA: typeof PERFIL_EL = {
-  muslo: [[0, 19, 0], [0.12, 20, 0.3], [0.3, 19, 1], [0.5, 16.2, 0.8], [0.7, 12.4, 0.4], [0.88, 9.4, 0.5], [1, 8.6, 0.8]],
-  pierna: [[0, 8.6, 0.8], [0.1, 8.2, 0], [0.28, 9.6, -2.6], [0.45, 8.6, -2], [0.62, 6.3, -0.7], [0.8, 4.7, 0], [1, 4.2, 0]],
+  muslo: [[0, 17.2, 0], [0.12, 17.6, 0.3], [0.3, 16.6, 0.8], [0.5, 14.6, 0.7], [0.7, 12.2, 0.4], [0.88, 10, 0.5], [1, 9.2, 0.8]],
+  pierna: [[0, 9.2, 0.8], [0.1, 8.8, 0], [0.28, 9.2, -1.8], [0.45, 8.4, -1.5], [0.62, 6.5, -0.6], [0.8, 5, 0], [1, 4.3, 0]],
   brazo: [[0, 6.6], [0.12, 7], [0.3, 6.6], [0.5, 6.2], [0.7, 5.6], [0.88, 4.9], [1, 4.6]],
   ante: [[0, 4.6], [0.15, 5], [0.35, 4.8], [0.6, 4], [0.82, 3.4], [1, 3.3]],
 };
@@ -730,7 +730,7 @@ export function dibujarCuerpo3D(pj: Personaje3D, n: Pose3D, op: OpcionesCuerpo):
     const dH = sub(p.H, ap3(T.pelvis, [120, 258, 0])), latP = mv(T.pelvis.R, [1, 0, 0]);
     const qN = puntosDeNalga(pj, dH[0] * latP[0] + dH[1] * latP[1] + dH[2] * latP[2] >= 0 ? 1 : -1);
     if (qN.length) {
-      const aro = muslo.slice(1, 3).flatMap(([C, r]) => Array.from({ length: 12 }, (_, j): Pt => { const a = (j / 12) * Math.PI * 2; return [C[0] + Math.cos(a) * r, C[1] + Math.sin(a) * r]; }));
+      const aro = muslo.slice(1, 2).flatMap(([C, r]) => Array.from({ length: 12 }, (_, j): Pt => { const a = (j / 12) * Math.PI * 2; return [C[0] + Math.cos(a) * r, C[1] + Math.sin(a) * r]; }));
       (mA || deFrente('pelvis') > 0.12 ? atras : frente).piel.push(casco([...qN.map((v): Pt => proy(ap3(T.pelvis, v))), ...aro]));
     }
     ceL.piel.push(cadena(pierna));
@@ -1201,11 +1201,13 @@ export function dibujarCuerpo3D(pj: Personaje3D, n: Pose3D, op: OpcionesCuerpo):
   const deEspaldaDePie = clamp(-deFrente('pelvis') * 1.6, 0, 1) * clamp(1 - Math.max(0, camDir(mv(T.pelvis.R, [0, 1, 0]))) * 2.5, 0, 1);
   // Ella: la entrepierna, donde se juntan las piernas abajo de la pelvis. Con las piernas abiertas
   // la silueta no queda plana entre los muslos: baja redonda, y ahí va la vulva.
+  const pAbajo = mv(T.pelvis.R, [0, 1, 0]);
+  const cuelga = datosPiernas.length ? clamp(datosPiernas.reduce((a, d) => { const v = norm(sub(d.p.K, d.p.H)); return a + v[0] * pAbajo[0] + v[1] * pAbajo[1] + v[2] * pAbajo[2]; }, 0) / datosPiernas.length, 0, 1) : 1;
   const entrepierna = pj.femenino
     ? casco(Array.from({ length: 12 }, (_, i) => i / 11).flatMap((u) => {
         // ancha arriba (tapa la unión con los muslos) y redonda abajo. De espaldas y de pie se acorta:
         // queda escondida tras las nalgas y no asoma como un pico debajo de ellas.
-        const y = 262 + u * 24.2 * lerp(1, 0.42, deEspaldaDePie);
+        const y = 262 + u * 24.2 * lerp(1, 0.42, deEspaldaDePie) * lerp(0.3, 1, cuelga * cuelga);
         const t = u, hw = 16 * Math.sqrt(Math.max(0, 1 - t ** 2.2)) + 1.5, dz = lerp(9, 4, t);
         return [-1, 0, 1].flatMap((sx) => [-1, 1].map((sz) => proy(ap3(T.pelvis, [120 + sx * hw, y, sz * dz])) as Pt));
       }))
