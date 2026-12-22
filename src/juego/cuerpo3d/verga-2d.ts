@@ -325,7 +325,8 @@ export function vergaUnida(raiz: P2, punta: P2, grueso: number, piel: string, bo
       grad(`${id}t`, '#ffffff') + `<mask id="${id}m" maskUnits="userSpaceOnUse" x="-600" y="-600" width="1800" height="1800"><rect x="-600" y="-600" width="1800" height="1800" fill="url(#${id}t)"/></mask><g mask="url(#${id}m)">` +
       // el tronco entero, sólido, con todo su detalle: la panza más oscura, la costura, las venas y el brillo
       `<path d="${tronco}" fill="${tono}"/>` +
-      `<path d="${t.panza}" fill="${mezclar(piel, '#a8584e', 0.4)}" fill-opacity="0.36"/>` +
+      `<filter id="${id}f" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="${f(Math.max(0.5, r * 0.3))}"/></filter><clipPath id="${id}c"><path d="${tronco}"/></clipPath>` +
+      `<g clip-path="url(#${id}c)"><path d="${t.panza}" fill="${mezclar(piel, '#a8584e', 0.4)}" fill-opacity="0.34" filter="url(#${id}f)"/></g>` +
       `<path d="${t.rafe}" fill="none" stroke="${mezclar(piel, '#8a4a44', 0.4)}" stroke-width="${f(Math.max(0.4, r * 0.1))}" stroke-linecap="round" opacity="0.5"/>` +
       `<path d="${t.vena}" fill="none" stroke="${mezclar(piel, '#6a5a8a', 0.36)}" stroke-width="${f(anchoVena)}" stroke-linecap="round" opacity="0.6"/>` +
       `<path d="${t.rama}" fill="none" stroke="${mezclar(piel, '#6a5a8a', 0.3)}" stroke-width="${f(anchoVena * 0.75)}" stroke-linecap="round" opacity="0.5"/>` +
@@ -343,19 +344,34 @@ export function vergaUnida(raiz: P2, punta: P2, grueso: number, piel: string, bo
   };
 }
 
-/** Los huevos como parte del cuerpo (ver `vergaUnida`): su forma entra en la silueta y encima va solo un tono rosado y sus pliegues. */
-export function huevosUnidos(centro: P2, lado: P2, r: number, piel: string, borde: string): ParteUnida {
-  const bolsa = mezclar(piel, '#e79488', 0.12);
+/**
+ * Los huevos: una bolsa que nace bajo la raíz (`raiz`) y cuelga hasta `centro`, con una bola más baja
+ * que la otra, sombra abajo y arrugas. Sin contorno. `lado` es el vector de la cadera en la escena.
+ */
+export function huevosUnidos(raiz: P2, centro: P2, lado: P2, r: number, piel: string, id: string): ParteUnida {
+  const bolsa = mezclar(piel, '#e08a7e', 0.14);
+  const sombra = mezclar(piel, '#8a4a44', 0.45);
+  const arruga = mezclar(piel, '#7a4038', 0.5);
   const frente = Math.min(1, Math.hypot(lado[0], lado[1]));
   const ovalo = (x: number, y: number, rx: number, ry: number): string => `M${f(x - rx)} ${f(y)}a${f(rx)} ${f(ry)} 0 1 0 ${f(2 * rx)} 0a${f(rx)} ${f(ry)} 0 1 0 ${f(-2 * rx)} 0Z`;
-  const bolas = ([[-1, 0.18], [1, 0]] as const).map(([s, baja]) => [centro[0] + lado[0] * r * 0.62 * s, centro[1] + lado[1] * r * 0.62 * s + r * (0.35 + baja)] as const);
+  const bolas = ([[-1, 0.3], [1, 0.05]] as const).map(([s, baja]) => [centro[0] + lado[0] * r * 0.62 * s, centro[1] + lado[1] * r * 0.62 * s + r * (0.35 + baja)] as const);
+  const cx = centro[0], cy = centro[1] + r * 0.5;
+  // el cuello de la bolsa: de debajo de la raíz a las bolas, más angosto arriba
+  const cuello = `M${f(raiz[0] - r * 0.55)} ${f(raiz[1] + r * 0.2)} L${f(raiz[0] + r * 0.55)} ${f(raiz[1] + r * 0.2)} L${f(cx + r * 0.85)} ${f(cy)} L${f(cx - r * 0.85)} ${f(cy)}Z`;
+  const forma = cuello + bolas.map(([x, y]) => ovalo(x, y, r * 0.74, r * 0.9)).join('');
+  const arrugas = [[-0.75, 0.15, 0.5], [-0.45, 0.0, 0.7], [-0.1, 0.1, 0.75], [0.25, 0.0, 0.7], [0.6, 0.2, 0.5], [-0.3, -0.5, 0.4], [0.2, -0.55, 0.4]]
+    .map(([o, y0, l], i) => `M${f(cx + r * o)} ${f(cy + r * y0)} q${f(r * 0.14 * (i % 2 ? 1 : -1))} ${f(r * l * 0.5)} ${f(r * 0.03)} ${f(r * l)}`).join('');
   return {
     forma: '',
     encima:
-      bolas.map(([x, y]) =>
-        `<path d="${ovalo(x, y, r * 0.72, r * 0.86)}" fill="${bolsa}"/>` +
-        `<path d="M${f(x - r * 0.45)} ${f(y + r * 0.35)} Q${f(x)} ${f(y + r * 0.85)} ${f(x + r * 0.45)} ${f(y + r * 0.35)}" fill="none" stroke="${mezclar(piel, '#a8605a', 0.45)}" stroke-width="${f(r * 0.28)}" stroke-linecap="round" opacity="0.32"/>`).join('') +
-      `<path d="M${f(centro[0])} ${f(centro[1] + r * 0.2)} Q${f(centro[0] + r * 0.06)} ${f(centro[1] + r * 0.8)} ${f(centro[0])} ${f(centro[1] + r * 1.35)}" fill="none" stroke="${borde}" stroke-width="0.6" opacity="${f(0.55 * frente)}"/>` +
-      [-0.5, -0.15, 0.25].map((o) => `<path d="M${f(centro[0] + r * o)} ${f(centro[1] + r * 0.55)} q${f(r * 0.12)} ${f(r * 0.18)} ${f(r * 0.04)} ${f(r * 0.38)}" fill="none" stroke="${borde}" stroke-width="0.45" opacity="0.4"/>`).join(''),
+      `<filter id="${id}" x="-40%" y="-40%" width="180%" height="180%"><feGaussianBlur stdDeviation="${f(r * 0.16)}"/></filter><clipPath id="${id}c">${forma.split(/(?=M)/).map((d) => `<path d="${d}"/>`).join('')}</clipPath>` +
+      `<g fill="${bolsa}">${forma.split(/(?=M)/).map((d) => `<path d="${d}"/>`).join('')}</g>` +
+      `<g clip-path="url(#${id}c)">` +
+      // la sombra de abajo y la de arriba, donde la tapa el tronco
+      `<path d="M${f(cx - r * 1.4)} ${f(cy + r * 0.75)} Q${f(cx)} ${f(cy + r * 1.6)} ${f(cx + r * 1.4)} ${f(cy + r * 0.75)}" fill="none" stroke="${sombra}" stroke-width="${f(r * 0.5)}" stroke-linecap="round" opacity="0.4" filter="url(#${id})"/>` +
+      `<path d="M${f(raiz[0] - r * 0.8)} ${f(raiz[1] + r * 0.45)} L${f(raiz[0] + r * 0.8)} ${f(raiz[1] + r * 0.45)}" fill="none" stroke="${sombra}" stroke-width="${f(r * 0.5)}" stroke-linecap="round" opacity="0.4" filter="url(#${id})"/>` +
+      `<path d="${arrugas}" fill="none" stroke="${arruga}" stroke-width="0.5" stroke-linecap="round" opacity="0.5"/>` +
+      `<path d="M${f(cx)} ${f(cy - r * 0.5)} Q${f(cx + r * 0.08)} ${f(cy + r * 0.3)} ${f(cx)} ${f(cy + r * 1.1)}" fill="none" stroke="${arruga}" stroke-width="0.6" opacity="${f(0.5 * frente)}"/>` +
+      '</g>',
   };
 }
