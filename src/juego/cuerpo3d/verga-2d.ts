@@ -388,11 +388,16 @@ export function huevosUnidos(raiz: P2, centro: P2, lado: P2, r: number, piel: st
     return {
       forma: '',
       encima:
-        `<radialGradient id="${id}b" gradientUnits="userSpaceOnUse" cx="${X(0)}" cy="${Y(0.9)}" r="${f(r * 2.4)}"><stop offset="0" stop-color="${mezclar(bolsa, '#ffffff', 0.1)}"/><stop offset="0.55" stop-color="${bolsa}"/><stop offset="1" stop-color="${mezclar(bolsa, sombra, 0.6)}"/></radialGradient>` +
-        `<path d="${forma}" fill="url(#${id}b)" stroke="${mezclar(bolsa, sombra, 0.6)}" stroke-width="0.45" stroke-opacity="0.7" stroke-linejoin="round"/>` +
+        // borra la sombra de la entrepierna detrás de la base: la piel se ve pareja
+        `<radialGradient id="${id}p" gradientUnits="userSpaceOnUse" cx="${X(0)}" cy="${Y(0.1)}" r="${f(r * 2.2)}"><stop offset="0" stop-color="${piel}" stop-opacity="0.9"/><stop offset="0.4" stop-color="${piel}" stop-opacity="0.6"/><stop offset="0.75" stop-color="${piel}" stop-opacity="0.2"/><stop offset="1" stop-color="${piel}" stop-opacity="0"/></radialGradient>` +
+        `<ellipse cx="${X(0)}" cy="${Y(0.1)}" rx="${f(r * 2.2)}" ry="${f(r * 1.6)}" fill="url(#${id}p)"/>` +
+        // la bolsa nace del color de la piel arriba y se oscurece hacia abajo: un solo degradado, sin corte
+        `<linearGradient id="${id}b" gradientUnits="userSpaceOnUse" x1="${X(0)}" y1="${Y(0)}" x2="${X(0)}" y2="${Y(2.65)}"><stop offset="0" stop-color="${piel}"/><stop offset="0.45" stop-color="${mezclar(piel, bolsa, 0.6)}"/><stop offset="1" stop-color="${mezclar(bolsa, sombra, 0.25)}"/></linearGradient>` +
+        `<path d="${forma}" fill="url(#${id}b)"/>` +
+        `<path d="M${X(-1.55)} ${Y(1.55)} C${X(-1.85)} ${Y(2.15)} ${X(-1.5)} ${Y(2.65)} ${X(-0.9)} ${Y(2.62)} C${X(-0.45)} ${Y(2.6)} ${X(-0.15)} ${Y(2.45)} ${X(0)} ${Y(2.3)} C${X(0.15)} ${Y(2.45)} ${X(0.45)} ${Y(2.6)} ${X(0.9)} ${Y(2.62)} C${X(1.5)} ${Y(2.65)} ${X(1.85)} ${Y(2.15)} ${X(1.55)} ${Y(1.55)}" fill="none" stroke="${mezclar(bolsa, sombra, 0.4)}" stroke-width="0.4" stroke-opacity="0.5" stroke-linecap="round"/>` +
         // la costura y las arrugas
         lobulo(-0.85, 'i') + lobulo(0.85, 'd') +
-        `<path d="M${X(0)} ${Y(0.25)} C${X(-0.08)} ${Y(1.0)} ${X(0.08)} ${Y(1.7)} ${X(0)} ${Y(2.3)}" fill="none" stroke="${arruga}" stroke-width="0.4" stroke-linecap="round" opacity="0.4"/>` +
+        `<path d="M${X(0)} ${Y(0.9)} C${X(-0.08)} ${Y(1.0)} ${X(0.08)} ${Y(1.7)} ${X(0)} ${Y(2.3)}" fill="none" stroke="${arruga}" stroke-width="0.4" stroke-linecap="round" opacity="0.4"/>` +
         `<path d="${[[-1.1, 1.3], [-0.6, 1.8], [1.1, 1.3], [0.6, 1.8]].map(([u, v]) => `M${X(u)} ${Y(v)} q${f(r * 0.15)} ${f(r * 0.2)} 0 ${f(r * 0.4)}`).join('')}" fill="none" stroke="${arruga}" stroke-width="0.35" stroke-linecap="round" opacity="0.3"/>`,
     };
   }
