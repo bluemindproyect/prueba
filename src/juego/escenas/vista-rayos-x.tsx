@@ -94,6 +94,9 @@ function canal(ent: number, fondo: number, punta: number, cab: number, dentro: b
   return { h, pared, hueco, orillas, pliegues, sombras, bolitas, brillos, hf };
 }
 
+/** «Azar» fijo: mismo número de entrada, mismo resultado (0 a 1). */
+const azar = (n: number): number => { const v = Math.sin(n * 127.1 + 11.7) * 43758.5453; return v - Math.floor(v); };
+
 export function RayosX({ x, y, angulo, hondo, leche, espasmo, piel, otro = 0, embarra = 0, deQuien = '', ellaViene = false, mojada = 0 }: PropsRayos) {
   const R = 40;
   const L = 58;
@@ -206,20 +209,38 @@ export function RayosX({ x, y, angulo, hondo, leche, espasmo, piel, otro = 0, em
                 <ellipse key={`${sg}${i}`} cx={f(fondo - 4 - i * 9)} cy={f(sg * (6 - i * 0.4))} rx="3.4" ry="1.5" fill="#dff1ff" className={styles.fluyeRx} style={{ animationDelay: `${i * 0.14 + (sg > 0 ? 0.07 : 0)}s` }} />
               )),
             )}
-          {/* lo que la va llenando */}
-          {lleno > 0 && (
-            <>
-              <ellipse cx={f(Math.min(fondo - 3, punta + 6))} cy="0" rx={f(3 + lleno * 6)} ry={f(2.6 + lleno * 2.4)} fill="#fbfbf6" opacity="0.95" />
-              <path d={`M${ent} -5.6 L${f(punta)} -5.8 M${ent} 5.6 L${f(punta)} 5.8`} stroke="#fbfbf6" strokeWidth={f(0.8 + lleno * 1.6)} opacity="0.8" strokeLinecap="round" />
-            </>
-          )}
-          {/* los chorros */}
-          {espasmo &&
-            [0, 1, 2].map((i) => (
-              <g key={i} transform={`translate(${f(punta + 1)} 0)`}>
-                <ellipse rx="3.2" ry="1.9" fill="#fff" className={styles.chorroRx} style={{ animationDelay: `${i * 0.15}s` }} />
-              </g>
-            ))}
+          {/* lo que la va llenando: se junta al fondo con la orilla dispareja, embarra las paredes y escurre hacia la entrada */}
+          {lleno > 0 && (() => {
+            const t = Date.now() / 1000, x0 = Math.max(punta + 1.5, fondo - 4 - lleno * 15), hh = 5.3;
+            let d = `M${f(fondo)} ${-hh}`;
+            for (let k = 0; k <= 8; k++) { const yy = -hh + (k / 8) * hh * 2; d += ` L${f(x0 + 1.9 * Math.sin(yy * 1.1 + t * 1.7) + 2.4 * azar(k + 3) + 1.2 * Math.sin(t * 2.6 + k))} ${f(yy)}`; }
+            d += ` L${f(fondo)} ${hh} Q${f(fondo + 3)} 0 ${f(fondo)} ${-hh}Z`;
+            const hilo = (sg: number): string => { let h = `M${f(x0)} ${f(sg * 5.2)}`; for (let k = 1; k <= 6; k++) { const xx = x0 + ((ent - x0) * k) / 6; h += ` L${f(xx)} ${f(sg * (5.4 + 0.5 * Math.sin(k * 1.9 + t * 1.3 + sg)))}`; } return h; };
+            // la gota que se asoma por la entrada, engorda, se suelta y cae; cada una tarda distinto
+            const n = Math.floor(t / 1.7), p = (t / 1.7) % 1, larga = 5 + 9 * azar(n), gx = ent - 1 - 2 * azar(n + 9);
+            return (
+              <>
+                <path d={d} fill="#f6f3e6" opacity="0.93" />
+                <path d={d} fill="none" stroke="#fff" strokeWidth="0.7" opacity="0.6" />
+                {[-1, 1].map((sg) => <path key={sg} d={hilo(sg)} fill="none" stroke="#f6f3e6" strokeWidth={f(0.7 + lleno * (1.3 + 0.8 * azar(sg + 5)))} opacity="0.85" strokeLinecap="round" strokeLinejoin="round" />)}
+                {lleno > 0.2 && (
+                  <>
+                    <path d={`M${f(ent + 1)} 5.4 Q${f(gx)} ${f(6 + larga * p * 0.5)} ${f(gx - 0.6)} ${f(6 + larga * Math.min(1, p * 1.4))}`} fill="none" stroke="#f6f3e6" strokeWidth={f(1.5 * (1 - p * 0.6))} strokeLinecap="round" opacity="0.9" />
+                    <ellipse cx={f(gx - 0.6)} cy={f(6.5 + larga * Math.min(1, p * 1.4) + (p > 0.7 ? (p - 0.7) * 40 : 0))} rx={f(1.1 + p * 0.7)} ry={f(1.5 + p * 1.1)} fill="#f6f3e6" opacity={f(p > 0.7 ? Math.max(0, 1 - (p - 0.7) * 3.3) : 0.95)} />
+                  </>
+                )}
+              </>
+            );
+          })()}
+          {/* los chorros: cada uno sale con otro largo, otra dirección y otro grueso */}
+          {espasmo && (() => {
+            const t = Date.now() / 1000;
+            return [0, 1, 2].map((i) => {
+              const u = t / (0.38 + 0.09 * i) + i * 0.37, n = Math.floor(u), p = u % 1;
+              const lg = 7 + 13 * azar(n * 3 + i), dy = (azar(n * 7 + i + 1) - 0.5) * 7, x1 = punta + 1 + lg * p;
+              return <path key={i} d={`M${f(punta + 1 + lg * p * 0.35)} ${f(dy * p * 0.3)} Q${f(punta + 1 + lg * p * 0.7)} ${f(dy * p * 1.3)} ${f(x1)} ${f(dy * p)}`} fill="none" stroke="#fff" strokeWidth={f((1.2 + 1.6 * azar(n + i * 5)) * (1 - p * 0.6))} strokeLinecap="round" opacity={f(1 - p * p)} />;
+            });
+          })()}
         </g>
         {/* el vidrio del lente: se oscurece hacia la orilla */}
         <circle r={R} fill="url(#rxVidrio)" />

@@ -200,6 +200,7 @@ export const ACTO_EN_ESCENA = {
   suVistaDetalle: 'lo que ve él',
   cerrarVista: 'Cerrar su vista',
   etiquetaRayos: 'RAYOS X',
+  etiquetaBoca: 'SU BOCA',
   etiquetaVista: 'LO QUE VE ÉL',
   deOtro: 'lo blanco es de {p}',
   postura: 'Postura',

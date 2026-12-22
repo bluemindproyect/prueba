@@ -93,6 +93,11 @@ function trazosVerga(largo: number, grueso: number, prepucio: number, curva: num
  * la punta queda un poco abajo del centro. Con `huevos` dibuja la bolsa colgando bajo la raíz.
  * `prepucio` (0 a 1) es cuánto del glande tapa la piel: floja lo cubre casi todo, dura nada.
  */
+/** La silueta del tronco de `vergaDeLado` (sin el glande), para recortar sombras encima. */
+export function troncoDeLado(largo: number, grueso: number, prepucio = 0, curva = 0.3): string {
+  return trazosVerga(largo, grueso, prepucio, curva).tronco;
+}
+
 export function vergaDeLado(largo: number, grueso: number, piel: string, borde: string, huevos = true, prepucio = 0, curva = 0.3): string {
   const { r, cab, xc, xD, pt, P, paso, lomo, panzaW, tronco, panza, rafe, glande, orilla, bajoGlande, sombraCuello, frenillo, raja, vena, rama, brillo } = trazosVerga(largo, grueso, prepucio, curva);
   const glandeColor = colorGlande(piel);
@@ -125,8 +130,10 @@ export function vergaDeLado(largo: number, grueso: number, piel: string, borde: 
   return (
     bolsa +
     `<path d="${tronco}" fill="${piel}" stroke="${borde}" stroke-width="0.9" stroke-linejoin="round"/>` +
-    `<path d="${panza}" fill="${mezclar(piel, '#5a3030', 0.3)}" fill-opacity="0.4"/>` +
-    `<path d="${rafe}" fill="none" stroke="${mezclar(piel, '#5a3030', 0.4)}" stroke-width="${f(Math.max(0.4, r * 0.1))}" stroke-linecap="round" opacity="0.55"/>` +
+    // la panza en sombra, difuminada para que lo redondo no se vea como dos caras planas
+    `<filter id="vlSuave" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="${f(Math.max(0.6, r * 0.18))}"/></filter>` +
+    `<path d="${panza}" fill="${mezclar(piel, '#5a3030', 0.3)}" fill-opacity="0.38" filter="url(#vlSuave)"/>` +
+    `<path d="${rafe}" fill="none" stroke="${mezclar(piel, '#5a3030', 0.4)}" stroke-width="${f(Math.max(0.5, r * 0.14))}" stroke-linecap="round" opacity="0.22" filter="url(#vlSuave)"/>` +
     `<path d="${vena}" fill="none" stroke="${mezclar(piel, '#6a4a6a', 0.38)}" stroke-width="${f(anchoVena)}" stroke-linecap="round" opacity="0.8"/>` +
     `<path d="${rama}" fill="none" stroke="${mezclar(piel, '#6a4a6a', 0.32)}" stroke-width="${f(anchoVena * 0.75)}" stroke-linecap="round" opacity="0.65"/>` +
     `<path d="${brillo}" fill="none" stroke="#fff" stroke-opacity="0.3" stroke-width="${f(Math.max(0.6, r * 0.22))}" stroke-linecap="round"/>` +
