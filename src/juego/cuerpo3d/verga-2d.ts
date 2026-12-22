@@ -371,6 +371,28 @@ export function huevosUnidos(raiz: P2, centro: P2, lado: P2, r: number, piel: st
   const bola = (x: number, y: number, n: string, color: string): string =>
     `<radialGradient id="${id}${n}" gradientUnits="userSpaceOnUse" cx="${f(x - r * 0.25)}" cy="${f(y - r * 0.3)}" r="${f(r * 1.5)}"><stop offset="0" stop-color="${mezclar(color, '#ffffff', 0.12)}"/><stop offset="0.5" stop-color="${color}"/><stop offset="1" stop-color="${mezclar(color, sombra, 0.55)}"/></radialGradient>` +
     `<path d="${saco(x, y)}" fill="url(#${id}${n})" stroke="${mezclar(color, sombra, 0.6)}" stroke-width="0.45" stroke-opacity="0.7" stroke-linejoin="round"/>`;
+  if (perfil < 0.5) {
+    // de frente o de tres cuartos: una sola bolsa que cuelga bajo la base, pesada abajo y abierta hacia la otra pierna,
+    // con la costura al centro y una muesca abajo donde se separan los dos
+    const d = adelante < 0 ? 1 : -1, x = centro[0] - d * r * 0.25, y = centro[1] - r * 0.85;
+    const X = (u: number): string => f(x + d * u * r), Y = (v: number): string => f(y + v * r);
+    const forma =
+      `M${X(-0.75)} ${Y(0)} C${X(-0.95)} ${Y(0.6)} ${X(-1.0)} ${Y(1.5)} ${X(-0.95)} ${Y(2.15)} ` +
+      `C${X(-0.9)} ${Y(2.55)} ${X(-0.4)} ${Y(2.6)} ${X(-0.05)} ${Y(2.45)} ` +
+      `C${X(0.15)} ${Y(2.6)} ${X(0.9)} ${Y(2.62)} ${X(1.35)} ${Y(2.3)} ` +
+      `C${X(1.8)} ${Y(1.95)} ${X(1.75)} ${Y(1.4)} ${X(1.35)} ${Y(1.05)} ` +
+      `C${X(0.95)} ${Y(0.7)} ${X(0.7)} ${Y(0.35)} ${X(0.55)} ${Y(0)} ` +
+      `C${X(0.3)} ${Y(-0.25)} ${X(-0.5)} ${Y(-0.25)} ${X(-0.75)} ${Y(0)}Z`;
+    return {
+      forma: '',
+      encima:
+        `<radialGradient id="${id}b" gradientUnits="userSpaceOnUse" cx="${X(0.2)}" cy="${Y(0.9)}" r="${f(r * 2.3)}"><stop offset="0" stop-color="${mezclar(bolsa, '#ffffff', 0.1)}"/><stop offset="0.55" stop-color="${bolsa}"/><stop offset="1" stop-color="${mezclar(bolsa, sombra, 0.6)}"/></radialGradient>` +
+        `<path d="${forma}" fill="url(#${id}b)" stroke="${mezclar(bolsa, sombra, 0.6)}" stroke-width="0.45" stroke-opacity="0.7" stroke-linejoin="round"/>` +
+        // la costura y las arrugas
+        `<path d="M${X(0.05)} ${Y(0.2)} C${X(-0.05)} ${Y(1.0)} ${X(0.1)} ${Y(1.8)} ${X(-0.05)} ${Y(2.4)}" fill="none" stroke="${arruga}" stroke-width="0.4" stroke-linecap="round" opacity="0.4"/>` +
+        `<path d="${[[-0.6, 0.9], [-0.45, 1.5], [0.5, 1.1], [0.75, 1.7]].map(([u, v]) => `M${X(u)} ${Y(v)} q${f(d * r * 0.18)} ${f(r * 0.22)} 0 ${f(r * 0.45)}`).join('')}" fill="none" stroke="${arruga}" stroke-width="0.35" stroke-linecap="round" opacity="0.3"/>`,
+    };
+  }
   return {
     forma: bola(fx, fy, 'f', mezclar(bolsa, '#6a352e', 0.3)),
     encima: bola(ax, ay, 'a', bolsa) +

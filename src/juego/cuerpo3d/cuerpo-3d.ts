@@ -958,7 +958,14 @@ export function dibujarCuerpo3D(pj: Personaje3D, n: Pose3D, op: OpcionesCuerpo):
   let suaveEn: [number, number, number] | null = null; // dónde se aclara el contorno del cuerpo junto a la base
   if (!pj.femenino && !ropaEl) {
     const { raiz, punta } = peneDe(T, n), esc0 = ap3(T.pelvis, [120, 275, 15]);
-    const rP = proy(raiz), pP = proy(punta), eP = proy(esc0), lP = proy(ap3(T.pelvis, [124, 275, 15]));
+    const rP = proy(raiz), pP0 = proy(punta), eP = proy(esc0), lP = proy(ap3(T.pelvis, [124, 275, 15]));
+    // De frente apuntaría directo a quien mira y solo se vería la punta: cuando se acorta, sube hacia la panza
+    // para que siempre se vea casi todo su largo. De lado no cambia.
+    const eR = Math.max(0, Math.min(1, n.ereccion ?? 0));
+    const largoVisto = Math.hypot(pP0[0] - rP[0], pP0[1] - rP[1]), largoMin = 32 * (n.peneLargo ?? 1) * k * 0.82;
+    const subir = eR > 0.4 && largoVisto < largoMin ? Math.sqrt(largoMin * largoMin - largoVisto * largoVisto) * eR : 0;
+    const pP: typeof pP0 = [...pP0] as typeof pP0;
+    pP[1] -= subir;
     // Los huevos colgando y la verga con su glande y su sombra. Sin vello.
     const huevos = huevosUnidos([rP[0], rP[1]], [eP[0], eP[1]], [(lP[0] - eP[0]) / 4, (lP[1] - eP[1]) / 4], 6.2 * k, c.piel, c.contorno, `vh${uid}`, pP[0] < rP[0] ? -1 : 1);
     const verga = vergaUnida([rP[0], rP[1]], [pP[0], pP[1]], 9.6 * k, c.piel, c.contorno, n.ereccion ?? 0, `vg${uid}`, `c${uid}`);
