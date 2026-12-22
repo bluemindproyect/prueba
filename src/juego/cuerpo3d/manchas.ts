@@ -40,44 +40,64 @@ export function manchasSvg(q: Record<Articulacion, P>, donde: DondeManchas, cuan
   }
   const n = Math.max(1, Math.ceil(sitios.length * k));
   const esc = (0.55 + 0.45 * k) * Math.max(0.5, Math.min(1.6, fuerza));
-  const perla = '#f3f0e6', orilla = '#cfc8b6';
-  // azar fijo por sitio: el mismo dibujo en cada cuadro
+  // azar fijo: el mismo dibujo en cada cuadro
   let semilla = 11;
   const azar = (): number => { semilla = (semilla * 9301 + 49297) % 233280; return semilla / 233280; };
-  // Cada mancha es un chorro que cayó sobre la piel: una cinta curva de grosor irregular, más gruesa
-  // donde pegó primero, perlada y algo transparente, con su brillo húmedo y unos grumos.
+  /**
+   * Un chorro que cayó sobre la piel. No es una figura con borde: es espeso y casi opaco al centro,
+   * transparente en las orillas (se ve la piel), con grumos donde se juntó, brillo húmedo cortado,
+   * una sombrita debajo por el grosor y, donde se carga, escurre hacia abajo.
+   */
   const cinta = (c: P, largo: number, ancho: number, giro: number): string => {
     const a = (giro * Math.PI) / 180, ux = Math.cos(a), uy = Math.sin(a), nx = -uy, ny = ux;
-    const curva = (azar() - 0.5) * largo * 0.5;
-    const N = 12, ida: string[] = [], vuelta: string[] = [], luz: string[] = [];
+    const curva = (azar() - 0.5) * largo * 0.45;
+    const fase1 = azar() * 6.3, fase2 = azar() * 6.3;
+    const N = 18, pts: { x: number; y: number; w: number }[] = [];
     for (let j = 0; j <= N; j++) {
       const t = j / N, d = (t - 0.5) * largo, o = curva * 4 * t * (1 - t);
-      const x = c[0] + ux * d + nx * o, y = c[1] + uy * d + ny * o;
-      const w = ancho * (1.1 - 0.6 * t) * Math.sin(Math.PI * (0.06 + 0.88 * t)) * (0.75 + 0.5 * azar());
-      ida.push(`${f(x + nx * w * 0.5)} ${f(y + ny * w * 0.5)}`);
-      vuelta.unshift(`${f(x - nx * w * 0.5)} ${f(y - ny * w * 0.5)}`);
-      if (j > 0 && j < N - 2) luz.push(`${f(x + nx * w * 0.18)} ${f(y + ny * w * 0.18)}`);
+      // grueso donde pegó, se adelgaza al final; grumos donde se juntó
+      const grumo = 1 + 0.28 * Math.sin(t * 9 + fase1) + 0.16 * Math.sin(t * 17 + fase2);
+      const w = ancho * (1.15 - 0.7 * t) * Math.sin(Math.PI * (0.05 + 0.9 * t)) ** 0.6 * grumo;
+      pts.push({ x: c[0] + ux * d + nx * o, y: c[1] + uy * d + ny * o, w: Math.max(0.2, w) });
     }
-    const grumo = (t: number, r: number): string => {
-      const d = (t - 0.5) * largo, o = curva * 4 * t * (1 - t);
-      const x = c[0] + ux * d + nx * o + (azar() - 0.5) * 2, y = c[1] + uy * d + ny * o + (azar() - 0.5) * 2;
-      return `<ellipse cx="${f(x)}" cy="${f(y)}" rx="${f(r)}" ry="${f(r * 0.75)}" fill="${perla}" fill-opacity="0.85" stroke="${orilla}" stroke-opacity="0.3" stroke-width="0.25"/>` +
-        `<ellipse cx="${f(x - r * 0.3)}" cy="${f(y - r * 0.3)}" rx="${f(r * 0.3)}" ry="${f(r * 0.2)}" fill="#fff" fill-opacity="0.7"/>`;
+    const forma = (k: number, dy = 0): string => {
+      const ida = pts.map((q) => `${f(q.x + nx * q.w * k)} ${f(q.y + ny * q.w * k + dy)}`);
+      const vuelta = pts.map((q) => `${f(q.x - nx * q.w * k)} ${f(q.y - ny * q.w * k + dy)}`).reverse();
+      return `M${ida.join(' L')} L${vuelta.join(' L')}Z`;
     };
-    return `<path d="M${ida.join(' L')} L${vuelta.join(' L')}Z" fill="${perla}" fill-opacity="0.84" stroke="${orilla}" stroke-opacity="0.35" stroke-width="0.3" stroke-linejoin="round"/>` +
-      `<path d="M${luz.join(' L')}" fill="none" stroke="#fff" stroke-opacity="0.7" stroke-width="${f(ancho * 0.16)}" stroke-linecap="round"/>` +
-      grumo(0.12, ancho * 0.5) + (azar() > 0.4 ? grumo(1.02, ancho * 0.32) : '');
+    // brillo: una línea cortada sobre el lado de la luz
+    const luz = pts.slice(2, -3).map((q) => `${f(q.x + nx * q.w * 0.2 - 0.15)} ${f(q.y + ny * q.w * 0.2 - 0.2)}`).join(' L');
+    let out =
+      `<path d="${forma(0.5, 0.45)}" fill="#a88f78" fill-opacity="0.13"/>` + // sombra por el grosor
+      `<path d="${forma(0.62)}" fill="#f1ece1" fill-opacity="0.3"/>` + // orilla mojada, casi transparente
+      `<path d="${forma(0.46)}" fill="#efe9dc" fill-opacity="0.62"/>` + // el cuerpo
+      `<path d="${forma(0.26)}" fill="#f8f5ee" fill-opacity="0.78"/>` + // lo espeso del centro
+      `<path d="M${luz}" fill="none" stroke="#fff" stroke-opacity="0.85" stroke-width="${f(Math.max(0.35, ancho * 0.12))}" stroke-linecap="round" stroke-dasharray="${f(largo * 0.18)} ${f(largo * 0.07)} ${f(largo * 0.09)} ${f(largo * 0.1)}"/>`;
+    // donde se carga, escurre hacia abajo
+    if (azar() > 0.35) {
+      const q0 = pts[Math.floor(N * (0.25 + azar() * 0.4))];
+      // sale del borde de abajo de la mancha
+      const q = { ...q0, y: q0.y + Math.abs(ny) * q0.w * 0.35 };
+      const L = 3 + azar() * 6, w0 = q.w * 0.55;
+      out +=
+        `<path d="M${f(q.x - w0)} ${f(q.y)} Q${f(q.x - w0 * 0.4)} ${f(q.y + L * 0.6)} ${f(q.x - 0.15)} ${f(q.y + L)} L${f(q.x + 0.15)} ${f(q.y + L)} Q${f(q.x + w0 * 0.4)} ${f(q.y + L * 0.6)} ${f(q.x + w0)} ${f(q.y)}Z" fill="#f1ece1" fill-opacity="0.6"/>` +
+        `<ellipse cx="${f(q.x)}" cy="${f(q.y + L + 0.5)}" rx="${f(w0 * 0.75)}" ry="${f(w0 * 0.95)}" fill="#f6f2ea" fill-opacity="0.72"/>` +
+        `<ellipse cx="${f(q.x - w0 * 0.25)}" cy="${f(q.y + L + 0.1)}" rx="${f(w0 * 0.2)}" ry="${f(w0 * 0.25)}" fill="#fff" fill-opacity="0.8"/>`;
+    }
+    return out;
   };
   const manchas = sitios
     .slice(0, n)
     .map(([c, rx, ry], i) => cinta(c, Math.max(rx, ry) * 2.1 * esc, Math.min(rx, ry) * 0.62 * esc, ((i * 37) % 70) - 35 + (ry > rx ? 90 : 0)))
     .join('');
-  // lo que escurre: un hilo que se adelgaza y termina en gota
+  // lo que escurre largo: un hilo transparente que se adelgaza y termina en gota
   const chorreo = k > 0.5
     ? gotas
-        .map(([c, largo]) => `<path d="M${f(c[0])} ${f(c[1])} q1.2 ${f(largo * 0.5)} -0.3 ${f(largo)}" fill="none" stroke="${perla}" stroke-opacity="0.85" stroke-width="1.8" stroke-linecap="round"/>` +
-          `<ellipse cx="${f(c[0] - 0.3)}" cy="${f(c[1] + largo + 1)}" rx="1.4" ry="1.9" fill="${perla}" fill-opacity="0.88" stroke="${orilla}" stroke-opacity="0.3" stroke-width="0.25"/>` +
-          `<ellipse cx="${f(c[0] - 0.7)}" cy="${f(c[1] + largo + 0.4)}" rx="0.45" ry="0.35" fill="#fff" fill-opacity="0.75"/>`)
+        .map(([c, largo]) =>
+          `<path d="M${f(c[0])} ${f(c[1])} q1.2 ${f(largo * 0.5)} -0.3 ${f(largo)}" fill="none" stroke="#f1ece1" stroke-opacity="0.35" stroke-width="2.6" stroke-linecap="round"/>` +
+          `<path d="M${f(c[0])} ${f(c[1])} q1.2 ${f(largo * 0.5)} -0.3 ${f(largo)}" fill="none" stroke="#f8f5ee" stroke-opacity="0.75" stroke-width="1.2" stroke-linecap="round"/>` +
+          `<ellipse cx="${f(c[0] - 0.3)}" cy="${f(c[1] + largo + 1)}" rx="1.5" ry="2" fill="#f6f2ea" fill-opacity="0.75"/>` +
+          `<ellipse cx="${f(c[0] - 0.7)}" cy="${f(c[1] + largo + 0.4)}" rx="0.45" ry="0.5" fill="#fff" fill-opacity="0.85"/>`)
         .join('')
     : '';
   return `<g class="manchas">${manchas}${chorreo}</g>`;

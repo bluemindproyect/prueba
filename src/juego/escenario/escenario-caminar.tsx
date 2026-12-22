@@ -231,6 +231,8 @@ const PersonaFig = memo(function PersonaFig({ fig, mira, cerca }: { fig: Figura;
 });
 
 interface Props {
+  /** lo que traes encima: se ve sobre ella hasta que se bañe */
+  manchasElla?: { donde: 'cara' | 'pecho' | 'espalda'; fuerza: number }[];
   /** cambia al entrar a otro cuarto: reinicia la posición */
   clave: string;
   escena: Escena;
@@ -755,6 +757,7 @@ export function Escenario(props: Props) {
             pose={poseElla}
             despeinada={props.despeinada}
             giro={22}
+            manchas={props.manchasElla}
             encaje={ropa === 'lenceria' && props.lenceria ? { color: props.lenceria.encaje, mancha: props.lenceria.mancha, seca: props.lenceria.seca } : undefined}
           />
         </g>

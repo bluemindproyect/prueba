@@ -1,7 +1,9 @@
 import { useId, useMemo } from 'react';
 import type { Gesto } from '../caras/caras-lista-de-gestos';
 import { AJUSTES } from '../ajustes/ajustes';
-import { ELLA_3D, dibujarCuerpo3D, poseDeElla, ropaDeElla } from '../cuerpo3d/cuerpo-3d';
+import { ELLA_3D, articulaciones3D, dibujarCuerpo3D, poseDeElla, ropaDeElla } from '../cuerpo3d/cuerpo-3d';
+import { manchasSvg } from '../cuerpo3d/manchas';
+import type { DondeManchas } from '../cuerpo3d/manchas';
 
 /**
  * Ella en dibujo plano 2D: cuerpo completo, delgada, pelo largo lacio con raya de lado y
@@ -197,13 +199,22 @@ function Brazo({ s, a1, a2 }: { s: 1 | -1; a1: number; a2: number }) {
  * Ella con el cuerpo 3D (`cuerpo3d/cuerpo-3d.ts`). Acepta la pose y la ropa de siempre y las convierte.
  * `giro` gira la cámara (0 de frente). `mojada` y `despeinada` se aceptan por compatibilidad.
  */
-export function Cuerpo({ g, ropa, pose, giro = 0, encaje }: { g: Gesto; ropa: Ropa; pose: Pose; mojada?: boolean; despeinada?: boolean; giro?: number; encaje?: { color: string; mancha: number; seca?: boolean } }) {
+export function Cuerpo({ g, ropa, pose, giro = 0, encaje, manchas }: { g: Gesto; ropa: Ropa; pose: Pose; mojada?: boolean; despeinada?: boolean; giro?: number; encaje?: { color: string; mancha: number; seca?: boolean }; manchas?: { donde: DondeManchas; fuerza: number }[] }) {
   const uid = useId().replace(/[^a-zA-Z0-9]/g, '');
   const em = encaje ? Math.round(encaje.mancha / 4) : -1;
-  const svg = useMemo(
-    () => dibujarCuerpo3D(ELLA_3D, poseDeElla(pose), { gesto: g, uid: `e${uid}`, giro, ropaElla: ropaDeElla(ropa, PIEL), encaje }),
-    [g, ropa, pose, giro, uid, em, encaje?.color, encaje?.seca], // eslint-disable-line react-hooks/exhaustive-deps
-  );
+  const claveManchas = (manchas ?? []).map((m) => `${m.donde}${m.fuerza}`).join();
+  const svg = useMemo(() => {
+    const n = poseDeElla(pose);
+    let s = dibujarCuerpo3D(ELLA_3D, n, { gesto: g, uid: `e${uid}`, giro, ropaElla: ropaDeElla(ropa, PIEL), encaje });
+    // lo que trae encima, hasta que se bañe: la ropa de calle tapa lo del cuerpo, la cara siempre se ve
+    const tapada = ropa.tipo !== 'desnuda' && ropa.tipo !== 'bikini';
+    const vis = (manchas ?? []).filter((m) => m.donde === 'cara' || !tapada);
+    if (vis.length > 0) {
+      const q = articulaciones3D(ELLA_3D, n, giro);
+      s += vis.map((m) => manchasSvg(q, m.donde, 1, m.fuerza)).join('');
+    }
+    return s;
+  }, [g, ropa, pose, giro, uid, em, encaje?.color, encaje?.seca, claveManchas]); // eslint-disable-line react-hooks/exhaustive-deps
   return <g dangerouslySetInnerHTML={{ __html: svg }} />;
 }
 

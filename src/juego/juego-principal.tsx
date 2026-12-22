@@ -55,7 +55,7 @@ import { planSeguir, seguirCon } from './reacciones/te-cacha';
 import { BurbujaEl, Medallon } from './ui/medallon';
 import { BotonLlamarYa, BotonTelefono, Telefono } from './ui/telefono/telefono';
 import type { AppId } from './datos/textos-telefono-iphone';
-import { marcarEncuentro, situacionVestir } from './reacciones/cuerpo';
+import { manchasVisibles, marcarEncuentro, situacionVestir } from './reacciones/cuerpo';
 import { conjuntoDe, marcarResiduo, puesta, sinBano, tiradasAqui } from './reacciones/lenceria';
 import { metaDelMomento } from './reacciones/coartadas';
 import { verActo } from './reacciones/contactos';
@@ -606,6 +606,7 @@ export default function Paseo() {
         lenceria={lenceriaVista}
         tiradas={tiradasVista}
         despeinada={!!e.rastros.despeinada}
+        manchasElla={manchasVisibles(e)}
         gestoElla={gesto(caraElla)}
         seguidor={sigue ? { look: sigue.look, g: gesto('embobado'), nombre: sigue.nombre } : null}
         seguidorDesde={desde}

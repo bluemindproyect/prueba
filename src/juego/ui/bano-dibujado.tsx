@@ -6,7 +6,7 @@ import { gestoPorId, GESTOS } from '../caras/caras-lista-de-gestos';
 import { BANO_DIBUJO } from '../datos/textos-puerta-armario-bano';
 import type { Estado } from '../reacciones/reacciones-del-mundo';
 import { elCerca, limpiar } from '../reacciones/reacciones-del-mundo';
-import { accionBano, lavarseAdentro, tapaRuido } from '../reacciones/cuerpo';
+import { accionBano, lavarseAdentro, manchasVisibles, tapaRuido } from '../reacciones/cuerpo';
 import type { AccionBano } from '../reacciones/cuerpo';
 import { nombreDelOtro, sinBano } from '../reacciones/lenceria';
 import { GlifoCasa } from './iconos-casa';
@@ -24,14 +24,6 @@ import styles from './casa.module.css';
 
 type Hacer = (f: (s: Estado) => Estado) => void;
 const gesto = (id: string) => gestoPorId(id) ?? GESTOS[0];
-
-/** Dónde se ven las manchas en tu cuerpo (en el viewBox del cuerpo). */
-const MANCHAS_EN = [
-  { x: 108, y: 182 },
-  { x: 133, y: 186 },
-  { x: 118, y: 224 },
-  { x: 128, y: 160 },
-];
 
 export function EscenaBano({ e, hacer, onCerrar }: { e: Estado; hacer: Hacer; onCerrar: () => void }) {
   const [abajo, setAbajo] = useState(false);
@@ -156,11 +148,7 @@ export function EscenaBano({ e, hacer, onCerrar }: { e: Estado; hacer: Hacer; on
 
           {/* tú en la regadera */}
           <svg x="214" y="92" width="134" height="304" viewBox="22 18 196 440">
-            <Cuerpo g={gesto(e.puerta.tocando ? 'nervios' : b.ducha ? 'ojoscerrados' : 'neutra')} ropa={ROPA_DESNUDA} pose={POSES[0]} />
-            {MANCHAS_EN.slice(0, Math.min(MANCHAS_EN.length, e.cuerpo.manchas)).map((m) => (
-              <ellipse key={`${m.x}`} cx={m.x} cy={m.y} rx="6" ry="4" fill="#f6f1e4" opacity="0.85" />
-            ))}
-            {e.cuerpo.cara && <ellipse cx="114" cy="100" rx="5" ry="3" fill="#f6f1e4" opacity="0.85" />}
+            <Cuerpo g={gesto(e.puerta.tocando ? 'nervios' : b.ducha ? 'ojoscerrados' : 'neutra')} ropa={ROPA_DESNUDA} pose={POSES[0]} manchas={manchasVisibles(e)} />
             {adentro && <path d="M118 268q-2 16 -4 32" stroke="#f6f1e4" strokeWidth="2.4" strokeLinecap="round" fill="none" opacity="0.9" />}
             {/* El punto rosa siempre se puede tocar; late fuerte solo si traes algo adentro. */}
             <g className={styles.puntoRosa} onClick={() => setAbajo(true)} role="button" aria-label={BANO_DIBUJO.ahiAbajo} opacity={adentro ? 1 : 0.55}>
