@@ -98,16 +98,16 @@ export function montarLienzo(o: OpcionesLienzo): Lienzo | null {
     cuadroId = requestAnimationFrame(cuadro);
     const crudo = antes ? (t - antes) / 1000 : 1 / 60; antes = t;
     if (quieto) return;
-    const dt = Math.min(0.05, crudo);
+    const dt = Math.min(0.4, crudo);
     if (libre && teclas.size) { let x = 0, z = 0; for (const k of teclas) { x += FLECHAS[k].x; z += FLECHAS[k].z; } dedo.x = x * 0.8; dedo.z = z * 0.8; } else if (!inicio) { dedo.x = 0; dedo.z = 0; }
     escena.tapado(Math.min(0.5, o.tapado() / Math.max(1, o.caja.clientHeight)));
     escena.cuadro(dt, libre ? dedo : null);
     pintarGlobos();
     o.cadaCuadro(dt, libre && Math.hypot(dedo.x, dedo.z) > 0.12);
     // Si el teléfono va lento, se pinta con menos detalle.
-    cuadros++; if (crudo > 0.03 && crudo < 0.5) lentos++;
-    if (cuadros % 60 === 0) {
-      if (lentos > 24 && calidad > 0.75) { calidad = calidad > 1.5 ? 1.5 : calidad > 1 ? 1 : 0.75; escena.motor.calidad(calidad); }
+    cuadros++; if (crudo > 0.03 && crudo < 1) lentos++;
+    if (cuadros % 30 === 0) {
+      if (lentos > 14 && calidad > 0.75) { calidad = calidad > 1.5 ? 1.5 : calidad > 1 ? 1 : 0.75; escena.motor.calidad(calidad); }
       lentos = 0;
     }
   };

@@ -47,7 +47,7 @@ interface Aqui { lugar: LugarFueraId | null; entra: string | null; parada: boole
 const PRIMERA = 8;
 const ENTRE = [26, 48] as const;
 /** a cuántos metros de la banqueta de un lugar puede pasar algo */
-const CERCA_LUGAR = 9;
+const CERCA_LUGAR = 16;
 const lejos = (a: P2, b: P2): number => Math.hypot(a.x - b.x, a.z - b.z);
 
 export default function CalleDesdeArriba(props: Props) {
@@ -246,7 +246,7 @@ function armarObra({ caja, props, tapado, setTarjeta, setAqui, alCaminar, alPerd
     return mejor;
   };
   const mirarAlrededor = (): void => {
-    const a = ella(), l = lugarCerca(11);
+    const a = ella(), l = lugarCerca(13);
     const puerta = Object.values(mundo.lugares).find((x) => x.entraA && x.sitios.puerta && lejos(x.sitios.puerta, a) < 2.6);
     const n: Aqui = { lugar: l, entra: puerta?.entraA ?? null, parada: l === 'parada' }, k = `${n.lugar}|${n.entra}`;
     if (k !== clave) { clave = k; setAqui(n); }
@@ -285,7 +285,8 @@ function armarObra({ caja, props, tapado, setTarjeta, setAqui, alCaminar, alPerd
       const m = momentoEn(e(), conmigo() ? 'otro' : null, personaDe(e(), papel, otro), { teVe: s.reparto.includes('el') || elTeVe() });
       const elegir = (o: OpcionFuera): void => {
         const r = elegirReaccion(o.reacciones, m), cuenta = decir(r.texto, papel);
-        setTarjeta(null);
+        // Mientras pasa, se lee lo que elegiste y no salen los botones de pasear.
+        setTarjeta({ tipo: 'cuenta', texto: decir(o.texto, papel) });
         correr(o.pasos, papel, () => {
           setTarjeta({ tipo: 'cuenta', texto: cuenta });
           correr(r.pasos, papel, () => cerrar([{ r, quien: s.reparto.find((q) => q !== 'el' && q !== 'otro') ?? 'vecina' }], papel, [s.id, o.id], cuenta));
@@ -307,7 +308,7 @@ function armarObra({ caja, props, tapado, setTarjeta, setAqui, alCaminar, alPerd
   };
   const hacerAccion = (a: AccionFuera, con: Papel | null, lugar: LugarFueraId): void => {
     const papel: Papel = con ?? 'otro';
-    parar(); setTarjeta(null);
+    parar(); setTarjeta({ tipo: 'cuenta', texto: decir(a.nombre, papel) });
     escena.mirarA(con ? [con] : []);
     correr(a.pasos, papel, () => {
       const ven = a.reacciones.filter(({ quien }) => {

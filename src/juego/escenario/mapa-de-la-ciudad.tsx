@@ -2,6 +2,7 @@
 
 import type { CSSProperties } from 'react';
 import type { Escena } from '../datos/datos-lugares-personas-y-tiempos';
+import { CALLE_UI } from '../datos/exterior/textos-calle';
 import { cn } from '@/lib/cn';
 import styles from './mapa-de-la-ciudad.module.css';
 
@@ -81,9 +82,11 @@ interface Props {
   zonaActual: string;
   onIr: (lugarId: string) => void;
   onCerrar: () => void;
+  /** salir a caminar por la calle; sin esto no sale el botón (ya estás afuera) */
+  onPasear?: () => void;
 }
 
-export function MapaDeLaCiudad({ zonas, nombreEl, zonaActual, onIr, onCerrar }: Props) {
+export function MapaDeLaCiudad({ zonas, nombreEl, zonaActual, onIr, onCerrar, onPasear }: Props) {
   return (
     <div className={styles.velo} onClick={onCerrar}>
       <div className={styles.panel} role="dialog" aria-label="Mapa: a dónde vas" onClick={(ev) => ev.stopPropagation()}>
@@ -95,6 +98,17 @@ export function MapaDeLaCiudad({ zonas, nombreEl, zonaActual, onIr, onCerrar }: 
         </header>
 
         <div className={styles.ciudad}>
+          {onPasear && (
+            <button type="button" className={styles.pasear} onClick={onPasear}>
+              <span className={styles.edificio} aria-hidden>
+                🌳
+              </span>
+              <span>
+                <b>{CALLE_UI.pasear}</b>
+                <small>{CALLE_UI.pasearDetalle}</small>
+              </span>
+            </button>
+          )}
           {zonas.map((z) => {
             const { ico, color } = estiloDe(z.tipo);
             const aquiZona = z.id === zonaActual;

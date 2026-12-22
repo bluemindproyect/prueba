@@ -63,15 +63,22 @@ export function crearEscena(canvas: HTMLCanvasElement, reparto: Record<Papel, Pe
     },
     cuadro(dt, dedo) {
       const giro = VISTA.giro;
-      if (dedo) director.caminar(dedo.x * Math.cos(giro) + dedo.z * Math.sin(giro), -dedo.x * Math.sin(giro) + dedo.z * Math.cos(giro), dt);
-      director.avanzar(dt);
+      // En un teléfono lento cada cuadro dura más: se avanza en pasitos para que nadie camine en cámara lenta ni atraviese paredes.
+      const pasitos = Math.max(1, Math.ceil(dt / 0.05)), paso = dt / pasitos;
+      for (let i = 0; i < pasitos; i++) {
+        if (dedo) director.caminar(dedo.x * Math.cos(giro) + dedo.z * Math.sin(giro), -dedo.x * Math.sin(giro) + dedo.z * Math.cos(giro), paso);
+        director.avanzar(paso);
+      }
       reloj += entre(relojQuiere - reloj, -dt * 420, dt * 420);
       parte += (parteQuiere - parte) * entre(dt * 4, 0, 1);
 
       // La cámara busca que quepan tú y quienes participan, sin alejarse demasiado.
       const ella = director.actores.get('ella'), juntos: P2[] = ella ? [ella] : [];
-      for (const p of sigue) { const a = director.actores.get(p); if (a?.presente && ella && Math.hypot(a.x - ella.x, a.z - ella.z) < 17) juntos.push(a); }
-      const xs = juntos.map((p) => p.x), zs = juntos.map((p) => p.z), cx = (Math.min(...xs) + Math.max(...xs)) / 2, cz = (Math.min(...zs) + Math.max(...zs)) / 2;
+      for (const p of sigue) { const a = director.actores.get(p); if (a?.presente && ella && Math.hypot(a.x - ella.x, a.z - ella.z) < 13) juntos.push(a); }
+      const xs = juntos.map((p) => p.x), zs = juntos.map((p) => p.z);
+      let cx = (Math.min(...xs) + Math.max(...xs)) / 2, cz = (Math.min(...zs) + Math.max(...zs)) / 2;
+      // Aunque los demás estén lejos, tú nunca quedas en la orilla de la pantalla.
+      if (ella) { const l = Math.hypot(cx - ella.x, cz - ella.z), k = l > 2.6 ? 2.6 / l : 1; cx = ella.x + (cx - ella.x) * k; cz = ella.z + (cz - ella.z) * k; }
       const ancho = Math.hypot(Math.max(...xs) - Math.min(...xs), Math.max(...zs) - Math.min(...zs)), aspecto = canvas.clientWidth / Math.max(1, canvas.clientHeight);
       const lejosQuiere = juntos.length > 1 ? entre(0.62 + ancho * (aspecto > 1 ? 0.045 : 0.085), 0.74, 1.35) : 1;
       const suave = entre(dt * 3.2, 0, 1); lejos += (lejosQuiere - lejos) * entre(dt * 1.8, 0, 1);

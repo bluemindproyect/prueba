@@ -24,6 +24,10 @@ const SITUACIONES: readonly SituacionFuera[] = [...SITUACIONES_CON_EL, ...SITUAC
 const SIN_REPETIR = 9;
 /** minutos de tolerancia en la hora de cada situación */
 const HOLGURA = 60;
+/** si a esta hora no toca nada, hasta cuántos minutos antes o después se busca otra cosa que pueda pasar */
+const HOLGURA_LARGA = 240;
+/** las que duran menos que esto dependen de su hora (un saludo, la hora de comer) y no se mueven tanto */
+const HORA_ABIERTA = 180;
 
 const SALIDA: Record<string, LugarFueraId> = { casa: 'casa', coche: 'casa', trabajo: 'trabajo', gym: 'gym', hotel: 'hotel', callejon: 'callejon' };
 /** A qué parte de la calle sales según de dónde vienes. Lo que queda lejos te deja en la parada. */
@@ -99,10 +103,15 @@ function repartoPosible(e: Estado, s: SituacionFuera, otro: Persona | null, conm
 /** Lo que te pasa al andar cerca de un lugar; null si a esta hora no pasa nada ahí. */
 export function elegirSituacion(e: Estado, lugar: LugarFueraId, otro: Persona | null, conmigo: boolean, rng: Rng = Math.random): SituacionFuera | null {
   const con: Papel | null = conmigo ? 'otro' : null;
-  const cerca = (s: SituacionFuera): boolean => [0, -HOLGURA, HOLGURA].some((d) => seCumple(s.si, momentoEn(e, con, otro, { reloj: (e.reloj + d + 1440) % 1440 })));
-  const posibles = SITUACIONES.filter((s) => s.lugares.includes(lugar) && cerca(s) && repartoPosible(e, s, otro, conmigo));
   const vistas = (e.afuera ?? []).filter((id) => SITUACIONES.some((s) => s.id === id)).slice(-SIN_REPETIR);
-  const nuevas = posibles.filter((s) => !vistas.includes(s.id));
+  const dura = (s: SituacionFuera): number => ((s.si?.hasta ?? 1440) - (s.si?.desde ?? 0) + 1440) % 1440 || 1440;
+  const aqui = SITUACIONES.filter((s) => s.lugares.includes(lugar) && !vistas.includes(s.id) && repartoPosible(e, s, otro, conmigo));
+  const aTiempo = (s: SituacionFuera, tope: number): boolean => {
+    for (let d = 0; d <= tope; d += HOLGURA) if ([d, -d].some((x) => seCumple(s.si, momentoEn(e, con, otro, { reloj: (e.reloj + x + 1440) % 1440 })))) return true;
+    return false;
+  };
+  const deAhora = aqui.filter((s) => aTiempo(s, HOLGURA));
+  const nuevas = deAhora.length ? deAhora : aqui.filter((s) => dura(s) >= HORA_ABIERTA && aTiempo(s, HOLGURA_LARGA));
   // Si él está justo ahí (su casa, su trabajo), es más fácil topártelo.
   const suyo = SALIDA[lugarPorId(e.ciclo, tramoEl(e).lugar).zona] === lugar;
   const peso = (s: SituacionFuera): number => s.peso * (s.tema === 'el' && suyo ? 2 : 1);

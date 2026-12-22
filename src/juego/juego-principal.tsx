@@ -701,6 +701,7 @@ export default function Paseo() {
       {/* Mapa: a dónde vas al salir a la calle */}
       {mapa && (
         <MapaDeLaCiudad
+          onPasear={enCalle ? undefined : () => irA(CALLE, 1)}
           zonas={zonas.map(
             (z): ZonaEnMapa => ({
               id: z,
