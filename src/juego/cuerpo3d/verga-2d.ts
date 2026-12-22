@@ -349,7 +349,7 @@ export function vergaUnida(raiz: P2, punta: P2, grueso: number, piel: string, bo
  * que la otra, sombra abajo y arrugas. Sin contorno. `lado` es el vector de la cadera en la escena.
  */
 export function huevosUnidos(raiz: P2, centro: P2, lado: P2, r: number, piel: string, id: string): ParteUnida {
-  const bolsa = mezclar(piel, '#e08a7e', 0.14);
+  const bolsa = mezclar(piel, '#c9776a', 0.3);
   const sombra = mezclar(piel, '#8a4a44', 0.45);
   const arruga = mezclar(piel, '#7a4038', 0.5);
   const frente = Math.min(1, Math.hypot(lado[0], lado[1]));
