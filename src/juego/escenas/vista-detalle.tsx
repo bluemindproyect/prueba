@@ -1,7 +1,7 @@
 'use client';
 
 import { useRef } from 'react';
-import { embarrado, mezclar, vergaDeLado } from '../cuerpo3d/verga-2d';
+import { embarrado, mezclar, troncoDeLado, vergaDeLado } from '../cuerpo3d/verga-2d';
 import { ACTO_EN_ESCENA } from '../datos/textos-pantalla-sistemas';
 import styles from '../juego-principal.module.css';
 
@@ -31,6 +31,9 @@ const N = [-D[1], D[0]] as const;
 const LARGO = 64;
 const ADENTRO = 50;
 const GRUESO = 22;
+/** el acercamiento: el recuadro enseña solo la vulva y lo que la rodea, centrado un poco arriba de la entrada */
+const ZOOM = 1.7;
+const VISTA = `${f(O[0] - W / ZOOM / 2)} ${f(O[1] - 4 - H / ZOOM / 2)} ${f(W / ZOOM)} ${f(H / ZOOM)}`;
 
 interface Props {
   /** 0 la punta en la entrada, 1 hasta el fondo */
@@ -97,7 +100,7 @@ export function Detalle({ hondo, piel, pielElla, leche, espasmo, ellaViene, moja
   ].map(([x, y]) => `${f(x)} ${f(y)}`).join(' L');
   const baseEl: [number, number] = [O[0] + D[0] * (vis + 40), O[1] + D[1] * (vis + 40)];
   return (
-    <svg viewBox={`0 0 ${W} ${H}`} aria-label={ACTO_EN_ESCENA.etiquetaDetalle} role="img" preserveAspectRatio="xMidYMid slice">
+    <svg viewBox={VISTA} aria-label={ACTO_EN_ESCENA.etiquetaDetalle} role="img" preserveAspectRatio="xMidYMid slice">
       <defs>
         <linearGradient id="dtPiel" x1="0" y1="0" x2="1" y2="1">
           <stop offset="0" stopColor={mezclar(pielElla, '#ffffff', 0.25)} />
@@ -246,12 +249,16 @@ export function Detalle({ hondo, piel, pielElla, leche, espasmo, ellaViene, moja
       <g clipPath="url(#dtCorte)">
         <g transform={`translate(${f(raiz[0])} ${f(raiz[1])}) rotate(${f(ang)})`}>
           <g dangerouslySetInnerHTML={{ __html: vergaDeLado(LARGO, GRUESO, piel, mezclar(piel, '#3a2020', 0.4), false, 0) }} />
-          {/* el tronco sigue hasta salir del recuadro y tapa la orilla de la raíz: así no se ve cortado */}
-          {/* (la base del tronco es más ancha que r: mide como 1.2 r arriba y abajo) */}
+          {/* el tronco sigue hasta salir del recuadro y tapa la orilla de la raíz: así no se ve cortado
+              (la base es más ancha que r: mide como 1.2 r arriba y abajo) */}
           <path d={`M-70 ${f(-r * 1.24)} L7 ${f(-r * 1.13)} L7 ${f(r * 1.17)} L-70 ${f(r * 1.22)}Z`} fill={piel} />
-          <path d={`M-70 ${f(-r * 1.24)} L7 ${f(-r * 1.13)} L7 ${f(r * 1.17)} L-70 ${f(r * 1.22)}Z`} fill="url(#dtCil)" />
           <path d={`M-70 ${f(-r * 1.24)} L7 ${f(-r * 1.13)} M-70 ${f(r * 1.22)} L7 ${f(r * 1.17)}`} stroke={mezclar(piel, '#3a2020', 0.4)} strokeWidth="0.9" />
-          <rect x="-1" y={f(-r * 1.1)} width={f(LARGO - Math.min(LARGO * 0.24, GRUESO * 1.25) + 1)} height={f(r * 2.2)} fill="url(#dtCil)" />
+          {/* lo redondo: la sombra de las orillas y la luz de arriba, recortadas justo a la forma del tronco */}
+          <clipPath id="dtTronco">
+            <path d={troncoDeLado(LARGO, GRUESO)} />
+            <path d={`M-70 ${f(-r * 1.24)} L7 ${f(-r * 1.13)} L7 ${f(r * 1.17)} L-70 ${f(r * 1.22)}Z`} />
+          </clipPath>
+          <rect x="-70" y={f(-r * 1.3)} width={f(LARGO + 70)} height={f(r * 2.6)} fill="url(#dtCil)" clipPath="url(#dtTronco)" />
         </g>
         {/* brillo mojado sobre el tronco */}
         <path d={`M${f(raiz[0] + N[0] * r * 0.45)} ${f(raiz[1] + N[1] * r * 0.45)} L${f(O[0] + N[0] * r * 0.45 + D[0] * 2)} ${f(O[1] + N[1] * r * 0.45 + D[1] * 2)}`} stroke="#fff" strokeWidth="0.9" strokeLinecap="round" strokeDasharray="9 4 3 5" opacity={f(0.15 + 0.3 * moja)} filter="url(#dtBrillo)" />
@@ -263,8 +270,8 @@ export function Detalle({ hondo, piel, pielElla, leche, espasmo, ellaViene, moja
       {dentro && orilla.length > 1 && (
         <>
           <g transform={`translate(${f(D[0] * (sale * 2.4 - mete * 1.2))} ${f(D[1] * (sale * 2.4 - mete * 1.2))})`}>
-            <path d={`M${orilla.join(' L')}`} fill="none" stroke="#a8455a" strokeWidth={f(3.4 + sale * 1.4)} strokeOpacity="0.4" strokeLinecap="round" strokeLinejoin="round" />
-            <path d={`M${orilla.join(' L')}`} fill="none" stroke="#dc6c7c" strokeWidth={f(2.6 + sale * 1.2)} strokeLinecap="round" strokeLinejoin="round" />
+            <path d={`M${orilla.join(' L')}`} fill="none" stroke="#a8455a" strokeWidth={f(2.6 + sale * 1.2)} strokeOpacity="0.3" filter="url(#dtBrillo)" strokeLinecap="round" strokeLinejoin="round" />
+            <path d={`M${orilla.join(' L')}`} fill="none" stroke="#dc6c7c" strokeWidth={f(1.9 + sale * 1)} strokeLinecap="round" strokeLinejoin="round" />
             <path d={`M${orilla.join(' L')}`} fill="none" stroke="#fff" strokeWidth="0.5" strokeLinecap="round" strokeDasharray="5 3 2 4" opacity={f(0.25 + moja * 0.3)} filter="url(#dtBrillo)" transform="translate(-0.6 -0.8)" />
           </g>
         </>
