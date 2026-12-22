@@ -362,7 +362,7 @@ export type Articulacion =
 
 /** Raíz y punta del pene en 3D, según `pene` (ángulo), `peneLado` y `peneLargo`. Con los valores por defecto queda colgando como antes. */
 function peneDe(T: Record<string, Tr>, n: Pose3D): { raiz: V3; punta: V3 } {
-  const a = rad(n.pene ?? 9), l = rad(n.peneLado ?? 0), L = 32 * (n.peneLargo ?? 1);
+  const a = rad(n.pene ?? 9), l = rad(n.peneLado ?? 0), L = 27 * (n.peneLargo ?? 1);
   const r0: V3 = [120, 266, 15.5];
   const d: V3 = [Math.sin(l), Math.cos(l) * Math.cos(a), Math.cos(l) * Math.sin(a)];
   return { raiz: ap3(T.pelvis, r0), punta: ap3(T.pelvis, add(r0, mul(d, L))) };
@@ -962,13 +962,13 @@ export function dibujarCuerpo3D(pj: Personaje3D, n: Pose3D, op: OpcionesCuerpo):
     // De frente apuntaría directo a quien mira y solo se vería la punta: cuando se acorta, sube hacia la panza
     // para que siempre se vea casi todo su largo. De lado no cambia.
     const eR = Math.max(0, Math.min(1, n.ereccion ?? 0));
-    const largoVisto = Math.hypot(pP0[0] - rP[0], pP0[1] - rP[1]), largoMin = 32 * (n.peneLargo ?? 1) * k * 0.82;
+    const largoVisto = Math.hypot(pP0[0] - rP[0], pP0[1] - rP[1]), largoMin = 27 * (n.peneLargo ?? 1) * k * 0.82;
     const subir = eR > 0.4 && largoVisto < largoMin ? Math.sqrt(largoMin * largoMin - largoVisto * largoVisto) * eR : 0;
     const pP: typeof pP0 = [...pP0] as typeof pP0;
     pP[1] -= subir;
     // Los huevos colgando y la verga con su glande y su sombra. Sin vello.
     const huevos = huevosUnidos([rP[0], rP[1]], [eP[0], eP[1]], [(lP[0] - eP[0]) / 4, (lP[1] - eP[1]) / 4], 6.2 * k, c.piel, c.contorno, `vh${uid}`, pP[0] < rP[0] ? -1 : 1);
-    const verga = vergaUnida([rP[0], rP[1]], [pP[0], pP[1]], 9.6 * k, c.piel, c.contorno, n.ereccion ?? 0, `vg${uid}`, `c${uid}`);
+    const verga = vergaUnida([rP[0], rP[1]], [pP[0], pP[1]], 8.6 * k, c.piel, c.contorno, n.ereccion ?? 0, `vg${uid}`, `c${uid}`);
     formaPene = verga.forma;
     // Los huevos van entre las piernas: de lado, todo va debajo de la línea de la pierna de encima; de frente se ve entero.
     const deFrenteEl = Math.hypot(lP[0] - eP[0], lP[1] - eP[1]) / (4 * k) > 0.6;

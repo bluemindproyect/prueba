@@ -374,23 +374,30 @@ export function huevosUnidos(raiz: P2, centro: P2, lado: P2, r: number, piel: st
   if (perfil < 0.5) {
     // de frente o de tres cuartos: una sola bolsa que cuelga bajo la base, pesada abajo y abierta hacia la otra pierna,
     // con la costura al centro y una muesca abajo donde se separan los dos
-    const d = adelante < 0 ? 1 : -1, x = centro[0] - d * r * 0.25, y = centro[1] - r * 0.85;
-    const X = (u: number): string => f(x + d * u * r), Y = (v: number): string => f(y + v * r);
+    // una bolsa que cuelga con las dos bolas marcadas: angosta arriba, bajo la base; abajo dos lóbulos y la muesca al centro
+    const x = centro[0], y = centro[1] - r * 0.85;
+    const X = (u: number): string => f(x + u * r), Y = (v: number): string => f(y + v * r);
     const forma =
-      `M${X(-0.75)} ${Y(0)} C${X(-0.95)} ${Y(0.6)} ${X(-1.0)} ${Y(1.5)} ${X(-0.95)} ${Y(2.15)} ` +
-      `C${X(-0.9)} ${Y(2.55)} ${X(-0.4)} ${Y(2.6)} ${X(-0.05)} ${Y(2.45)} ` +
-      `C${X(0.15)} ${Y(2.6)} ${X(0.9)} ${Y(2.62)} ${X(1.35)} ${Y(2.3)} ` +
-      `C${X(1.8)} ${Y(1.95)} ${X(1.75)} ${Y(1.4)} ${X(1.35)} ${Y(1.05)} ` +
-      `C${X(0.95)} ${Y(0.7)} ${X(0.7)} ${Y(0.35)} ${X(0.55)} ${Y(0)} ` +
-      `C${X(0.3)} ${Y(-0.25)} ${X(-0.5)} ${Y(-0.25)} ${X(-0.75)} ${Y(0)}Z`;
+      `M${X(-0.55)} ${Y(0)} C${X(-0.75)} ${Y(0.55)} ${X(-1.25)} ${Y(0.95)} ${X(-1.55)} ${Y(1.55)} ` +
+      `C${X(-1.85)} ${Y(2.15)} ${X(-1.5)} ${Y(2.65)} ${X(-0.9)} ${Y(2.62)} ` +
+      `C${X(-0.45)} ${Y(2.6)} ${X(-0.15)} ${Y(2.45)} ${X(0)} ${Y(2.3)} ` +
+      `C${X(0.15)} ${Y(2.45)} ${X(0.45)} ${Y(2.6)} ${X(0.9)} ${Y(2.62)} ` +
+      `C${X(1.5)} ${Y(2.65)} ${X(1.85)} ${Y(2.15)} ${X(1.55)} ${Y(1.55)} ` +
+      `C${X(1.25)} ${Y(0.95)} ${X(0.75)} ${Y(0.55)} ${X(0.55)} ${Y(0)} ` +
+      `C${X(0.3)} ${Y(-0.25)} ${X(-0.3)} ${Y(-0.25)} ${X(-0.55)} ${Y(0)}Z`;
+    // cada bola se nota por su brillo y su sombra
+    const lobulo = (u: number, n: string): string =>
+      `<radialGradient id="${id}${n}" gradientUnits="userSpaceOnUse" cx="${X(u - 0.2)}" cy="${Y(1.75)}" r="${f(r * 1.15)}"><stop offset="0" stop-color="#ffffff" stop-opacity="0.2"/><stop offset="0.6" stop-color="#ffffff" stop-opacity="0"/></radialGradient>` +
+      `<path d="${forma}" fill="url(#${id}${n})"/>`;
     return {
       forma: '',
       encima:
-        `<radialGradient id="${id}b" gradientUnits="userSpaceOnUse" cx="${X(0.2)}" cy="${Y(0.9)}" r="${f(r * 2.3)}"><stop offset="0" stop-color="${mezclar(bolsa, '#ffffff', 0.1)}"/><stop offset="0.55" stop-color="${bolsa}"/><stop offset="1" stop-color="${mezclar(bolsa, sombra, 0.6)}"/></radialGradient>` +
+        `<radialGradient id="${id}b" gradientUnits="userSpaceOnUse" cx="${X(0)}" cy="${Y(0.9)}" r="${f(r * 2.4)}"><stop offset="0" stop-color="${mezclar(bolsa, '#ffffff', 0.1)}"/><stop offset="0.55" stop-color="${bolsa}"/><stop offset="1" stop-color="${mezclar(bolsa, sombra, 0.6)}"/></radialGradient>` +
         `<path d="${forma}" fill="url(#${id}b)" stroke="${mezclar(bolsa, sombra, 0.6)}" stroke-width="0.45" stroke-opacity="0.7" stroke-linejoin="round"/>` +
         // la costura y las arrugas
-        `<path d="M${X(0.05)} ${Y(0.2)} C${X(-0.05)} ${Y(1.0)} ${X(0.1)} ${Y(1.8)} ${X(-0.05)} ${Y(2.4)}" fill="none" stroke="${arruga}" stroke-width="0.4" stroke-linecap="round" opacity="0.4"/>` +
-        `<path d="${[[-0.6, 0.9], [-0.45, 1.5], [0.5, 1.1], [0.75, 1.7]].map(([u, v]) => `M${X(u)} ${Y(v)} q${f(d * r * 0.18)} ${f(r * 0.22)} 0 ${f(r * 0.45)}`).join('')}" fill="none" stroke="${arruga}" stroke-width="0.35" stroke-linecap="round" opacity="0.3"/>`,
+        lobulo(-0.85, 'i') + lobulo(0.85, 'd') +
+        `<path d="M${X(0)} ${Y(0.25)} C${X(-0.08)} ${Y(1.0)} ${X(0.08)} ${Y(1.7)} ${X(0)} ${Y(2.3)}" fill="none" stroke="${arruga}" stroke-width="0.4" stroke-linecap="round" opacity="0.4"/>` +
+        `<path d="${[[-1.1, 1.3], [-0.6, 1.8], [1.1, 1.3], [0.6, 1.8]].map(([u, v]) => `M${X(u)} ${Y(v)} q${f(r * 0.15)} ${f(r * 0.2)} 0 ${f(r * 0.4)}`).join('')}" fill="none" stroke="${arruga}" stroke-width="0.35" stroke-linecap="round" opacity="0.3"/>`,
     };
   }
   return {
