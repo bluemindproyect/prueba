@@ -2,7 +2,7 @@ import type { Gesto } from '../caras/caras-lista-de-gestos';
 import type { Pose, Ropa } from '../chica/chica-cuerpo-ropa-y-poses';
 import type { PoseChico } from '../chico/chico-cuerpo-y-poses';
 import type { Look } from '../datos/datos-lugares-personas-y-tiempos';
-import { huevosUnidos, vergaUnida } from './verga-2d';
+import { chorrosDe, huevosUnidos, vergaUnida } from './verga-2d';
 
 /**
  * CUERPO 3D de ella y de él.
@@ -582,6 +582,8 @@ export interface OpcionesCuerpo {
   encaje?: { color: string; mancha: number; seca?: boolean };
   /** él trae el rastro del otro en la verga: 0 nada, 1 blanca de la punta a la base (crece con cada embestida) */
   residuo?: number;
+  /** él en pleno clímax, viniéndose afuera: 0 nada, 1 tenso, rojo y con los chorros */
+  corrida?: number;
 }
 
 export function dibujarCuerpo3D(pj: Personaje3D, n: Pose3D, op: OpcionesCuerpo): string {
@@ -968,7 +970,7 @@ export function dibujarCuerpo3D(pj: Personaje3D, n: Pose3D, op: OpcionesCuerpo):
     pP[1] -= subir;
     // Los huevos colgando y la verga con su glande y su sombra. Sin vello.
     const huevos = huevosUnidos([rP[0], rP[1]], [eP[0], eP[1]], [(lP[0] - eP[0]) / 4, (lP[1] - eP[1]) / 4], 6.2 * k, c.piel, c.contorno, `vh${uid}`, pP[0] < rP[0] ? -1 : 1);
-    const verga = vergaUnida([rP[0], rP[1]], [pP[0], pP[1]], 8.6 * k, c.piel, c.contorno, n.ereccion ?? 0, `vg${uid}`);
+    const verga = vergaUnida([rP[0], rP[1]], [pP[0], pP[1]], 8.6 * k, c.piel, c.contorno, n.ereccion ?? 0, `vg${uid}`, op.corrida ?? 0);
     formaPene = verga.forma;
     // Los huevos van entre las piernas: de lado, todo va debajo de la línea de la pierna de encima; de frente se ve entero.
     const deFrenteEl = Math.hypot(lP[0] - eP[0], lP[1] - eP[1]) / (4 * k) > 0.6;
@@ -980,6 +982,8 @@ export function dibujarCuerpo3D(pj: Personaje3D, n: Pose3D, op: OpcionesCuerpo):
     peneAtras = camZ(punta) < zPelvis - 4;
     // El rastro del otro: se le va poniendo blanca de la punta hacia la base. Poco: un brillo con
     // grumos cerca del glande; mucho: una capa blanca y espesa, un anillo en la base y un hilo que cuelga.
+    // en pleno clímax: los chorros salen de la punta, por encima de todo
+    if ((op.corrida ?? 0) > 0) pene += chorrosDe([pP[0], pP[1]], [pP[0] - rP[0], pP[1] - rP[1]], k, op.corrida ?? 0);
     const br = clamp(op.residuo ?? 0, 0, 1);
     if (br > 0.01) {
       const lx = pP[0] - rP[0], ly = pP[1] - rP[1], L2 = Math.hypot(lx, ly) || 1;

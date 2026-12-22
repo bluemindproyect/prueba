@@ -274,14 +274,16 @@ export interface ParteUnida { forma: string; encima: string }
  * que en la base no hay línea. `encima` trae solo los detalles: el glande, un borde tenue que nace
  * ya sobre el tronco, la sombra de abajo y el brillo. `id` es un nombre único para su degradado.
  */
-export function vergaUnida(raiz: P2, punta: P2, grueso: number, piel: string, borde: string, ereccion: number, id: string): ParteUnida {
+export function vergaUnida(raiz: P2, punta: P2, grueso: number, piel: string, borde: string, ereccion: number, id: string, climax = 0): ParteUnida {
   const e = Math.max(0, Math.min(1, ereccion));
   const dx = punta[0] - raiz[0], dy = punta[1] - raiz[1];
   const L0 = Math.hypot(dx, dy);
   const g = grueso * (0.94 + 0.06 * e);
   const largo = L0 * (0.62 + 0.38 * e);
   const prep = Math.max(0, 1 - e * 1.6);
-  const glandeColor = colorGlande(piel);
+  const cx0 = Math.max(0, Math.min(1, climax));
+  // en pleno clímax: el glande se hincha y se pone más rojo, el tronco se encarna y las venas se marcan
+  const glandeColor = mezclar(colorGlande(piel), '#c9475c', 0.38 * cx0);
   const oscuro = mezclar(glandeColor, '#8a3a4a', 0.4);
   if (largo < g * 1.35) {
     // de frente: queda dentro de la silueta; el tronco es la misma piel y solo se marca el glande
@@ -309,7 +311,7 @@ export function vergaUnida(raiz: P2, punta: P2, grueso: number, piel: string, bo
   // El degradado solo cubre la raíz: ahí el tono y el borde nacen de la piel del cuerpo, sin línea.
   const g0 = mapa(-r * 2.3, 0), g1 = mapa(-r * 1.7, 0); // el tronco: casi sólido hasta la raíz, tapa la línea del cuerpo
   const d0 = mapa(-r * 1.4, 0), d1 = mapa(r * 2.4, 0); // venas, brillo y sombras: salen poco a poco desde la base
-  const tono = piel; // el tronco, del mismo tono que el cuerpo
+  const tono = mezclar(piel, '#d98a86', 0.22 * cx0); // el tronco, del mismo tono que el cuerpo (más encarnado al venirse)
   const grad = (nombre: string, color: string): string => `<linearGradient id="${nombre}" gradientUnits="userSpaceOnUse" x1="${f(g0[0])}" y1="${f(g0[1])}" x2="${f(g1[0])}" y2="${f(g1[1])}"><stop offset="0" stop-color="${color}" stop-opacity="0"/><stop offset="1" stop-color="${color}"/></linearGradient>`;
   const gradD = (nombre: string, color: string): string => `<linearGradient id="${nombre}" gradientUnits="userSpaceOnUse" x1="${f(d0[0])}" y1="${f(d0[1])}" x2="${f(d1[0])}" y2="${f(d1[1])}"><stop offset="0" stop-color="${color}" stop-opacity="0"/><stop offset="1" stop-color="${color}"/></linearGradient>`;
   const anchoVena = Math.max(0.5, r * 0.15);
@@ -332,8 +334,8 @@ export function vergaUnida(raiz: P2, punta: P2, grueso: number, piel: string, bo
       `<filter id="${id}f" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="${f(Math.max(0.5, r * 0.3))}"/></filter><clipPath id="${id}c"><path d="${tronco}"/></clipPath>` +
       `<g clip-path="url(#${id}c)"><path d="${t.panza}" fill="${mezclar(piel, '#a8584e', 0.4)}" fill-opacity="0.34" filter="url(#${id}f)"/></g>` +
       `<path d="${t.rafe}" fill="none" stroke="${mezclar(piel, '#8a4a44', 0.4)}" stroke-width="${f(Math.max(0.4, r * 0.1))}" stroke-linecap="round" opacity="0.5"/>` +
-      `<path d="${t.vena}" fill="none" stroke="${mezclar(piel, '#6a5a8a', 0.36)}" stroke-width="${f(anchoVena * 0.6)}" stroke-linecap="round" opacity="0.4"/>` +
-      `<path d="${t.rama}" fill="none" stroke="${mezclar(piel, '#6a5a8a', 0.3)}" stroke-width="${f(anchoVena * 0.45)}" stroke-linecap="round" opacity="0.32"/>` +
+      `<path d="${t.vena}" fill="none" stroke="${mezclar(piel, '#6a5a8a', 0.36)}" stroke-width="${f(anchoVena * (0.6 + 0.5 * cx0))}" stroke-linecap="round" opacity="${f(0.4 + 0.35 * cx0)}"/>` +
+      `<path d="${t.rama}" fill="none" stroke="${mezclar(piel, '#6a5a8a', 0.3)}" stroke-width="${f(anchoVena * (0.45 + 0.4 * cx0))}" stroke-linecap="round" opacity="${f(0.32 + 0.3 * cx0)}"/>` +
       `<path d="${t.brillo}" fill="none" stroke="#fff" stroke-opacity="0.34" stroke-width="${f(Math.max(0.6, r * 0.22))}" stroke-linecap="round"/>` +
       '</g>' +
       `<path d="${t.sombraCuello}" fill="none" stroke="${mezclar(piel, '#6a3a34', 0.5)}" stroke-width="${f(Math.max(0.8, r * 0.36))}" stroke-linecap="round" opacity="0.26"/>` +
@@ -410,4 +412,31 @@ export function huevosUnidos(raiz: P2, centro: P2, lado: P2, r: number, piel: st
     encima: bola(ax, ay, 'a', bolsa) +
       `<path d="${[-0.35, 0.05, 0.4].map((o) => `M${f(ax + r * o)} ${f(ay + r * 0.15)} q${f(r * 0.1)} ${f(r * 0.3)} 0 ${f(r * 0.6)}`).join('')}" fill="none" stroke="${arruga}" stroke-width="0.35" stroke-linecap="round" opacity="0.35"/>`,
   };
+}
+
+/**
+ * Los chorros cuando él se viene afuera: salen de la punta en la dirección del pene y caen en arco.
+ * `fuerza` (0 a 1) da cuántos y qué tan lejos; `k` es la escala del cuerpo.
+ */
+export function chorrosDe(punta: P2, dir: P2, k: number, fuerza: number): string {
+  const fz = Math.max(0, Math.min(1, fuerza));
+  if (fz <= 0) return '';
+  const n = Math.hypot(dir[0], dir[1]) || 1, dx = dir[0] / n, dy = dir[1] / n;
+  const blanco = '#fbfaf3', orilla = '#ddd6c4';
+  // tres chorros: el primero el más largo; cada uno sube con la punta y cae por su peso
+  const chorro = (largo: number, alza: number, ancho: number, desvio: number): string => {
+    const L = largo * k * (0.55 + 0.45 * fz);
+    const ex = punta[0] + dx * L + desvio * k, ey = punta[1] + dy * L + L * 0.55;
+    const cx = punta[0] + dx * L * 0.6 - dy * alza * k * 0.2, cy = punta[1] + dy * L * 0.6 - alza * k;
+    const d = `M${f(punta[0])} ${f(punta[1])} Q${f(cx)} ${f(cy)} ${f(ex)} ${f(ey)}`;
+    const w = ancho * k;
+    // grueso al salir y se adelgaza: tres trazos encimados, cada uno más corto
+    return `<path d="${d}" fill="none" stroke="${orilla}" stroke-width="${f(w * 1.35)}" stroke-linecap="round" stroke-dasharray="${f(L * 0.85)} ${f(L * 3)}"/>` +
+      `<path d="${d}" fill="none" stroke="${blanco}" stroke-width="${f(w)}" stroke-linecap="round" stroke-dasharray="${f(L * 0.85)} ${f(L * 3)}"/>` +
+      `<path d="${d}" fill="none" stroke="${blanco}" stroke-width="${f(w * 0.55)}" stroke-linecap="round"/>` +
+      // gotas que se sueltan al final
+      `<circle cx="${f(ex)}" cy="${f(ey)}" r="${f(w * 0.7)}" fill="${blanco}" stroke="${orilla}" stroke-width="0.4"/>` +
+      `<circle cx="${f(ex + desvio * k * 0.3 + dx * 2 * k)}" cy="${f(ey + 4 * k)}" r="${f(w * 0.45)}" fill="${blanco}" stroke="${orilla}" stroke-width="0.3"/>`;
+  };
+  return chorro(30, 9, 1.5, 1.5) + (fz > 0.3 ? chorro(21, 6, 1.25, -1.5) : '') + (fz > 0.6 ? chorro(13, 3.5, 1.1, 0.5) : '');
 }
