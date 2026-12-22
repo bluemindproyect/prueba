@@ -363,7 +363,7 @@ export type Articulacion =
 /** Raíz y punta del pene en 3D, según `pene` (ángulo), `peneLado` y `peneLargo`. Con los valores por defecto queda colgando como antes. */
 function peneDe(T: Record<string, Tr>, n: Pose3D): { raiz: V3; punta: V3 } {
   const a = rad(n.pene ?? 9), l = rad(n.peneLado ?? 0), L = 26.3 * (n.peneLargo ?? 1);
-  const r0: V3 = [120, 266, 11];
+  const r0: V3 = [120, 266, 15.5];
   const d: V3 = [Math.sin(l), Math.cos(l) * Math.cos(a), Math.cos(l) * Math.sin(a)];
   return { raiz: ap3(T.pelvis, r0), punta: ap3(T.pelvis, add(r0, mul(d, L))) };
 }

@@ -307,7 +307,7 @@ export function vergaUnida(raiz: P2, punta: P2, grueso: number, piel: string, bo
   // la raíz se mete en el cuerpo: ahí la silueta es una sola
   const tronco = `M${suave(arriba)} L${suave(abajo.slice().reverse())} Q${P(-r * 2.4, 0)} ${f(arriba[0][0])} ${f(arriba[0][1])}Z`;
   // El degradado solo cubre la raíz: ahí el tono y el borde nacen de la piel del cuerpo, sin línea.
-  const g0 = mapa(-r * 1.0, 0), g1 = mapa(r * 0.5, 0);
+  const g0 = mapa(-r * 1.8, 0), g1 = mapa(-r * 0.5, 0);
   const tono = piel; // el tronco, del mismo tono que el cuerpo
   const grad = (nombre: string, color: string): string => `<linearGradient id="${nombre}" gradientUnits="userSpaceOnUse" x1="${f(g0[0])}" y1="${f(g0[1])}" x2="${f(g1[0])}" y2="${f(g1[1])}"><stop offset="0" stop-color="${color}" stop-opacity="0"/><stop offset="1" stop-color="${color}"/></linearGradient>`;
   const anchoVena = Math.max(0.5, r * 0.15);
@@ -349,7 +349,7 @@ export function vergaUnida(raiz: P2, punta: P2, grueso: number, piel: string, bo
  * que la otra, sombra abajo y arrugas. Sin contorno. `lado` es el vector de la cadera en la escena.
  */
 export function huevosUnidos(raiz: P2, centro: P2, lado: P2, r: number, piel: string, id: string): ParteUnida {
-  const bolsa = mezclar(piel, '#c9776a', 0.3);
+  const bolsa = mezclar(piel, '#b9675c', 0.42);
   const sombra = mezclar(piel, '#8a4a44', 0.45);
   const arruga = mezclar(piel, '#7a4038', 0.5);
   const frente = Math.min(1, Math.hypot(lado[0], lado[1]));
