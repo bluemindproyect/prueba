@@ -307,9 +307,11 @@ export function vergaUnida(raiz: P2, punta: P2, grueso: number, piel: string, bo
   // la raíz se mete en el cuerpo: ahí la silueta es una sola
   const tronco = `M${suave(arriba)} L${suave(abajo.slice().reverse())} Q${P(-r * 2.4, 0)} ${f(arriba[0][0])} ${f(arriba[0][1])}Z`;
   // El degradado solo cubre la raíz: ahí el tono y el borde nacen de la piel del cuerpo, sin línea.
-  const g0 = mapa(-r * 2.3, 0), g1 = mapa(-r * 1.1, 0);
+  const g0 = mapa(-r * 2.3, 0), g1 = mapa(-r * 1.7, 0); // el tronco: casi sólido hasta la raíz, tapa la línea del cuerpo
+  const d0 = mapa(-r * 1.4, 0), d1 = mapa(r * 2.4, 0); // venas, brillo y sombras: salen poco a poco desde la base
   const tono = piel; // el tronco, del mismo tono que el cuerpo
   const grad = (nombre: string, color: string): string => `<linearGradient id="${nombre}" gradientUnits="userSpaceOnUse" x1="${f(g0[0])}" y1="${f(g0[1])}" x2="${f(g1[0])}" y2="${f(g1[1])}"><stop offset="0" stop-color="${color}" stop-opacity="0"/><stop offset="1" stop-color="${color}"/></linearGradient>`;
+  const gradD = (nombre: string, color: string): string => `<linearGradient id="${nombre}" gradientUnits="userSpaceOnUse" x1="${f(d0[0])}" y1="${f(d0[1])}" x2="${f(d1[0])}" y2="${f(d1[1])}"><stop offset="0" stop-color="${color}" stop-opacity="0"/><stop offset="1" stop-color="${color}"/></linearGradient>`;
   const anchoVena = Math.max(0.5, r * 0.15);
   const p = Math.max(0, Math.min(1, prep));
   const hasta = t.xc + cab * 0.98 * p, pico = cab * 0.2 * t.paso(0.6, 1, p);
@@ -325,13 +327,15 @@ export function vergaUnida(raiz: P2, punta: P2, grueso: number, piel: string, bo
       grad(`${id}t`, '#ffffff') + `<mask id="${id}m" maskUnits="userSpaceOnUse" x="-600" y="-600" width="1800" height="1800"><rect x="-600" y="-600" width="1800" height="1800" fill="url(#${id}t)"/></mask><g mask="url(#${id}m)">` +
       // el tronco entero, sólido, con todo su detalle: la panza más oscura, la costura, las venas y el brillo
       `<path d="${tronco}" fill="${tono}"/>` +
+      '</g>' +
+      gradD(`${id}u`, '#ffffff') + `<mask id="${id}n" maskUnits="userSpaceOnUse" x="-600" y="-600" width="1800" height="1800"><rect x="-600" y="-600" width="1800" height="1800" fill="url(#${id}u)"/></mask><g mask="url(#${id}n)">` +
       `<filter id="${id}f" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="${f(Math.max(0.5, r * 0.3))}"/></filter><clipPath id="${id}c"><path d="${tronco}"/></clipPath>` +
       `<g clip-path="url(#${id}c)"><path d="${t.panza}" fill="${mezclar(piel, '#a8584e', 0.4)}" fill-opacity="0.34" filter="url(#${id}f)"/></g>` +
       `<path d="${t.rafe}" fill="none" stroke="${mezclar(piel, '#8a4a44', 0.4)}" stroke-width="${f(Math.max(0.4, r * 0.1))}" stroke-linecap="round" opacity="0.5"/>` +
       `<path d="${t.vena}" fill="none" stroke="${mezclar(piel, '#6a5a8a', 0.36)}" stroke-width="${f(anchoVena * 0.6)}" stroke-linecap="round" opacity="0.4"/>` +
       `<path d="${t.rama}" fill="none" stroke="${mezclar(piel, '#6a5a8a', 0.3)}" stroke-width="${f(anchoVena * 0.45)}" stroke-linecap="round" opacity="0.32"/>` +
-      '</g>' +
       `<path d="${t.brillo}" fill="none" stroke="#fff" stroke-opacity="0.34" stroke-width="${f(Math.max(0.6, r * 0.22))}" stroke-linecap="round"/>` +
+      '</g>' +
       `<path d="${t.sombraCuello}" fill="none" stroke="${mezclar(piel, '#6a3a34', 0.5)}" stroke-width="${f(Math.max(0.8, r * 0.36))}" stroke-linecap="round" opacity="0.26"/>` +
       `<path d="${t.glande}" fill="${glandeColor}"/>` +
       `<path d="${t.bajoGlande}" fill="${oscuro}" fill-opacity="0.3"/>` +
