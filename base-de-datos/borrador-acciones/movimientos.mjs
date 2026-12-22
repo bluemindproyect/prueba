@@ -1,0 +1,45 @@
+// MOVIMIENTOS NUEVOS (no existen hoy en el juego). Mismo formato que las poses del juego.
+const mano=(o)=>({...(o.pfi!==undefined?{pmi:o.pmi??o.pfi}:{}),...(o.pfd!==undefined?{pmd:o.pmd??o.pfd}:{})});
+const ella=(id,nombre,cara,o)=>({id,nombre,de:'ella',pose:{id,nombre,cara,di:6,fi:3,dd:6,fd:3,inc:0,cab:0,sep:0,rod:0,baja:0,flex:0,...o,...mano(o)}});
+const el=(id,nombre,cara,o)=>({id,nombre,de:'el',cara,pose:{nombre,izq:[7,3],der:[7,3],cab:0,inc:0,flex:0,sep:0,baja:0,...o,...mano(o)}});
+export const NUEVOS=[
+  // ---- de ella
+  ella('ofrece','Ofrece algo con la mano','dulce',{pd:50,pfd:96,pmd:104,cabF:6}),
+  ella('alcanza','Estira las dos manos al frente','calculadora',{pi:78,pfi:98,pd:78,pfd:98,cabF:4}),
+  ella('apunta','Apunta con los dos brazos','calculadora',{pi:88,pfi:90,pd:88,pfd:90,di:-6,fi:-10,dd:-6,fd:-10}),
+  ella('apuntaAbajo','Apunta hacia el piso','calculadora',{pi:48,pfi:50,pd:48,pfd:50,di:-6,fi:-8,dd:-6,fd:-8,cabF:22,dobla:8}),
+  ella('jala','Jala algo pesado hacia atrás','esfuerzo',{dobla:42,pi:62,pfi:52,pd:62,pfd:52,cadera:35,rodilla:40,pie:5,cabF:-14}),
+  ella('agachadaPiso','Agachada en el piso','calculadora',{flex:84,dobla:26,pi:38,pfi:30,pd:38,pfd:30,cabF:14,sep:8}),
+  ella('tallaA','Talla el piso, mano adelante','esfuerzo',{flex:84,dobla:44,pi:36,pfi:24,pd:74,pfd:62,cabF:10,sep:8}),
+  ella('tallaB','Talla el piso, mano atrás','esfuerzo',{flex:84,dobla:44,pi:36,pfi:24,pd:46,pfd:26,cabF:10,sep:8}),
+  ella('revisa','Mira lo que trae en las manos','calculadora',{pi:22,pfi:92,pd:22,pfd:92,di:0,fi:-14,dd:0,fd:-14,cabF:22}),
+  ella('cerrojo','Mueve el seguro de la puerta','calculadora',{pd:52,pfd:84,cabF:12}),
+  ella('pasoA','Camina, un brazo adelante','neutra',{pi:24,pfi:34,pd:-22,pfd:-10}),
+  ella('pasoB','Camina, el otro brazo adelante','neutra',{pi:-22,pfi:-10,pd:24,pfd:34}),
+  // ---- de él y de los demás
+  el('nervioso','Mano en la nuca','nervioso',{der:[78,-160],cab:9}),
+  el('manosFrente','Pone las manos al frente y se hace para atrás','miedo',{pi:58,pfi:104,pd:58,pfd:104,pmi:168,pmd:168,dobla:-10,cabF:-4}),
+  el('volteaA','Voltea a un lado','ansiosootro',{cab:-14,inc:-4}),
+  el('volteaB','Voltea al otro lado','ansiosootro',{cab:14,inc:4}),
+  el('asiente','Asiente con la cabeza','ingenuo',{cabF:20}),
+  el('cruzados','Brazos cruzados','receloso',{izq:[20,-106],der:[20,-106],cab:-3}),
+  el('toma','Toma agua de un vaso','ingenuo',{der:[0,-156],pd:46,cabF:-12}),
+  el('seDobla','Se dobla, manos en la herida','sorprendido',{dobla:42,pi:34,pfi:92,pd:34,pfd:92,pmi:30,pmd:30,di:0,cadera:18,rodilla:30,pie:8,cabF:10}),
+  el('caeRodillas','Cae de rodillas','sorprendido',{flex:62,baja:0,dobla:16,cabF:22}),
+  el('tirado','Tirado en el piso','cansado',{ladear:90,izq:[24,40],der:[14,20]}),
+  el('huyeA','Corre, un brazo adelante','miedo',{paso:1,dobla:14,pi:55,pfi:120,pd:-40,pfd:40}),
+  el('huyeB','Corre, el otro brazo adelante','miedo',{paso:-1,dobla:14,pi:-40,pfi:40,pd:55,pfd:120}),
+  el('atadoA','Atado, jala hacia un lado','ansioso',{pi:-26,pfi:-34,pd:-26,pfd:-34,izq:[4,-14],der:[4,-14],cab:-16,inc:-5}),
+  el('atadoB','Atado, jala hacia el otro','ansioso',{pi:-26,pfi:-34,pd:-26,pfd:-34,izq:[4,-14],der:[4,-14],cab:16,inc:5}),
+  el('atadoBebe','Atado, echa la cabeza atrás para tomar','bocaoel',{pi:-26,pfi:-34,pd:-26,pfd:-34,izq:[4,-14],der:[4,-14],cabF:-20}),
+  el('atadoDormido','Atado, con la cabeza caída','cansado',{pi:-26,pfi:-34,pd:-26,pfd:-34,izq:[4,-14],der:[4,-14],cabF:38,dobla:8}),
+  el('tocaA','Toca la puerta, puño arriba','extrañado',{pd:74,pfd:134}),
+  el('tocaB','Toca la puerta, golpe','extrañado',{pd:80,pfd:104,dobla:4}),
+  el('rejas','Se agarra de las rejas','suplica',{pi:62,pfi:112,pd:62,pfd:112,pmi:165,pmd:165,izq:[14,6],der:[14,6],dobla:6}),
+  el('recoge','Se agacha a recoger algo','curioso',{dobla:62,cadera:30,rodilla:40,pie:8,pd:84,pfd:50,pi:40,pfi:20,cabF:6}),
+  el('miraMano','Mira lo que trae en la mano','extrañado',{pd:40,pfd:118,cabF:14}),
+  el('huele','Se acerca algo a la nariz','receloso',{der:[0,-156],pd:46,cabF:6}),
+  el('cuenta','Cuenta lo que trae en las manos','extrañado',{pi:22,pfi:92,pd:22,pfd:92,izq:[0,-14],der:[0,-14],cabF:22}),
+  el('teleOreja','Teléfono en la oreja','ansioso',{der:[96,-116],pd:22,cab:7}),
+  el('sentado','Sentado en la orilla','abatido',{cadera:90,rodilla:90,pi:34,pfi:62,pd:34,pfd:62,dobla:16,cabF:18}),
+];
