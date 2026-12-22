@@ -2,7 +2,7 @@ import type { Gesto } from '../caras/caras-lista-de-gestos';
 import type { Pose, Ropa } from '../chica/chica-cuerpo-ropa-y-poses';
 import type { PoseChico } from '../chico/chico-cuerpo-y-poses';
 import type { Look } from '../datos/datos-lugares-personas-y-tiempos';
-import { huevosEnCuerpo, velloPubico, vergaEnCuerpo } from './verga-2d';
+import { chorrosDe, chorrosEnCurso, escurridoDe, huevosUnidos, pulsoDeCorrida, vergaUnida } from './verga-2d';
 
 /**
  * CUERPO 3D de ella y de él.
@@ -78,13 +78,13 @@ export function piernasDe(p: { flex?: number; cadera?: number; rodilla?: number;
 }
 
 /** Lo que tienen en común las dos poses planas y no viene de `flex`. */
-interface Extras3D { pi?: number; pfi?: number; pd?: number; pfd?: number; dobla?: number; cabF?: number; cadera?: number; rodilla?: number; pie?: number; flex?: number }
+interface Extras3D { pi?: number; pfi?: number; pd?: number; pfd?: number; pmi?: number; pmd?: number; mi?: number; md?: number; dobla?: number; cabF?: number; cadera?: number; rodilla?: number; pie?: number; flex?: number }
 
-/** Mezcla los valores nuevos (brazos adelante, torso, cabeza, pierna directa) de dos poses. Va al final de cada `mezcla`. */
+/** Mezcla los valores nuevos (brazos adelante, muñecas, torso, cabeza, pierna directa) de dos poses. Va al final de cada `mezcla`. */
 export function mezclarExtras(a: Extras3D, b: Extras3D, t: number, quien: 'ella' | 'el' = 'ella'): Partial<Extras3D> {
   const L = (x: number, y: number) => x + (y - x) * t;
   const out: Partial<Extras3D> = {};
-  for (const k of ['pi', 'pfi', 'pd', 'pfd', 'dobla', 'cabF'] as const) if (a[k] !== undefined || b[k] !== undefined) out[k] = L(a[k] ?? 0, b[k] ?? 0);
+  for (const k of ['pi', 'pfi', 'pd', 'pfd', 'pmi', 'pmd', 'mi', 'md', 'dobla', 'cabF'] as const) if (a[k] !== undefined || b[k] !== undefined) out[k] = L(a[k] ?? 0, b[k] ?? 0);
   if ([a.cadera, a.rodilla, a.pie, b.cadera, b.rodilla, b.pie].some((x) => x !== undefined)) {
     const pa = piernasDe(a, quien), pb = piernasDe(b, quien);
     out.cadera = L(pa.cadera, pb.cadera);
@@ -102,6 +102,7 @@ export function poseDeElla(p: Pose): Pose3D {
     inclinar: p.inclinar ?? 0, ladear: p.ladear ?? 0,
     inc: p.inc, cab: p.cab, di: p.di, fi: p.fi, dd: p.dd, fd: p.fd,
     pi: p.pi ?? 0, pfi: p.pfi ?? 0, pd: p.pd ?? 0, pfd: p.pfd ?? 0,
+    pmi: p.pmi ?? 0, pmd: p.pmd ?? 0, mi: p.mi ?? 0, md: p.md ?? 0,
     cinturaF: dobla * 0.5, pechoF: dobla * 0.5, cabezaF: p.cabF ?? 0,
     abre: 3 + (p.sep ?? 0) * 0.45, giro: p.rod ?? 0,
     cadera: pr.cadera, rodilla: pr.rodilla, pie: pr.pie,
@@ -118,6 +119,7 @@ export function poseDeEl(p: PoseChico): Pose3D {
     inc: p.inc ?? 0, cab: p.cab ?? 0,
     di: p.izq[0], fi: p.izq[1], dd: p.der[0], fd: p.der[1],
     pi: p.pi ?? 0, pfi: p.pfi ?? 0, pd: p.pd ?? 0, pfd: p.pfd ?? 0,
+    pmi: p.pmi ?? 0, pmd: p.pmd ?? 0, mi: p.mi ?? 0, md: p.md ?? 0,
     cinturaF: dobla * 0.5, pechoF: dobla * 0.5, cabezaF: p.cabF ?? 0,
     abre: 3 + (p.sep ?? 0) * 0.45,
     cadera: pr.cadera, rodilla: pr.rodilla + Math.abs(paso) * 12, pie: pr.pie,
@@ -360,8 +362,8 @@ export type Articulacion =
 
 /** Raíz y punta del pene en 3D, según `pene` (ángulo), `peneLado` y `peneLargo`. Con los valores por defecto queda colgando como antes. */
 function peneDe(T: Record<string, Tr>, n: Pose3D): { raiz: V3; punta: V3 } {
-  const a = rad(n.pene ?? 9), l = rad(n.peneLado ?? 0), L = 26.3 * (n.peneLargo ?? 1);
-  const r0: V3 = [120, 266, 11];
+  const a = rad(n.pene ?? 9), l = rad(n.peneLado ?? 0), L = 27 * (n.peneLargo ?? 1);
+  const r0: V3 = [120, 266, 15.5];
   const d: V3 = [Math.sin(l), Math.cos(l) * Math.cos(a), Math.cos(l) * Math.sin(a)];
   return { raiz: ap3(T.pelvis, r0), punta: ap3(T.pelvis, add(r0, mul(d, L))) };
 }
@@ -445,6 +447,17 @@ const unir = (d: string, relleno: string, borde: string, ancho = 1.7): string =>
 const mezclaHex = (a: string, b: string, t: number): string => {
   const n = (h: string, i: number) => parseInt(h.slice(1 + i * 2, 3 + i * 2), 16);
   return '#' + [0, 1, 2].map((i) => Math.round(n(a, i) + (n(b, i) - n(a, i)) * t).toString(16).padStart(2, '0')).join('');
+};
+/** Como `unir`, pero el contorno se adelgaza alrededor de `en` ([x, y, radio]): junto a la base del pene la línea de la pierna es más delgada, del mismo color. */
+const contornoSuave = (d: string, relleno: string, borde: string, en: [number, number, number], uid: string): string => {
+  const grad = (id: string, centro: string, orilla: string): string =>
+    `<radialGradient id="${id}" gradientUnits="userSpaceOnUse" cx="${f(en[0])}" cy="${f(en[1])}" r="${f(en[2])}"><stop offset="0" stop-color="${centro}"/><stop offset="0.55" stop-color="${centro}"/><stop offset="1" stop-color="${orilla}"/></radialGradient>`;
+  const mascara = (id: string, fondo: string, g: string): string =>
+    `<mask id="${id}" maskUnits="userSpaceOnUse" x="-600" y="-600" width="1800" height="1800"><rect x="-600" y="-600" width="1800" height="1800" fill="${fondo}"/><circle cx="${f(en[0])}" cy="${f(en[1])}" r="${f(en[2])}" fill="url(#${g})"/></mask>`;
+  const linea = (ancho: number): string => `<g fill="${borde}" stroke="${borde}" stroke-width="${ancho}" stroke-linejoin="round">${partes(d)}</g>`;
+  return grad(`cga${uid}`, '#000', '#fff') + grad(`cgb${uid}`, '#fff', '#000') +
+    mascara(`cma${uid}`, '#fff', `cga${uid}`) + mascara(`cmb${uid}`, '#000', `cgb${uid}`) +
+    `<g mask="url(#cma${uid})">${linea(1.7)}</g><g mask="url(#cmb${uid})">${linea(0.7)}</g><g fill="${relleno}">${partes(d)}</g>`;
 };
 const trazo = (d: string, ancho: number, o: number, color: string): string => `<path d="${d}" fill="none" stroke="${color}" stroke-width="${ancho}" stroke-opacity="${o}" stroke-linecap="round" stroke-linejoin="round"/>`;
 const dosLados = (svg: string): string => `${svg}<g transform="matrix(-1 0 0 1 240 0)">${svg}</g>`;
@@ -569,6 +582,12 @@ export interface OpcionesCuerpo {
   encaje?: { color: string; mancha: number; seca?: boolean };
   /** él trae el rastro del otro en la verga: 0 nada, 1 blanca de la punta a la base (crece con cada embestida) */
   residuo?: number;
+  /** él en pleno clímax, viniéndose afuera: 0 nada, 1 tenso, rojo y con los chorros */
+  corrida?: number;
+  /** segundos desde que empezó a venirse: con esto palpita y los chorros brotan uno por uno (sin esto, foto fija) */
+  corridaT?: number;
+  /** después de venirse: lo que queda escurriendo del pene (0 nada, 1 ya escurrió todo) */
+  escurre?: number;
 }
 
 export function dibujarCuerpo3D(pj: Personaje3D, n: Pose3D, op: OpcionesCuerpo): string {
@@ -853,10 +872,9 @@ export function dibujarCuerpo3D(pj: Personaje3D, n: Pose3D, op: OpcionesCuerpo):
           lz(115.2, 192.5, 3.6, 2.8, 0.13) + lz(115.2, 201.5, 3.6, 2.8, 0.13) + lz(115.3, 210.5, 3.5, 2.8, 0.11) + lz(115.5, 221, 3.3, 4, 0.08) +
           tz(`M${X(-ci + 1.5)} 202 Q${X(-ci + 4)} 213 ${X(-ci + 1.2)} 226`, 2.8, 0.4) + tz(`M${X(-ci + 4.5)} 206 Q${X(-ci + 7.5)} 218 ${X(-ci + 5.5)} 230`, 1, 0.2)) +
           `<ellipse cx="120" cy="226" rx="1.7" ry="2.5" fill="${tF}" fill-opacity="0.75"/>` + tz('M118.2 224.6 Q120 222.6 121.8 224.6', 0.9, 0.5) + tz('M118.6 228.8 Q120 230.2 121.4 228.8', 0.8, 0.45, '#fff')),
-        // bajo vientre: las dos líneas que bajan de la cadera a la ingle y el caminito de vello
+        // bajo vientre: las dos líneas que bajan de la cadera a la ingle (sin vello)
         pieza('pelvis', 12, 'frente', dosLados(tz(`M${X(-ca + 6)} 240 Q${X(-ca + 12)} 255 113.5 266.5`, 1.5, 0.55) + tz(`M${X(-ca + 1.5)} 243 Q${X(-ca + 3.5)} 253 ${X(-ca + 2)} 264`, 2.8, 0.36)) +
-          tz('M120 230 L120 250', 1, 0.2) + lz(120, 246, 8, 6, 0.1) +
-          `<path d="${[0, 1, 2, 3, 4, 5, 6, 7, 8].map((i) => `M${f(120 + (i % 2 ? 0.7 : -0.7))} ${f(231.5 + i * 2.6)}q${i % 2 ? 1.1 : -1.1} 1 0 2.2`).join('')}" fill="none" stroke="${c.pelo}" stroke-width="0.45" stroke-opacity="0.38" stroke-linecap="round"/>`),
+          tz('M120 230 L120 250', 1, 0.2) + lz(120, 246, 8, 6, 0.1)),
       ].join('');
       anatEspalda = [
         // espalda: el canal de la columna, el trapecio, los omóplatos y los dorsales
@@ -941,21 +959,41 @@ export function dibujarCuerpo3D(pj: Personaje3D, n: Pose3D, op: OpcionesCuerpo):
 
 
   // Pene de él, sin ropa: en 3D para que se vea desde cualquier ángulo.
-  let pene = '', peneAtras = false;
+  // No es una pieza pegada: su forma entra en la silueta del cuerpo (misma piel, mismo contorno).
+  let pene = '', formaPene = '', huevosEntre = '', peneAtras = false;
+  let suaveEn: [number, number, number] | null = null; // dónde se aclara el contorno del cuerpo junto a la base
   if (!pj.femenino && !ropaEl) {
-    const { raiz, punta } = peneDe(T, n), esc0 = ap3(T.pelvis, [120, 274, 7]);
-    const rP = proy(raiz), pP = proy(punta), eP = proy(esc0), lP = proy(ap3(T.pelvis, [124, 274, 7]));
-    const piel2 = oscurecer(c.piel, 0.06), borde2 = c.contorno;
-    // El vello encima de la raíz, los huevos colgando y la verga con su glande, venas y sombra.
-    const enP = (x: number, y: number): [number, number] => { const q = proy(ap3(T.pelvis, [x, y, 11.2])); return [q[0], q[1]]; };
-    const contorno = [enP(112, 257.4), enP(115.5, 255.6), enP(120, 255), enP(124.5, 255.6), enP(128, 257.4), enP(125.4, 262), enP(120, 266.5), enP(114.6, 262)];
-    const vello = [[114, 257.5], [118, 257], [122, 257], [126, 257.5], [116, 260], [120, 259.5], [124, 260], [118, 262.5], [122, 262.5], [120, 265]].map(([x, y]) => enP(x, y));
-    pene = velloPubico(contorno, vello, c.pelo, k) +
-      huevosEnCuerpo([eP[0], eP[1]], [(lP[0] - eP[0]) / 4, (lP[1] - eP[1]) / 4], 6.2 * k, piel2, borde2) +
-      vergaEnCuerpo([rP[0], rP[1]], [pP[0], pP[1]], 8.2 * k, piel2, borde2, n.ereccion ?? 0);
+    // al venirse palpita: en cada apretón da un brinco hacia arriba, se engruesa y los huevos se suben
+    const apr = op.corridaT !== undefined && (op.corrida ?? 0) > 0 ? pulsoDeCorrida(op.corridaT).aprieta * (op.corrida ?? 0) : 0;
+    const { raiz, punta } = peneDe(T, apr > 0 ? { ...n, pene: (n.pene ?? 9) + 11 * apr } : n), esc0 = ap3(T.pelvis, [120, 275 - 2.2 * apr, 15]);
+    const rP = proy(raiz), pP0 = proy(punta), eP = proy(esc0), lP = proy(ap3(T.pelvis, [124, 275 - 2.2 * apr, 15]));
+    // De frente apuntaría directo a quien mira y solo se vería la punta: cuando se acorta, sube hacia la panza
+    // para que siempre se vea casi todo su largo. De lado no cambia.
+    const eR = Math.max(0, Math.min(1, n.ereccion ?? 0));
+    const largoVisto = Math.hypot(pP0[0] - rP[0], pP0[1] - rP[1]), largoMin = 27 * (n.peneLargo ?? 1) * k * 0.82;
+    const subir = eR > 0.4 && largoVisto < largoMin ? Math.sqrt(largoMin * largoMin - largoVisto * largoVisto) * eR : 0;
+    const pP: typeof pP0 = [...pP0] as typeof pP0;
+    pP[1] -= subir;
+    // Los huevos colgando y la verga con su glande y su sombra. Sin vello.
+    const huevos = huevosUnidos([rP[0], rP[1]], [eP[0], eP[1]], [(lP[0] - eP[0]) / 4, (lP[1] - eP[1]) / 4], 6.2 * k, c.piel, c.contorno, `vh${uid}`, pP[0] < rP[0] ? -1 : 1);
+    const verga = vergaUnida([rP[0], rP[1]], [pP[0], pP[1]], 8.6 * k * (1 + 0.1 * apr), c.piel, c.contorno, n.ereccion ?? 0, `vg${uid}`, Math.min(1, (op.corrida ?? 0) * (0.75 + 0.35 * apr)));
+    formaPene = verga.forma;
+    // Los huevos van entre las piernas: de lado, todo va debajo de la línea de la pierna de encima; de frente se ve entero.
+    const deFrenteEl = Math.hypot(lP[0] - eP[0], lP[1] - eP[1]) / (4 * k) > 0.6;
+    // un huevo al fondo, el tronco, y el otro huevo encima de la base
+    const todo = huevos.forma + verga.encima + huevos.encima;
+    if (deFrenteEl) pene = huevos.forma + huevos.encima + verga.encima; // de frente el pene va encima de los huevos
+    // entre las piernas: la línea de la pierna pasa por encima de la base, más suave ahí
+    else { huevosEntre = todo; pene = ''; suaveEn = [rP[0], rP[1], 8 * k]; }
     peneAtras = camZ(punta) < zPelvis - 4;
     // El rastro del otro: se le va poniendo blanca de la punta hacia la base. Poco: un brillo con
     // grumos cerca del glande; mucho: una capa blanca y espesa, un anillo en la base y un hilo que cuelga.
+    // en pleno clímax: los chorros salen de la punta, por encima de todo
+    const puntaV: [number, number] = verga.punta ? [verga.punta[0], verga.punta[1]] : [pP[0], pP[1]];
+    if ((op.escurre ?? 0) > 0) pene += escurridoDe(puntaV, [rP[0], rP[1]], k, op.escurre ?? 0);
+    if ((op.corrida ?? 0) > 0) pene += op.corridaT !== undefined
+      ? chorrosEnCurso([pP[0], pP[1]], [pP[0] - rP[0], pP[1] - rP[1]], k, op.corridaT)
+      : chorrosDe([pP[0], pP[1]], [pP[0] - rP[0], pP[1] - rP[1]], k, op.corrida ?? 0);
     const br = clamp(op.residuo ?? 0, 0, 1);
     if (br > 0.01) {
       const lx = pP[0] - rP[0], ly = pP[1] - rP[1], L2 = Math.hypot(lx, ly) || 1;
@@ -1119,7 +1157,7 @@ export function dibujarCuerpo3D(pj: Personaje3D, n: Pose3D, op: OpcionesCuerpo):
     (el && ropaEl && cerca.length ? `<g clip-path="url(#cm${uid})">${volumen(cerca.map((b) => b.mangaPts), '#000', 0.22, 0.12)}</g>${dobladillos}` : '') +
     '';
 
-  const pielCuerpo = torso + frente.piel.join('');
+  const pielCuerpo = torso + frente.piel.join('') + (peneAtras ? '' : formaPene);
   const colorPie = pj.femenino ? op.ropaElla?.zapatos ?? '#f4efe6' : ropaEl?.zapatos ?? '#3a2f2a';
   const colorSuela = oscurecer(colorPie, -1.1);
 
@@ -1128,7 +1166,7 @@ export function dibujarCuerpo3D(pj: Personaje3D, n: Pose3D, op: OpcionesCuerpo):
     ${['I', 'D'].map((l) => `<radialGradient id="gb${uid}${l}" cx="${l === 'I' ? '35%' : '65%'}" cy="20%" r="85%"><stop offset="0" stop-color="${sombraTop}" stop-opacity="0"/><stop offset="0.55" stop-color="${sombraTop}" stop-opacity="0"/><stop offset="1" stop-color="${sombraTop}" stop-opacity="${busto0 ? 0.85 : 0.5}"/></radialGradient>`).join('')}</defs>`;
   const cabezaAtrasSvg = cabezaLejos ? peloDetras + cuelloAtras + cabeza + peloDelante : '';
   if (op.soloBrazos) return `${defs}${brazosSvg}`;
-  return `${defs}${cabezaAtrasSvg}${cabezaLejos ? '' : peloDetras}${peneAtras ? pene : ''}${unir(atras.piel.join(''), c.piel, c.contorno)}${volAtrasSvg}${unir(atras.pie.join(''), colorPie, oscurecer(colorPie, 0.3), 2)}${unir(suelasAtras.join(''), colorSuela, oscurecer(colorSuela, 0.35), 1.2)}${ropaAtras}` +
-    `${unir(pielCuerpo, c.piel, c.contorno)}<g clip-path="url(#c${uid})">${volCuerpo}${anatFrente}${anatEspalda}${gluteos}${piezaAbajo}${detPiernas}${dedosPies ? tz(dedosPies, 0.8, 0.45, c.contorno) : ''}</g>` +
+  return `${defs}${cabezaAtrasSvg}${cabezaLejos ? '' : peloDetras}${peneAtras ? unir(formaPene, c.piel, c.contorno) + huevosEntre + pene : ''}${unir(atras.piel.join(''), c.piel, c.contorno)}${volAtrasSvg}${unir(atras.pie.join(''), colorPie, oscurecer(colorPie, 0.3), 2)}${unir(suelasAtras.join(''), colorSuela, oscurecer(colorSuela, 0.35), 1.2)}${ropaAtras}` +
+    `${peneAtras ? '' : huevosEntre}${suaveEn && !peneAtras ? contornoSuave(pielCuerpo, c.piel, c.contorno, suaveEn, uid) : unir(pielCuerpo, c.piel, c.contorno)}<g clip-path="url(#c${uid})">${volCuerpo}${anatFrente}${anatEspalda}${gluteos}${piezaAbajo}${detPiernas}${dedosPies ? tz(dedosPies, 0.8, 0.45, c.contorno) : ''}</g>` +
     `${unir(frente.pie.join(''), colorPie, oscurecer(colorPie, 0.3), 2)}${unir(suelas.join(''), colorSuela, oscurecer(colorSuela, 0.35), 1.2)}${ropaTorso}${encajeSvg}${busto}${peneAtras ? '' : pene}${cabezaLejos ? '' : peloDelante}${brazosSvg}${cabezaLejos ? '' : cabeza}`;
 }

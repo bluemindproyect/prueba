@@ -118,6 +118,18 @@ export function minutosTemblor(veces: number, vecesElla: number): number {
 export const temblando = (e: Estado): boolean => ahora(e) < e.cuerpo.temblorHasta;
 export const minutosQueTiemblan = (e: Estado): number => Math.max(0, e.cuerpo.temblorHasta - ahora(e));
 
+type SitioMancha = 'cara' | 'pecho' | 'espalda';
+/** Junta las manchas nuevas con las que ya traías: en el mismo sitio se hace más grande. */
+export function sumarManchas(antes: { donde: SitioMancha; fuerza: number }[], nuevas: [SitioMancha, number][]): { donde: SitioMancha; fuerza: number }[] {
+  let r = [...antes];
+  for (const [donde, veces] of nuevas) {
+    if (veces <= 0) continue;
+    const ya = r.find((m) => m.donde === donde);
+    r = ya ? r.map((m) => (m === ya ? { ...m, fuerza: Math.min(1.6, m.fuerza + 0.3 * veces) } : m)) : [...r, { donde, fuerza: Math.min(1.6, 0.7 + 0.3 * veces) }];
+  }
+  return r;
+}
+
 /** Lo que deja el encuentro con el otro: las manchas, el temblor y lo que pasó con la llamada. */
 export function despuesDelMomento(e: Estado, x: ExtraMomento, otro: string, rng: Rng = Math.random): Estado {
   const n = (t: string) => t.replaceAll('{n}', e.nombre);
@@ -129,6 +141,7 @@ export function despuesDelMomento(e: Estado, x: ExtraMomento, otro: string, rng:
       ...e.cuerpo,
       manchas: e.cuerpo.manchas + afuera,
       cara: e.cuerpo.cara || x.donde.cara > 0,
+      dondeManchas: sumarManchas(e.cuerpo.dondeManchas ?? [], [['cara', x.donde.cara], ['pecho', x.donde.tetas], ['espalda', x.donde.espalda]]),
       adentro: Math.min(100, e.cuerpo.adentro + x.donde.adentro * 35),
       temblorHasta: min > 0 ? Math.max(e.cuerpo.temblorHasta, ahora(e) + min) : e.cuerpo.temblorHasta,
     },

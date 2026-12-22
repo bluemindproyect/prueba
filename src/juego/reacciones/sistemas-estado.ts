@@ -121,6 +121,8 @@ export interface Cuerpo {
   cara: boolean;
   /** cuánto de lo del otro traes adentro (0 a 100): bañarte no lo quita, hay que lavarse ahí abajo */
   adentro: number;
+  /** dónde te quedó encima y qué tanto: se ve sobre ti hasta que te bañes */
+  dondeManchas?: { donde: 'cara' | 'pecho' | 'espalda'; fuerza: number }[];
 }
 
 export interface Bano {

@@ -140,9 +140,19 @@ export function corregir(e: Estado): Estado {
   return anotar(s, VESTIR_NOTA.corregido);
 }
 
+/** Las manchas que se ven sobre ti: dónde cayeron; en partidas viejas, se deducen de cuántas traes. */
+export function manchasVisibles(e: Estado): { donde: 'cara' | 'pecho' | 'espalda'; fuerza: number }[] {
+  const c = e.cuerpo;
+  if (c.dondeManchas && c.dondeManchas.length > 0) return c.dondeManchas;
+  const r: { donde: 'cara' | 'pecho' | 'espalda'; fuerza: number }[] = [];
+  if (c.cara) r.push({ donde: 'cara', fuerza: 1 });
+  if (c.manchas > 0) r.push({ donde: 'pecho', fuerza: Math.min(1.6, 0.6 + 0.25 * c.manchas) });
+  return r;
+}
+
 /** Bañarte: el olor a 0, sin manchas, sin errores (te cambias). */
 export function limpiarCuerpo(e: Estado): Estado {
-  return { ...e, cuerpo: { ...e.cuerpo, manchas: 0, errores: [], marcados: false, sudorReal: 0, sudorFalso: 0, olorDe: null, vistos: [], cara: false } };
+  return { ...e, cuerpo: { ...e.cuerpo, manchas: 0, errores: [], marcados: false, sudorReal: 0, sudorFalso: 0, olorDe: null, vistos: [], cara: false, dondeManchas: [] } };
 }
 
 /* ---------- el baño ---------- */

@@ -28,6 +28,8 @@ import { ELLA_3D, articulaciones3D, contacto3D, hombre3D, poseDeElla, poseDeEl, 
 import { POSTURAS, aEscena, encajar, esPostura, hondoDe } from '../animaciones/animacion-posturas';
 import type { IdPostura } from '../animaciones/animacion-posturas';
 import { climaxElla, lineaDePostura, lineaEnLaBoca } from '../datos/frases-de-posturas';
+import type { GuionEscena, IdPropia } from '../datos/escenas/escenas-tipos';
+import type { PosturaAjuste } from '../ajustes/ajustes';
 import { DONDE_VIENE, LLAMADA_ACTO, PAUSA_EL, PREGUNTA_DONDE, VECES_EL, VECES_ELLA } from '../datos/textos-encuentro';
 import type { DondeViene } from '../datos/textos-encuentro';
 import { YA_VIENE } from '../datos/textos-te-cacha';
@@ -53,7 +55,7 @@ import { Burbuja, Medidor, Pildora, partirLinea } from './hud-del-acto';
 import type { Camara, Foco } from '../escenario/escenario-caminar';
 import { RayosX, VistaDeEl } from './vista-rayos-x';
 import { Detalle } from './vista-detalle';
-import { vergaRayos } from '../cuerpo3d/verga-2d';
+import { PULSO_CORRIDA, PULSOS_CORRIDA, vergaRayos } from '../cuerpo3d/verga-2d';
 import { manchasSvg } from '../cuerpo3d/manchas';
 import { charcoSvg, ondaSvg } from '../cuerpo3d/charco';
 import type { DondeManchas } from '../cuerpo3d/manchas';
@@ -92,7 +94,9 @@ export interface ResiduoFin {
 
 type Fase = 'sube' | 'pasos' | 'decide' | 'frente' | 'parando' | 'mamada';
 /** El acto que eliges tú: los de pie y las posturas (`ajustes.json` → `actos.momento.posturas`). La mamada va aparte (es el minijuego). */
-type ActoMomento = 'cerca' | 'abrazo' | 'beso' | 'depie' | IdPostura;
+type ActoMomento = 'cerca' | 'abrazo' | 'beso' | 'depie' | IdPostura | IdPropia;
+/** Las posturas propias de una escena (sobre su mueble) llevan `x-` al principio. */
+const esPropia = (a: string): a is IdPropia => a.startsWith('x-');
 const ACTOS_MOMENTO: [ActoMomento, string, string][] = [
   ['cerca', '🫦', 'Acercarte'],
   ['abrazo', '🤍', 'Abrazo'],
@@ -101,7 +105,7 @@ const ACTOS_MOMENTO: [ActoMomento, string, string][] = [
   ...(Object.keys(NOMBRE_POSTURA) as IdPostura[]).filter((id) => id in POSTURAS).map((id): [ActoMomento, string, string] => [id, NOMBRE_POSTURA[id][0], NOMBRE_POSTURA[id][1]]),
 ];
 /** Cuánto sube la excitación en cada acto (se multiplica por el ritmo y la intensidad). */
-const SUBE_ACTO: Record<ActoMomento, number> = {
+const SUBE_ACTO: Record<Exclude<ActoMomento, IdPropia>, number> = {
   cerca: 0.25, abrazo: 0.6, beso: 0.8, depie: 1.1,
   perrito: 1.3, misionero: 1.15, piernas: 1.4, encima: 1.35, reves: 1.3, agachada: 1.3, sentada: 1.1, cargada: 1.25,
 };
@@ -232,10 +236,12 @@ interface Props {
   puertaEl?: number;
   /** qué tan probable es que {n} te llame a la mitad (0 = no llama) */
   llamaEl?: number;
+  /** la escena propia de la situación: dónde empieza, sus posturas y lo que se lee */
+  guion?: GuionEscena | null;
   onFin: (final: Final, alcanzado: number, reaccion?: Reaccion, mamada?: ResultadoM, segundos?: number, residuo?: ResiduoFin, veces?: number, vecesElla?: number, extra?: ExtraMomento) => void;
 }
 
-export function Momento({ escena, ancho, capa, x, lugar, otro, nombreEl, etapa, plan, conEl = false, residuo = null, lenceria = null, entra = 0, puertaEl, llamaEl = 0, extra = null, onTapa, camara, foco, onFin }: Props) {
+export function Momento({ escena, ancho, capa, x, lugar, otro, nombreEl, etapa, plan, conEl = false, residuo = null, lenceria = null, entra = 0, puertaEl, llamaEl = 0, guion = null, extra = null, onTapa, camara, foco, onFin }: Props) {
   const [t, setT] = useState(0);
   // Lo más alto que llegó (la ropa no regresa) y cuántas veces terminó él.
   const tope = useRef(0);
@@ -271,7 +277,7 @@ export function Momento({ escena, ancho, capa, x, lugar, otro, nombreEl, etapa, 
   ritmoRef.current = ritmo;
   const [fase, setFase] = useState<Fase>('sube');
   const [desde, setDesde] = useState(0); // segundos desde que cambió la fase
-  const [linea, setLinea] = useState(plan.ya ? YA_VIENE.noParan : plan.publico ? 'Le bajas el pantalón ahí mismo.' : 'Cierras la puerta.');
+  const [linea, setLinea] = useState(guion ? guion.abre.replace(/\{n\}/g, nombreEl).replace(/\{p\}/g, otro.nombre) : plan.ya ? YA_VIENE.noParan : plan.publico ? 'Le bajas el pantalón ahí mismo.' : 'Cierras la puerta.');
   // El rastro del otro: cuándo lo vio él, qué le respondiste y si el globo sigue.
   const [vio, setVio] = useState(false);
   const [globo, setGlobo] = useState(false);
@@ -301,9 +307,15 @@ export function Momento({ escena, ancho, capa, x, lugar, otro, nombreEl, etapa, 
   const puertaEntro = useRef<number | null>(null);
   const [mm, setMm] = useState<EstadoMamada | null>(null);
   // Tú eliges el acto y la intensidad; él termina solo cuando su excitación llega a TERMINA_EN.
-  const [acto, setActo] = useState<ActoMomento>('cerca');
+  const [acto, setActo] = useState<ActoMomento>(guion?.posturas[0]?.id ?? 'cerca');
   const actoRef = useRef<ActoMomento>('cerca');
   actoRef.current = acto;
+  // Las posturas propias de esta escena y las de siempre, vistas igual desde aquí.
+  const guionRef = useRef(guion);
+  guionRef.current = guion;
+  const propiaDe = (a: ActoMomento) => (esPropia(a) ? (guionRef.current?.posturas.find((p) => p.id === a) ?? null) : null);
+  const defDe = (a: ActoMomento): PosturaAjuste | null => (esPropia(a) ? propiaDe(a) : esPostura(a) ? POSTURAS[a] : null);
+  const subeDe = (a: ActoMomento): number => (esPropia(a) ? (propiaDe(a)?.sube ?? 1) : SUBE_ACTO[a]);
   const [enActo, setEnActo] = useState(0); // segundos desde que elegiste el acto
   const [intensidad, setIntensidad] = useState(50);
   const intRef = useRef(50);
@@ -321,6 +333,8 @@ export function Momento({ escena, ancho, capa, x, lugar, otro, nombreEl, etapa, 
   const cuenta = useRef<Record<DondeViene, number>>({ ...DONDE_VACIO });
   // La saca para venirse afuera; la pausa de él después de venirse; tu temblor.
   const fueraHasta = useRef(-1);
+  // cuándo empezó a venirse afuera: con esto él palpita, echa los chorros y luego le escurre
+  const corridaDesde = useRef(-99);
   const pausaHasta = useRef(-1);
   const tiemblaHasta = useRef(-1);
   const pausaEllaHasta = useRef(-1);
@@ -389,7 +403,7 @@ export function Momento({ escena, ancho, capa, x, lugar, otro, nombreEl, etapa, 
       const f = faseRef.current;
       if (f !== 'sube' && f !== 'pasos' && f !== 'frente') return;
       // sube con el ritmo, el acto y la intensidad: más intenso, antes termina él
-      const k = SUBE[ritmoRef.current] * SUBE_ACTO[actoRef.current] * (0.3 + (1.4 * intRef.current) / 100);
+      const k = SUBE[ritmoRef.current] * subeDe(actoRef.current) * (0.3 + (1.4 * intRef.current) / 100);
       // recién venido, por un rato no le sube (la pausa crece con las veces)
       const pausa = segundos.current < pausaHasta.current;
       if (apretaRef.current) {
@@ -397,7 +411,7 @@ export function Momento({ escena, ancho, capa, x, lugar, otro, nombreEl, etapa, 
       } else setT((v) => Math.max(0, v - BAJA * 0.05));
       // tú también subes: con el ritmo, la intensidad y lo que te gusta esa postura
       // cada vez que te vienes quedas más sensible: la siguiente llega más rápido
-      const kE = SUBE[ritmoRef.current] * (GUSTA_ELLA[actoRef.current] ?? 0.5) * (0.3 + (1.4 * intRef.current) / 100) * 1.15 * sensibleDe(vecesEllaRef.current);
+      const kE = SUBE[ritmoRef.current] * (propiaDe(actoRef.current)?.gusta ?? GUSTA_ELLA[actoRef.current] ?? 0.5) * (0.3 + (1.4 * intRef.current) / 100) * 1.15 * sensibleDe(vecesEllaRef.current);
       // mientras te sacude, no te sube: primero respiras
       if (apretaRef.current) {
         if (segundos.current >= pausaEllaHasta.current) setTElla((v) => v + kE * GANA * 0.05);
@@ -425,8 +439,8 @@ export function Momento({ escena, ancho, capa, x, lugar, otro, nombreEl, etapa, 
   useEffect(() => {
     if (t < TERMINA_EN) return;
     const a = actoRef.current;
-    const metida = (a === 'depie' || esPostura(a)) && faseRef.current !== 'decide';
-    const ops = opcionesDonde(metida, esPostura(a) && !!POSTURAS[a].deEspaldas);
+    const metida = (a === 'depie' || !!defDe(a)) && faseRef.current !== 'decide';
+    const ops = opcionesDonde(metida, !!defDe(a)?.deEspaldas);
     const elegido = dondeRef.current && ops.includes(dondeRef.current) ? dondeRef.current : eligeEl(ops);
     const vez = vecesRef.current + 1;
     const cant = cantidadDe(vez);
@@ -434,8 +448,10 @@ export function Momento({ escena, ancho, capa, x, lugar, otro, nombreEl, etapa, 
     cuenta.current = { ...cuenta.current, [elegido]: cuenta.current[elegido] + 1 };
     if (elegido === 'adentro') setLeche((v) => v + cant);
     else {
-      // la saca para venirse afuera
-      if (metida) fueraHasta.current = segundos.current + 1.8;
+      // la saca para venirse afuera: palpita y echa los chorros, y le queda escurriendo un momento
+      const conChorros = elegido !== 'boca';
+      if (conChorros) corridaDesde.current = segundos.current;
+      if (metida) fueraHasta.current = segundos.current + (conChorros ? PULSO_CORRIDA * PULSOS_CORRIDA + 2.2 : 1.8);
       if (elegido === 'boca') escurreHasta.current = segundos.current + 5 + 8 * cant;
       const sitio = MANCHA_DE[elegido];
       if (sitio && cant >= 0.2) {
@@ -458,6 +474,9 @@ export function Momento({ escena, ancho, capa, x, lugar, otro, nombreEl, etapa, 
     fijar((l) => (sabe ? lineaSabe('termina', Math.random).replace(/\{n\}/g, nombreEl) : otraDe(DONDE_VIENE[elegido].lineas, l)), 3);
     navigator.vibrate?.([40, 50, 40, 50, 80]);
     luego(() => setEspasmo(false), 1400);
+    // la primera vez, lo que pasa en esta escena y en ninguna otra
+    const g = guionRef.current;
+    if (g && vez === 1 && !sabe) luego(() => fijar((l) => conNombres(otraDe(g.climax, l)), 4), 2800);
     // de la segunda en adelante: cuánto le salió y cómo quedó
     if (vez >= 2 && !sabe) luego(() => fijar((l) => otraDe(VECES_EL[indiceVeces(vez)], l), 3), 2800);
     if (pausaDe(vez) >= 5 && !sabe) luego(() => fijar((l) => otraDe(PAUSA_EL, l), 3), 5600);
@@ -527,7 +546,7 @@ export function Momento({ escena, ancho, capa, x, lugar, otro, nombreEl, etapa, 
         return;
       }
       const quieto = ya < ll.quietoHasta;
-      let voz = Math.max(0, Math.min(100, ll.voz + subeVoz({ acto: SUBE_ACTO[actoRef.current], ritmo: ritmoRef.current, intensidad: intRef.current, tapada: ll.tapada, quieto, aprieta: apretaRef.current }) * 0.1));
+      let voz = Math.max(0, Math.min(100, ll.voz + subeVoz({ acto: subeDe(actoRef.current), ritmo: ritmoRef.current, intensidad: intRef.current, tapada: ll.tapada, quieto, aprieta: apretaRef.current }) * 0.1));
       let oyo = ll.oyo;
       let dice = ll.dice;
       let preguntas = ll.preguntas;
@@ -724,6 +743,10 @@ export function Momento({ escena, ancho, capa, x, lugar, otro, nombreEl, etapa, 
     navigator.vibrate?.(15);
   };
   const puedeActo = fase === 'sube' || fase === 'pasos' || fase === 'frente';
+  // En una escena propia, sus posturas van primero en la lista.
+  const actos: [ActoMomento, string, string][] = guion
+    ? [...ACTOS_MOMENTO.slice(0, 4), ...guion.posturas.map((p): [ActoMomento, string, string] => [p.id, p.icono, p.nombre]), ...ACTOS_MOMENTO.slice(4)]
+    : ACTOS_MOMENTO;
 
   /** Se arrodilla: entra el minijuego. */
   const empezarMamada = () => {
@@ -792,7 +815,7 @@ export function Momento({ escena, ancho, capa, x, lugar, otro, nombreEl, etapa, 
   // Hablando por teléfono con él adentro: te aguantas.
   const alTelefono = llamada?.fase === 'habla';
   // La postura que elegiste (perrito, misionero, encima…), salvo cuando él entra o ella se aparta.
-  const postura = !separados && fase !== 'decide' && !mamando && esPostura(acto) ? POSTURAS[acto] : null;
+  const postura = !separados && fase !== 'decide' && !mamando ? defDe(acto) : null;
   const depie = !separados && fase !== 'decide' && !mamando && acto === 'depie';
   // El empuje: va y viene con el ritmo y la intensidad.
   const faseEmpuje = enActo * EMPUJE[ritmo] * (0.7 + intensidad / 170);
@@ -901,7 +924,7 @@ export function Momento({ escena, ancho, capa, x, lugar, otro, nombreEl, etapa, 
 
   // Cuánta ropa queda y qué se lee: sube con el termómetro y cambia con el ritmo.
   // ...y lo que pide el acto: para el beso ya sin top, de pie o de perrito sin nada.
-  const tramoActo = acto === 'depie' || esPostura(acto) ? 3 : acto === 'beso' ? 1 : 0;
+  const tramoActo = acto === 'depie' || !!defDe(acto) ? 3 : acto === 'beso' ? 1 : 0;
   const tramo = Math.max(fase4, tramoActo) as Tramo;
   const ropa = ropaDe(tramo);
   const ropaLen: Ropa | null = lenceria ? { tipo: 'bikini', vestido: lenceria.color, sombra: lenceria.encaje, short: lenceria.color, zapatos: ROPA_BIKINI.zapatos } : null;
@@ -941,8 +964,21 @@ export function Momento({ escena, ancho, capa, x, lugar, otro, nombreEl, etapa, 
   // Que embonen: la verga de él llega a la entrada de ella (o a su boca) con lo hondo que pide el vaivén.
   const mamaBoca = mamando && !pasoElFinal;
   const [hMin, hMax] = mamando ? HONDO_MAMADA[profM] : postura?.hondo ?? HONDO_DEPIE;
+  // él viniéndose afuera: palpita y echa los chorros; luego le escurre mientras la tiene afuera
+  const desdeCorrida = segundos.current - corridaDesde.current;
+  const durCorrida = PULSO_CORRIDA * PULSOS_CORRIDA;
+  // si se la vuelve a meter, ya no se ve lo que escurre
+  const sigueAfuera = !penetra || segundos.current < fueraHasta.current;
+  const corridaVista: { corrida?: number; corridaT?: number; escurre?: number } = !desnudoEl
+    ? {}
+    : desdeCorrida >= 0 && desdeCorrida < durCorrida
+      ? { corrida: 1, corridaT: desdeCorrida }
+      : desdeCorrida >= durCorrida && desdeCorrida < durCorrida + 6 && sigueAfuera
+        ? { escurre: Math.min(1, (desdeCorrida - durCorrida) / 1.5) }
+        : {};
   const hondo = mamando ? (mm?.fase === 'corrida' ? hMax : hMin + (hMax - hMin) * env) : seLaMira || segundos.current < fueraHasta.current ? -0.45 : espasmo ? hMax : hondoDe([hMin, hMax], faseEmpuje, intensidad);
-  const subeBase = mamando ? subeM : 0;
+  // sobre un mueble: ella queda a la altura del mueble
+  const subeBase = mamando ? subeM : -(propiaDe(acto)?.alto ?? 0);
   const enc = penetra || mamaBoca
     ? encajar({
         ella: { pj: pjElla, n: poseElla3D, giro: ellaGira, escala: SE },
@@ -1091,14 +1127,15 @@ export function Momento({ escena, ancho, capa, x, lugar, otro, nombreEl, etapa, 
     }
     // En una postura: primero lo que pasa en ella y después se turna con las del tramo.
     let n = 0;
+    const propia = propiaDe(acto);
     // en el teléfono con él, lo que se lee es la llamada: no se turna
-    const otra = (l: string) => (llRef.current?.fase === 'habla' || llRef.current?.fase === 'suena' || segundos.current < fija.current ? l : esPostura(acto) && n++ % 2 === 0 ? lineaDePostura(acto, Math.random, l) : lineaDe(tramo, ritmo, Math.random, l, escena));
+    const otra = (l: string) => (llRef.current?.fase === 'habla' || llRef.current?.fase === 'suena' || segundos.current < fija.current ? l : propia && n++ % 2 === 0 ? conNombres(otraDe(propia.lineas, l)) : guion ? conNombres(otraDe(guion.frases[fase4], l)) : esPostura(acto) && n++ % 2 === 0 ? lineaDePostura(acto, Math.random, l) : lineaDe(tramo, ritmo, Math.random, l, escena));
     // recién calmado: se queda un rato lo que le dijiste
     if (!rastroCara) setLinea(otra);
     const id = window.setInterval(() => setLinea(otra), 5200);
     return () => window.clearInterval(id);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [tramo, ritmo, fase, escena, acto, rastroCara]);
+  }, [tramo, ritmo, fase, escena, acto, rastroCara, guion ? fase4 : 0]);
 
   // Lo que piensas tú se lee unos segundos en lugar de la línea.
   const piensa = pensamiento && segundos.current < pensarHasta.current ? pensamiento : null;
@@ -1222,6 +1259,7 @@ export function Momento({ escena, ancho, capa, x, lugar, otro, nombreEl, etapa, 
                       elev: ELEV,
                       ropaEl: ropaEl3D,
                       residuo: residuoBr,
+                      ...corridaVista,
                     }),
                   }}
                 />
@@ -1458,7 +1496,7 @@ export function Momento({ escena, ancho, capa, x, lugar, otro, nombreEl, etapa, 
             <div className={styles.hudPop} role="group">
               {abierto === 'postura' && (
                 <div className={styles.hudOpciones}>
-                  {ACTOS_MOMENTO.map(([id, ico, nombre]) => (
+                  {actos.map(([id, ico, nombre]) => (
                     <button key={id} type="button" className={cn(styles.hudOpcion, acto === id && !mamando && styles.hudOpcionOn)} aria-pressed={acto === id} onClick={() => { elegirActo(id); setAbierto(null); }} disabled={!puedeActo}>
                       <span aria-hidden>{ico}</span> {nombre}
                     </button>
@@ -1608,7 +1646,7 @@ export function Momento({ escena, ancho, capa, x, lugar, otro, nombreEl, etapa, 
 
           <div className={styles.hudBarra}>
             <Pildora abierto={abierto === 'postura'} onClick={() => setAbierto((a) => (a === 'postura' ? null : 'postura'))} disabled={!puedeActo}>
-              {(ACTOS_MOMENTO.find(([id]) => id === acto) ?? ACTOS_MOMENTO[0])[1]} {(ACTOS_MOMENTO.find(([id]) => id === acto) ?? ACTOS_MOMENTO[0])[2]}
+              {(actos.find(([id]) => id === acto) ?? actos[0])[1]} {(actos.find(([id]) => id === acto) ?? actos[0])[2]}
             </Pildora>
             <Pildora abierto={abierto === 'ritmo'} onClick={() => setAbierto((a) => (a === 'ritmo' ? null : 'ritmo'))}>
               {SUBE_RITMO[ritmo]} {NOMBRE_RITMO[ritmo]}
