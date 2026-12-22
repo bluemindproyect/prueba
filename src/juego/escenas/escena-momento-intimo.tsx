@@ -18,6 +18,7 @@ import { LOOK_EL } from '../datos/datos-lugares-personas-y-tiempos';
 import type { Escena, Look } from '../datos/datos-lugares-personas-y-tiempos';
 import { gestoPorId } from '../caras/caras-lista-de-gestos';
 import type { Gesto } from '../caras/caras-lista-de-gestos';
+import { escurreDeElla, FORMAS_DE_ESCURRIR } from '../cuerpo3d/escurrido';
 import { PISO, esconditeDe } from '../escenario/escenario-cuartos-medidas';
 import type { Final, Plan } from '../reacciones/reacciones-momento-a-solas';
 import { lineaDe, ropaDe } from '../datos/frases-del-momento';
@@ -261,6 +262,8 @@ export function Momento({ escena, ancho, capa, x, lugar, otro, nombreEl, etapa, 
   const [abierto, setAbierto] = useState<'postura' | 'ritmo' | 'rastro' | null>(null);
   // Cuántas veces se vino adentro (se ve por rayos X y le escurre después).
   const [leche, setLeche] = useState(0);
+  // Cuál de las formas de escurrir toca: se sortea otra cada vez que alguien se viene.
+  const [formaEscurre, setFormaEscurre] = useState(() => Math.floor(Math.random() * FORMAS_DE_ESCURRIR));
   // Los rayos X (ver por dentro) y su vista (lo que ve él).
   const [rayos, setRayos] = useState(true);
   const [vista, setVista] = useState(false);
@@ -447,6 +450,7 @@ export function Momento({ escena, ancho, capa, x, lugar, otro, nombreEl, etapa, 
     const vez = vecesRef.current + 1;
     const cant = cantidadDe(vez);
     setVeces(vez);
+    setFormaEscurre(Math.floor(Math.random() * FORMAS_DE_ESCURRIR));
     cuenta.current = { ...cuenta.current, [elegido]: cuenta.current[elegido] + 1 };
     if (elegido === 'adentro') setLeche((v) => v + cant);
     else {
@@ -493,6 +497,7 @@ export function Momento({ escena, ancho, capa, x, lugar, otro, nombreEl, etapa, 
     if (tElla < TERMINA_EN) return;
     const vez = vecesEllaRef.current + 1;
     setVecesElla(vez);
+    setFormaEscurre(Math.floor(Math.random() * FORMAS_DE_ESCURRIR));
     setTElla(rearmeElla(vez - 1));
     setEspasmoElla(true);
     sueltaHasta.current = segundos.current + Math.min(7, 3 + (vez - 1) * 1.2);
@@ -1074,6 +1079,20 @@ export function Momento({ escena, ancho, capa, x, lugar, otro, nombreEl, etapa, 
           __html: dibujarCuerpo3D(pjElla, poseElla3D, { gesto: gestoEllaFinal, uid: `e${uid.current}`, giro: ellaGira, elev: ELEV, ropaElla: ropaElla3D, encaje: encaje3D, intimo: intimoElla }),
         }}
       />
+      {chorrea && (() => {
+        // Lo que le escurre: corre por su pierna y cae en gotas (una de 20 formas, cambia cada vez que alguien se viene).
+        const q = articulaciones3D(pjElla, poseElla3D, ellaGira, ELEV);
+        const e = escurreDeElla({
+          entrada: kElla.entrada,
+          piernas: [{ cadera: q.caderaI, rodilla: q.rodillaI, tobillo: q.tobilloI }, { cadera: q.caderaD, rodilla: q.rodillaD, tobillo: q.tobilloD }],
+          piso: 437 - ellaSube / SE,
+          tipo: leche > 0 ? 'leche' : 'agua',
+          avance: leche > 0 ? 1 : Math.min(1, Math.max(0, (enActo - 4) / 5)),
+          t: enActo,
+          forma: formaEscurre,
+        });
+        return <g pointerEvents="none" dangerouslySetInnerHTML={{ __html: e.svg }} />;
+      })()}
       {manchas.current.length > 0 &&
         (() => {
           const q = articulaciones3D(pjElla, poseElla3D, ellaGira, ELEV);
@@ -1330,28 +1349,11 @@ export function Momento({ escena, ancho, capa, x, lugar, otro, nombreEl, etapa, 
         {/* lo que le chorrea por la pierna y el charco que deja */}
         {chorrea && (() => {
           // desde su entrada hasta el piso; blanco si ya se vino adentro
-          const [gx, gy] = goteo;
-          const largo = Math.max(0, PISO - 3 - gy);
-          const color = leche > 0 ? '#fbfbf6' : '#eef3f6';
+          const [gx] = goteo;
           return (
             <g pointerEvents="none">
               <g dangerouslySetInnerHTML={{ __html: charcoSvg(gx + 2, PISO - 2, charco, leche > 0 ? 'leche' : 'agua', 3) }} />
               {charco > 4 && [0, 1].map((i) => <g key={`o${i}`} className={styles.ondaCharco} style={{ animationDelay: `${0.4 + i * 0.55}s` }} dangerouslySetInnerHTML={{ __html: ondaSvg(gx + 1, PISO - 2, Math.min(charco * 0.6, 10)) }} />)}
-              {largo > 6 && (
-                <path
-                  d={`M${gx.toFixed(1)} ${gy.toFixed(1)} q2.5 ${(largo / 4).toFixed(1)} -0.6 ${(largo / 2).toFixed(1)} q-3 ${(largo / 4).toFixed(1)} 1 ${(largo / 2).toFixed(1)}`}
-                  fill="none"
-                  stroke={color}
-                  strokeOpacity={leche > 0 ? 0.85 : 0.55}
-                  strokeWidth={leche > 0 ? 2.2 : 1.8}
-                  strokeLinecap="round"
-                />
-              )}
-              {[0, 1, 2].map((i) => (
-                <g key={`c${i}`} transform={`translate(${(gx + i * 1.5).toFixed(1)} ${(gy + 3 + i * 4).toFixed(1)})`}>
-                  <ellipse rx="1.5" ry="2.4" fill="#fff" opacity="0.9" className={styles.escurre} style={{ animationDelay: `${i * 0.55}s` }} />
-                </g>
-              ))}
             </g>
           );
         })()}
