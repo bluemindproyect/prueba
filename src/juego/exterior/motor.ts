@@ -16,6 +16,8 @@ export interface Motor {
   /** píxeles CSS del canvas donde cae un punto del mundo; `atras` si queda detrás de la cámara */
   enPantalla(p: V3): { x: number; y: number; atras: boolean };
   ajustar(): void;
+  /** cuántos píxeles por punto como mucho: menos es más rápido en teléfonos lentos */
+  calidad(tope: number): void;
   soltar(): void;
 }
 
@@ -94,13 +96,15 @@ export function crearMotor(canvas: HTMLCanvasElement): Motor | null {
   const uno = identidad(), guardadas: { v: WebGLVertexArrayObject; b: WebGLBuffer }[] = [];
   let vp = identidad();
 
+  let tope = 2;
   const ajustar = (): void => {
-    const k = Math.min(window.devicePixelRatio || 1, 2), w = Math.max(1, Math.round(canvas.clientWidth * k)), h = Math.max(1, Math.round(canvas.clientHeight * k));
+    const k = Math.min(window.devicePixelRatio || 1, tope), w = Math.max(1, Math.round(canvas.clientWidth * k)), h = Math.max(1, Math.round(canvas.clientHeight * k));
     if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; }
   };
 
   return {
     ajustar,
+    calidad(k) { tope = k; },
     subir(malla) {
       const v = gl.createVertexArray(), b = gl.createBuffer();
       gl.bindVertexArray(v); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, malla.datos, gl.STATIC_DRAW);

@@ -192,7 +192,7 @@ function hacerCallejon(o: Obra): LugarFuera {
   f.caja(-5.2, 0, 0.09, 0.11, 3.0, 0.11, '#6f7578', 'liso', este);
   for (const [x, y, w, h, c] of [[1.2, 0.8, 1.7, 0.16, '#d94c97'], [0.55, 0.8, 0.18, 1.0, '#d94c97'], [1.2, 1.6, 1.2, 0.18, '#f0b63c'], [2.0, 0.95, 0.18, 0.8, '#3fa59b'], [1.35, 1.15, 0.5, 0.3, '#3fa59b']] as const) tabla(f, x - 4.9, y, 0, w, h, 0.012, c, 'liso', oeste);
   bote(o, 23.25, -14.9, '#5c6468'); bote(o, 23.25, -14.1, '#3a6f94');
-  return { id: 'callejon', nombre: 'El callejón', entraA: 'callejon', centro: { x: 24.7, z: -6 }, sitios: { puerta: sitio(24.4, -0.9), banqueta: sitio(24.4, 1.7), escondite: sitio(23.6, -9.1, ESTE) } };
+  return { id: 'callejon', nombre: 'El callejón', entraA: 'callejon', centro: { x: 24.7, z: -6 }, sitios: { puerta: sitio(24.4, -0.9), banqueta: sitio(24.4, 1.7), coche: sitio(28.2, PRINCIPAL.orillaNorte, OESTE), escondite: sitio(23.6, -9.1, ESTE) } };
 }
 
 /* ---------- gimnasio ---------- */
