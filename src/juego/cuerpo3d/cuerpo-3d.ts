@@ -945,8 +945,8 @@ export function dibujarCuerpo3D(pj: Personaje3D, n: Pose3D, op: OpcionesCuerpo):
   // No es una pieza pegada: su forma entra en la silueta del cuerpo (misma piel, mismo contorno).
   let pene = '', formaPene = '', huevosEntre = '', peneAtras = false;
   if (!pj.femenino && !ropaEl) {
-    const { raiz, punta } = peneDe(T, n), esc0 = ap3(T.pelvis, [120, 275, 22]);
-    const rP = proy(raiz), pP = proy(punta), eP = proy(esc0), lP = proy(ap3(T.pelvis, [124, 275, 22]));
+    const { raiz, punta } = peneDe(T, n), esc0 = ap3(T.pelvis, [120, 275, 18.5]);
+    const rP = proy(raiz), pP = proy(punta), eP = proy(esc0), lP = proy(ap3(T.pelvis, [124, 275, 18.5]));
     // Los huevos colgando y la verga con su glande y su sombra. Sin vello.
     const huevos = huevosUnidos([rP[0], rP[1]], [eP[0], eP[1]], [(lP[0] - eP[0]) / 4, (lP[1] - eP[1]) / 4], 6.2 * k, c.piel, `vh${uid}`);
     const verga = vergaUnida([rP[0], rP[1]], [pP[0], pP[1]], 8.2 * k, c.piel, c.contorno, n.ereccion ?? 0, `vg${uid}`);
