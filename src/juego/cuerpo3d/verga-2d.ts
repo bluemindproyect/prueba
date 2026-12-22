@@ -266,7 +266,7 @@ export function lecheDeOtro(x: number, y: number, ancho: number, alto: number, c
 }
 
 /** Una pieza que es parte del cuerpo: `forma` se suma a la silueta de él y `encima` son sus detalles. */
-export interface ParteUnida { forma: string; encima: string }
+export interface ParteUnida { forma: string; encima: string; /** dónde quedó dibujada la punta (blanda es más corta y curva) */ punta?: P2 }
 
 /**
  * La verga como parte del cuerpo de él, de `raiz` a `punta` (ya proyectadas). No es una pieza pegada:
@@ -290,6 +290,7 @@ export function vergaUnida(raiz: P2, punta: P2, grueso: number, piel: string, bo
     const k = largo / (L0 || 1);
     const cx = raiz[0] + dx * k, cy = raiz[1] + dy * k, r = g / 2;
     return {
+      punta: [cx, cy],
       forma: '',
       encima:
         `<ellipse cx="${f((raiz[0] + cx) / 2)}" cy="${f((raiz[1] + cy) / 2)}" rx="${f(r * 1.08)}" ry="${f(r * 1.08)}" fill="${piel}"/>` +
@@ -324,6 +325,7 @@ export function vergaUnida(raiz: P2, punta: P2, grueso: number, piel: string, bo
       `C${P(t.xc + (hasta - t.xc) * 0.6, 1.1)} ${P(t.xc + cab * 0.1, 0.96)} ${P(t.xc - cab * 0.35, panzaW(0.8))}Z`
     : '';
   return {
+    punta: pt(largo, 0),
     forma: '', // sin contorno: va encima del cuerpo, sin ninguna línea alrededor
     encima:
       grad(`${id}t`, '#ffffff') + `<mask id="${id}m" maskUnits="userSpaceOnUse" x="-600" y="-600" width="1800" height="1800"><rect x="-600" y="-600" width="1800" height="1800" fill="url(#${id}t)"/></mask><g mask="url(#${id}m)">` +
@@ -511,12 +513,90 @@ export function chorrosEnCurso(punta: P2, dir: P2, k: number, t: number): string
     const L = ultimo ? 6 : 30 * (0.4 + 0.6 * fz), al = ultimo ? 0.5 : 8 * fz + 1, an = 1.4 + 0.9 * fz;
     out += chorroDeLeche(punta, dir, k, L, al, an, j % 2 ? -1.2 : 1.5, cabeza, 7 + j * 13, cola);
   }
-  // el último se queda: escurre de la punta y cuelga
+  // el último se queda: escurre de la punta según hacia dónde apunte
   const fin = (t - (PULSOS_CORRIDA - 1) * PULSO_CORRIDA) / 1.5;
-  if (fin > 0) {
-    const g = Math.min(1, fin);
-    out += `<path d="M${f(punta[0])} ${f(punta[1])} q${f(0.3 * k)} ${f(2 * k * g)} 0 ${f(4 * k * g)}" fill="none" stroke="#f3f0e6" stroke-opacity="0.9" stroke-width="${f(1.2 * k)}" stroke-linecap="round"/>` +
-      `<ellipse cx="${f(punta[0])}" cy="${f(punta[1] + 4.6 * k * g)}" rx="${f(1 * k)}" ry="${f(1.3 * k)}" fill="#f3f0e6" fill-opacity="0.9" stroke="#cfc8b6" stroke-opacity="0.3" stroke-width="0.3"/>`;
+  if (fin > 0) out += escurridoDe(punta, [punta[0] - dir[0], punta[1] - dir[1]], k, Math.min(1, fin));
+  return out;
+}
+
+/** Una tira de leche de ancho variable: orilla transparente, cuerpo, centro espeso y brillo. */
+function hiloLeche(pts: { x: number; y: number; w: number }[]): string {
+  if (pts.length < 2) return '';
+  const lados = pts.map((p, i) => {
+    const a = pts[Math.max(0, i - 1)], b = pts[Math.min(pts.length - 1, i + 1)];
+    const tx = b.x - a.x, ty = b.y - a.y, tl = Math.hypot(tx, ty) || 1;
+    return { nx: -ty / tl, ny: tx / tl };
+  });
+  const forma = (k: number): string => {
+    const ida = pts.map((p, i) => `${f(p.x + lados[i].nx * p.w * k)} ${f(p.y + lados[i].ny * p.w * k)}`);
+    const vuelta = pts.map((p, i) => `${f(p.x - lados[i].nx * p.w * k)} ${f(p.y - lados[i].ny * p.w * k)}`).reverse();
+    return `M${ida.join(' L')} L${vuelta.join(' L')}Z`;
+  };
+  const luz = pts.slice(1, -1).map((p, i) => `${f(p.x + lados[i + 1].nx * p.w * 0.2 - 0.12)} ${f(p.y + lados[i + 1].ny * p.w * 0.2)}`).join(' L');
+  return (
+    `<path d="${forma(0.6)}" fill="#f1ece1" fill-opacity="0.35"/>` +
+    `<path d="${forma(0.45)}" fill="#efe9dc" fill-opacity="0.72"/>` +
+    `<path d="${forma(0.25)}" fill="#f8f5ee" fill-opacity="0.85"/>` +
+    (luz ? `<path d="M${luz}" fill="none" stroke="#fff" stroke-opacity="0.8" stroke-width="${f(Math.max(0.25, Math.max(...pts.map((p) => p.w)) * 0.12))}" stroke-linecap="round"/>` : '')
+  );
+}
+
+/** La gota que se junta al final: más gorda abajo, con su brillito. */
+function gotaLeche(x: number, y: number, r: number): string {
+  return (
+    `<ellipse cx="${f(x)}" cy="${f(y + r * 0.55)}" rx="${f(r * 0.85)}" ry="${f(r * 1.1)}" fill="#f6f2ea" fill-opacity="0.82"/>` +
+    `<ellipse cx="${f(x - r * 0.3)}" cy="${f(y + r * 0.2)}" rx="${f(r * 0.25)}" ry="${f(r * 0.3)}" fill="#fff" fill-opacity="0.85"/>`
+  );
+}
+
+/**
+ * Lo que queda escurriendo del pene después de venirse, según hacia dónde apunta (la gravedad es
+ * siempre hacia abajo de la pantalla):
+ * - apuntando hacia arriba: baja por la parte de abajo del tronco hacia la base y se junta ahí;
+ * - de lado: cuelga un hilo de la punta que se estira y termina en gota;
+ * - hacia abajo: gotea directo de la punta, más largo.
+ * Siempre queda una gotita en la punta. `cuanto` (0 a 1) es cuánto lleva escurriendo.
+ */
+export function escurridoDe(punta: P2, raiz: P2, k: number, cuanto: number): string {
+  const c = Math.max(0, Math.min(1, cuanto));
+  if (c <= 0) return '';
+  const dx = punta[0] - raiz[0], dy = punta[1] - raiz[1], L = Math.hypot(dx, dy) || 1;
+  const ux = dx / L, uy = dy / L;
+  let out = '';
+  if (uy < -0.25 && L > 8 * k) {
+    // apunta hacia arriba: corre por el lado de abajo del tronco, de la punta hacia la base
+    // el lado del tronco que queda hacia abajo de la pantalla
+    const [ox, oy] = ux >= 0 ? [-uy, ux] : [uy, -ux];
+    const r = 3.6 * k, largo = L * 0.8 * c, N = 14;
+    const pts: { x: number; y: number; w: number }[] = [];
+    for (let j = 0; j <= N; j++) {
+      const t = j / N, d = t * largo;
+      const pegado = r * (0.55 + 0.1 * Math.sin(t * 7));
+      pts.push({ x: punta[0] - ux * d + ox * pegado, y: punta[1] - uy * d + oy * pegado, w: k * (1.7 - 0.5 * t + 0.25 * Math.sin(t * 9)) });
+    }
+    out += hiloLeche(pts);
+    const e = pts[pts.length - 1];
+    // donde se junta, cuelga un poco
+    const cuelga = 3 * k * c;
+    out += hiloLeche([{ x: e.x, y: e.y, w: 1.4 * k }, { x: e.x + 0.1 * k, y: e.y + cuelga * 0.6, w: 0.9 * k }, { x: e.x, y: e.y + cuelga, w: 1.1 * k }]) + gotaLeche(e.x, e.y + cuelga, 1.4 * k);
+  } else {
+    // de lado o hacia abajo: cuelga de la punta; mientras más hacia abajo, más largo y más gordo
+    const abajo = Math.max(0, uy);
+    const largo = k * (3 + 9 * c) * (1 + abajo * 0.8);
+    const N = 10, pts: { x: number; y: number; w: number }[] = [];
+    for (let j = 0; j <= N; j++) {
+      const t = j / N;
+      // sale un poco en la dirección del pene y luego cae derecho
+      const sale = (1 - (1 - t) ** 2) * 1.2 * k * (1 - abajo);
+      // se adelgaza en medio (se estira) y se engorda abajo
+      const w = k * (1.5 - 0.8 * Math.sin(Math.PI * t) * c + 0.3 * t);
+      pts.push({ x: punta[0] + ux * sale + Math.sin(t * 3) * 0.15 * k, y: punta[1] + Math.max(0, uy) * sale + t * largo, w });
+    }
+    out += hiloLeche(pts);
+    const e = pts[pts.length - 1];
+    out += gotaLeche(e.x, e.y, k * (1.2 + 0.5 * c));
   }
+  // la gotita que queda en la punta
+  out += gotaLeche(punta[0] + ux * 0.4 * k, punta[1] + uy * 0.4 * k - 0.5 * k, 1.1 * k);
   return out;
 }

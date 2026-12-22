@@ -2,7 +2,7 @@ import type { Gesto } from '../caras/caras-lista-de-gestos';
 import type { Pose, Ropa } from '../chica/chica-cuerpo-ropa-y-poses';
 import type { PoseChico } from '../chico/chico-cuerpo-y-poses';
 import type { Look } from '../datos/datos-lugares-personas-y-tiempos';
-import { chorrosDe, chorrosEnCurso, huevosUnidos, pulsoDeCorrida, vergaUnida } from './verga-2d';
+import { chorrosDe, chorrosEnCurso, escurridoDe, huevosUnidos, pulsoDeCorrida, vergaUnida } from './verga-2d';
 
 /**
  * CUERPO 3D de ella y de él.
@@ -586,6 +586,8 @@ export interface OpcionesCuerpo {
   corrida?: number;
   /** segundos desde que empezó a venirse: con esto palpita y los chorros brotan uno por uno (sin esto, foto fija) */
   corridaT?: number;
+  /** después de venirse: lo que queda escurriendo del pene (0 nada, 1 ya escurrió todo) */
+  escurre?: number;
 }
 
 export function dibujarCuerpo3D(pj: Personaje3D, n: Pose3D, op: OpcionesCuerpo): string {
@@ -987,6 +989,8 @@ export function dibujarCuerpo3D(pj: Personaje3D, n: Pose3D, op: OpcionesCuerpo):
     // El rastro del otro: se le va poniendo blanca de la punta hacia la base. Poco: un brillo con
     // grumos cerca del glande; mucho: una capa blanca y espesa, un anillo en la base y un hilo que cuelga.
     // en pleno clímax: los chorros salen de la punta, por encima de todo
+    const puntaV: [number, number] = verga.punta ? [verga.punta[0], verga.punta[1]] : [pP[0], pP[1]];
+    if ((op.escurre ?? 0) > 0) pene += escurridoDe(puntaV, [rP[0], rP[1]], k, op.escurre ?? 0);
     if ((op.corrida ?? 0) > 0) pene += op.corridaT !== undefined
       ? chorrosEnCurso([pP[0], pP[1]], [pP[0] - rP[0], pP[1] - rP[1]], k, op.corridaT)
       : chorrosDe([pP[0], pP[1]], [pP[0] - rP[0], pP[1] - rP[1]], k, op.corrida ?? 0);
