@@ -968,13 +968,13 @@ export function dibujarCuerpo3D(pj: Personaje3D, n: Pose3D, op: OpcionesCuerpo):
     pP[1] -= subir;
     // Los huevos colgando y la verga con su glande y su sombra. Sin vello.
     const huevos = huevosUnidos([rP[0], rP[1]], [eP[0], eP[1]], [(lP[0] - eP[0]) / 4, (lP[1] - eP[1]) / 4], 6.2 * k, c.piel, c.contorno, `vh${uid}`, pP[0] < rP[0] ? -1 : 1);
-    const verga = vergaUnida([rP[0], rP[1]], [pP[0], pP[1]], 8.6 * k, c.piel, c.contorno, n.ereccion ?? 0, `vg${uid}`, `c${uid}`);
+    const verga = vergaUnida([rP[0], rP[1]], [pP[0], pP[1]], 8.6 * k, c.piel, c.contorno, n.ereccion ?? 0, `vg${uid}`);
     formaPene = verga.forma;
     // Los huevos van entre las piernas: de lado, todo va debajo de la línea de la pierna de encima; de frente se ve entero.
     const deFrenteEl = Math.hypot(lP[0] - eP[0], lP[1] - eP[1]) / (4 * k) > 0.6;
     // un huevo al fondo, el tronco, y el otro huevo encima de la base
     const todo = huevos.forma + verga.encima + huevos.encima;
-    if (deFrenteEl) pene = todo;
+    if (deFrenteEl) pene = huevos.forma + huevos.encima + verga.encima; // de frente el pene va encima de los huevos
     // entre las piernas: la línea de la pierna pasa por encima de la base, más suave ahí
     else { huevosEntre = todo; pene = ''; suaveEn = [rP[0], rP[1], 8 * k]; }
     peneAtras = camZ(punta) < zPelvis - 4;

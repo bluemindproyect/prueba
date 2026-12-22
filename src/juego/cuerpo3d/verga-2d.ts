@@ -274,7 +274,7 @@ export interface ParteUnida { forma: string; encima: string }
  * que en la base no hay línea. `encima` trae solo los detalles: el glande, un borde tenue que nace
  * ya sobre el tronco, la sombra de abajo y el brillo. `id` es un nombre único para su degradado.
  */
-export function vergaUnida(raiz: P2, punta: P2, grueso: number, piel: string, borde: string, ereccion: number, id: string, sombraEn = ''): ParteUnida {
+export function vergaUnida(raiz: P2, punta: P2, grueso: number, piel: string, borde: string, ereccion: number, id: string): ParteUnida {
   const e = Math.max(0, Math.min(1, ereccion));
   const dx = punta[0] - raiz[0], dy = punta[1] - raiz[1];
   const L0 = Math.hypot(dx, dy);
@@ -323,10 +323,6 @@ export function vergaUnida(raiz: P2, punta: P2, grueso: number, piel: string, bo
     forma: '', // sin contorno: va encima del cuerpo, sin ninguna línea alrededor
     encima:
       grad(`${id}t`, '#ffffff') + `<mask id="${id}m" maskUnits="userSpaceOnUse" x="-600" y="-600" width="1800" height="1800"><rect x="-600" y="-600" width="1800" height="1800" fill="url(#${id}t)"/></mask><g mask="url(#${id}m)">` +
-      // la sombra que el tronco echa sobre el cuerpo: lo despega de la piel aunque sean del mismo tono
-      `<filter id="${id}s" x="-40%" y="-40%" width="180%" height="180%"><feGaussianBlur stdDeviation="${f(Math.max(0.8, r * 0.55))}"/></filter>` +
-      // (solo sobre el cuerpo: `sombraEn` es el recorte de la silueta; sin él, no hay sombra)
-      (sombraEn ? `<g clip-path="url(#${sombraEn})"><path d="${tronco}" transform="translate(${f(r * 0.25)} ${f(r * 0.95)})" fill="${mezclar(piel, '#5a2e28', 0.6)}" fill-opacity="0.42" filter="url(#${id}s)"/></g>` : '') +
       // el tronco entero, sólido, con todo su detalle: la panza más oscura, la costura, las venas y el brillo
       `<path d="${tronco}" fill="${tono}"/>` +
       `<filter id="${id}f" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="${f(Math.max(0.5, r * 0.3))}"/></filter><clipPath id="${id}c"><path d="${tronco}"/></clipPath>` +
