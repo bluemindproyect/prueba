@@ -448,11 +448,17 @@ const mezclaHex = (a: string, b: string, t: number): string => {
   const n = (h: string, i: number) => parseInt(h.slice(1 + i * 2, 3 + i * 2), 16);
   return '#' + [0, 1, 2].map((i) => Math.round(n(a, i) + (n(b, i) - n(a, i)) * t).toString(16).padStart(2, '0')).join('');
 };
-/** Como `unir`, pero el contorno se va aclarando alrededor de `en` ([x, y, radio]): junto a la base del pene la línea de la pierna queda tenue. */
-const contornoSuave = (d: string, relleno: string, borde: string, en: [number, number, number], uid: string): string =>
-  `<radialGradient id="cs${uid}" gradientUnits="userSpaceOnUse" cx="${f(en[0])}" cy="${f(en[1])}" r="${f(en[2])}"><stop offset="0" stop-color="#fff" stop-opacity="0.5"/><stop offset="0.6" stop-color="#fff" stop-opacity="0.35"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient>` +
-  `<mask id="cm2${uid}" maskUnits="userSpaceOnUse" x="-600" y="-600" width="1800" height="1800"><rect x="-600" y="-600" width="1800" height="1800" fill="#fff"/><circle cx="${f(en[0])}" cy="${f(en[1])}" r="${f(en[2])}" fill="#000" fill-opacity="1"/><circle cx="${f(en[0])}" cy="${f(en[1])}" r="${f(en[2])}" fill="url(#cs${uid})"/></mask>` +
-  `<g mask="url(#cm2${uid})"><g fill="${borde}" stroke="${borde}" stroke-width="1.7" stroke-linejoin="round">${partes(d)}</g></g><g fill="${relleno}">${partes(d)}</g>`;
+/** Como `unir`, pero el contorno se adelgaza alrededor de `en` ([x, y, radio]): junto a la base del pene la línea de la pierna es más delgada, del mismo color. */
+const contornoSuave = (d: string, relleno: string, borde: string, en: [number, number, number], uid: string): string => {
+  const grad = (id: string, centro: string, orilla: string): string =>
+    `<radialGradient id="${id}" gradientUnits="userSpaceOnUse" cx="${f(en[0])}" cy="${f(en[1])}" r="${f(en[2])}"><stop offset="0" stop-color="${centro}"/><stop offset="0.55" stop-color="${centro}"/><stop offset="1" stop-color="${orilla}"/></radialGradient>`;
+  const mascara = (id: string, fondo: string, g: string): string =>
+    `<mask id="${id}" maskUnits="userSpaceOnUse" x="-600" y="-600" width="1800" height="1800"><rect x="-600" y="-600" width="1800" height="1800" fill="${fondo}"/><circle cx="${f(en[0])}" cy="${f(en[1])}" r="${f(en[2])}" fill="url(#${g})"/></mask>`;
+  const linea = (ancho: number): string => `<g fill="${borde}" stroke="${borde}" stroke-width="${ancho}" stroke-linejoin="round">${partes(d)}</g>`;
+  return grad(`cga${uid}`, '#000', '#fff') + grad(`cgb${uid}`, '#fff', '#000') +
+    mascara(`cma${uid}`, '#fff', `cga${uid}`) + mascara(`cmb${uid}`, '#000', `cgb${uid}`) +
+    `<g mask="url(#cma${uid})">${linea(1.7)}</g><g mask="url(#cmb${uid})">${linea(0.7)}</g><g fill="${relleno}">${partes(d)}</g>`;
+};
 const trazo = (d: string, ancho: number, o: number, color: string): string => `<path d="${d}" fill="none" stroke="${color}" stroke-width="${ancho}" stroke-opacity="${o}" stroke-linecap="round" stroke-linejoin="round"/>`;
 const dosLados = (svg: string): string => `${svg}<g transform="matrix(-1 0 0 1 240 0)">${svg}</g>`;
 const enMedio = (A: Pt, B: Pt, t: number): [number, number] => [lerp(A[0], B[0], t), lerp(A[1], B[1], t)];
