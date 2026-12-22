@@ -16,7 +16,7 @@ export interface Aspecto {
   pendientes?: boolean;
 }
 
-export const ASPECTO_EL: Aspecto = { piel: '#e9bf9b', pelo: '#2b1d14' };
+export const ASPECTO_EL: Aspecto = { piel: '#f7e0cd', pelo: '#2b1d14' };
 export const ASPECTO_ELLA: Aspecto = { piel: '#f4cfb0', pelo: '#33201a', largo: true, estilo: 'coleta', ojos: '#6b4226', labios: '#c97a74', ropa: '#2f6f6a' };
 
 const oscuro = (hex: string): string => {

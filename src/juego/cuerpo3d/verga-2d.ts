@@ -144,23 +144,6 @@ export function vergaDeLado(largo: number, grueso: number, piel: string, borde: 
 }
 
 /**
- * El vello encima de la raíz: un triángulo suave del color de su pelo (`contorno`, ancho arriba y con
- * la punta en la raíz) y pelitos cortos y rizados en `puntos`. Todo ya proyectado; `k` es su escala.
- */
-export function velloPubico(contorno: readonly P2[], puntos: readonly P2[], color: string, k: number): string {
-  const forma = contorno.map(([x, y]) => `${f(x)} ${f(y)}`).join(' L');
-  const pelitos = puntos
-    .map(([x, y], i) => {
-      const s = i % 2 ? 1 : -1;
-      const a = k * (1.2 + ((i * 7) % 5) * 0.22);
-      return `M${f(x)} ${f(y)} q${f(s * a * 0.6)} ${f(-a * 0.3)} ${f(s * a * 0.25)} ${f(-a * 0.8)} q${f(-s * a * 0.3)} ${f(-a * 0.3)} ${f(s * a * 0.1)} ${f(-a * 0.6)}`;
-    })
-    .join(' ');
-  return `<path d="M${forma}Z" fill="${color}" fill-opacity="0.26" stroke="${color}" stroke-opacity="0.16" stroke-width="${f(3 * k)}" stroke-linejoin="round"/>` +
-    `<path d="${pelitos}" fill="none" stroke="${color}" stroke-width="${f(0.42 * k)}" stroke-linecap="round" opacity="0.6"/>`;
-}
-
-/**
  * La parte que entró, vista a través de ella (rayos X): solo el contorno brillante y un relleno
  * apenas, de `a` (la entrada) a `b` (la punta). `grueso` es el diámetro en la escena.
  */
@@ -325,7 +308,8 @@ export function vergaUnida(raiz: P2, punta: P2, grueso: number, piel: string, bo
   const tronco = `M${suave(arriba)} L${suave(abajo.slice().reverse())} Q${P(-r * 2.4, 0)} ${f(arriba[0][0])} ${f(arriba[0][1])}Z`;
   const desde = us.filter((u) => u >= 0.1);
   const g0 = mapa(largo * 0.06, 0), g1 = mapa(largo * 0.34, 0);
-  const linea = (d: string): string => `<path d="M${d}" fill="none" stroke="url(#${id})" stroke-width="0.6" stroke-linecap="round" stroke-linejoin="round"/>`;
+  const tono = mezclar(piel, '#f4b3a6', 0.3); // el tronco, un poco más rosado que el cuerpo
+  const linea = (d: string): string => `<path d="M${d}" fill="none" stroke="url(#${id})" stroke-width="0.9" stroke-linecap="round" stroke-linejoin="round"/>`;
   const p = Math.max(0, Math.min(1, prep));
   const hasta = t.xc + cab * 0.98 * p, pico = cab * 0.2 * t.paso(0.6, 1, p);
   // floja: la piel envuelve el glande
@@ -337,12 +321,14 @@ export function vergaUnida(raiz: P2, punta: P2, grueso: number, piel: string, bo
   return {
     forma: tronco + t.glande + funda,
     encima:
-      `<linearGradient id="${id}" gradientUnits="userSpaceOnUse" x1="${f(g0[0])}" y1="${f(g0[1])}" x2="${f(g1[0])}" y2="${f(g1[1])}"><stop offset="0" stop-color="${borde}" stop-opacity="0"/><stop offset="1" stop-color="${borde}" stop-opacity="0.5"/></linearGradient>` +
-      `<path d="${t.panza}" fill="${mezclar(piel, '#b86a5e', 0.35)}" fill-opacity="0.2"/>` +
+      `<linearGradient id="${id}" gradientUnits="userSpaceOnUse" x1="${f(g0[0])}" y1="${f(g0[1])}" x2="${f(g1[0])}" y2="${f(g1[1])}"><stop offset="0" stop-color="${borde}" stop-opacity="0"/><stop offset="1" stop-color="${borde}" stop-opacity="1"/></linearGradient>` +
+      `<linearGradient id="${id}t" gradientUnits="userSpaceOnUse" x1="${f(g0[0])}" y1="${f(g0[1])}" x2="${f(g1[0])}" y2="${f(g1[1])}"><stop offset="0" stop-color="${tono}" stop-opacity="0"/><stop offset="1" stop-color="${tono}"/></linearGradient>` +
+      `<path d="${tronco}" fill="url(#${id}t)"/>` +
+      `<path d="${t.panza}" fill="${mezclar(piel, '#b86a5e', 0.4)}" fill-opacity="0.32"/>` +
       `<path d="${t.vena}" fill="none" stroke="${mezclar(piel, '#7a6a8a', 0.3)}" stroke-width="${f(Math.max(0.4, r * 0.11))}" stroke-linecap="round" opacity="0.3"/>` +
       linea(suave(desde.map((u) => pt(finL * u, -lomo(u))))) + linea(suave(desde.map((u) => pt(finP * u, panzaW(u))))) +
       `<path d="${t.brillo}" fill="none" stroke="#fff" stroke-opacity="0.28" stroke-width="${f(Math.max(0.6, r * 0.22))}" stroke-linecap="round"/>` +
-      `<path d="${t.glande}" fill="${glandeColor}"/>` +
+      `<path d="${t.glande}" fill="${glandeColor}" stroke="${borde}" stroke-width="0.9" stroke-linejoin="round"/>` +
       `<path d="${t.bajoGlande}" fill="${oscuro}" fill-opacity="0.2"/>` +
       `<path d="${t.orilla}" fill="none" stroke="${oscuro}" stroke-width="${f(Math.max(0.5, r * 0.14))}" stroke-linecap="round" opacity="0.55"/>` +
       `<path d="M${P(xD + cab * 0.28, -0.98)} Q${P(xD + cab * 0.55, -0.98)} ${P(largo - cab * 0.3, -0.62)}" fill="none" stroke="#fff" stroke-opacity="0.4" stroke-width="${f(Math.max(0.6, r * 0.24))}" stroke-linecap="round"/>` +
@@ -362,8 +348,8 @@ export function huevosUnidos(centro: P2, lado: P2, r: number, piel: string, bord
     forma: ovalo(centro[0], centro[1] - r * 0.25, r * 0.8, r * 0.8) + bolas.map(([x, y]) => ovalo(x, y, r * 0.72, r * 0.86)).join(''),
     encima:
       bolas.map(([x, y]) =>
-        `<path d="${ovalo(x, y + r * 0.1, r * 0.66, r * 0.72)}" fill="${rosa}" fill-opacity="0.3"/>` +
-        `<path d="M${f(x - r * 0.7)} ${f(y + r * 0.15)} Q${f(x - r * 0.6)} ${f(y + r * 0.86)} ${f(x)} ${f(y + r * 0.86)} Q${f(x + r * 0.6)} ${f(y + r * 0.86)} ${f(x + r * 0.7)} ${f(y + r * 0.15)}" fill="none" stroke="${borde}" stroke-width="0.6" stroke-linecap="round" opacity="0.4"/>`).join('') +
+        `<path d="${ovalo(x, y + r * 0.1, r * 0.66, r * 0.72)}" fill="${rosa}" fill-opacity="0.55"/>` +
+        `<path d="M${f(x - r * 0.7)} ${f(y + r * 0.15)} Q${f(x - r * 0.6)} ${f(y + r * 0.86)} ${f(x)} ${f(y + r * 0.86)} Q${f(x + r * 0.6)} ${f(y + r * 0.86)} ${f(x + r * 0.7)} ${f(y + r * 0.15)}" fill="none" stroke="${borde}" stroke-width="0.9" stroke-linecap="round" opacity="0.9"/>`).join('') +
       `<path d="M${f(centro[0])} ${f(centro[1] + r * 0.3)} Q${f(centro[0] + r * 0.06)} ${f(centro[1] + r * 0.8)} ${f(centro[0])} ${f(centro[1] + r * 1.3)}" fill="none" stroke="${borde}" stroke-width="0.5" opacity="${f(0.35 * frente)}"/>`,
   };
 }

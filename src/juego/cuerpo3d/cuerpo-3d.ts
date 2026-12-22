@@ -2,7 +2,7 @@ import type { Gesto } from '../caras/caras-lista-de-gestos';
 import type { Pose, Ropa } from '../chica/chica-cuerpo-ropa-y-poses';
 import type { PoseChico } from '../chico/chico-cuerpo-y-poses';
 import type { Look } from '../datos/datos-lugares-personas-y-tiempos';
-import { huevosUnidos, velloPubico, vergaUnida } from './verga-2d';
+import { huevosUnidos, vergaUnida } from './verga-2d';
 
 /**
  * CUERPO 3D de ella y de él.
@@ -855,10 +855,9 @@ export function dibujarCuerpo3D(pj: Personaje3D, n: Pose3D, op: OpcionesCuerpo):
           lz(115.2, 192.5, 3.6, 2.8, 0.13) + lz(115.2, 201.5, 3.6, 2.8, 0.13) + lz(115.3, 210.5, 3.5, 2.8, 0.11) + lz(115.5, 221, 3.3, 4, 0.08) +
           tz(`M${X(-ci + 1.5)} 202 Q${X(-ci + 4)} 213 ${X(-ci + 1.2)} 226`, 2.8, 0.4) + tz(`M${X(-ci + 4.5)} 206 Q${X(-ci + 7.5)} 218 ${X(-ci + 5.5)} 230`, 1, 0.2)) +
           `<ellipse cx="120" cy="226" rx="1.7" ry="2.5" fill="${tF}" fill-opacity="0.75"/>` + tz('M118.2 224.6 Q120 222.6 121.8 224.6', 0.9, 0.5) + tz('M118.6 228.8 Q120 230.2 121.4 228.8', 0.8, 0.45, '#fff')),
-        // bajo vientre: las dos líneas que bajan de la cadera a la ingle y el caminito de vello
+        // bajo vientre: las dos líneas que bajan de la cadera a la ingle (sin vello)
         pieza('pelvis', 12, 'frente', dosLados(tz(`M${X(-ca + 6)} 240 Q${X(-ca + 12)} 255 113.5 266.5`, 1.5, 0.55) + tz(`M${X(-ca + 1.5)} 243 Q${X(-ca + 3.5)} 253 ${X(-ca + 2)} 264`, 2.8, 0.36)) +
-          tz('M120 230 L120 250', 1, 0.2) + lz(120, 246, 8, 6, 0.1) +
-          `<path d="${[0, 1, 2, 3, 4, 5, 6, 7, 8].map((i) => `M${f(120 + (i % 2 ? 0.7 : -0.7))} ${f(231.5 + i * 2.6)}q${i % 2 ? 1.1 : -1.1} 1 0 2.2`).join('')}" fill="none" stroke="${c.pelo}" stroke-width="0.45" stroke-opacity="0.38" stroke-linecap="round"/>`),
+          tz('M120 230 L120 250', 1, 0.2) + lz(120, 246, 8, 6, 0.1)),
       ].join('');
       anatEspalda = [
         // espalda: el canal de la columna, el trapecio, los omóplatos y los dorsales
@@ -948,14 +947,11 @@ export function dibujarCuerpo3D(pj: Personaje3D, n: Pose3D, op: OpcionesCuerpo):
   if (!pj.femenino && !ropaEl) {
     const { raiz, punta } = peneDe(T, n), esc0 = ap3(T.pelvis, [120, 274, 7]);
     const rP = proy(raiz), pP = proy(punta), eP = proy(esc0), lP = proy(ap3(T.pelvis, [124, 274, 7]));
-    // El vello encima de la raíz, los huevos colgando y la verga con su glande, venas y sombra.
-    const enP = (x: number, y: number): [number, number] => { const q = proy(ap3(T.pelvis, [x, y, 11.2])); return [q[0], q[1]]; };
-    const contorno = [enP(112, 257.4), enP(115.5, 255.6), enP(120, 255), enP(124.5, 255.6), enP(128, 257.4), enP(125.4, 262), enP(120, 266.5), enP(114.6, 262)];
-    const vello = [[114, 257.5], [118, 257], [122, 257], [126, 257.5], [116, 260], [120, 259.5], [124, 260], [118, 262.5], [122, 262.5], [120, 265]].map(([x, y]) => enP(x, y));
+    // Los huevos colgando y la verga con su glande y su sombra. Sin vello.
     const huevos = huevosUnidos([eP[0], eP[1]], [(lP[0] - eP[0]) / 4, (lP[1] - eP[1]) / 4], 6.2 * k, c.piel, c.contorno);
     const verga = vergaUnida([rP[0], rP[1]], [pP[0], pP[1]], 8.2 * k, c.piel, c.contorno, n.ereccion ?? 0, `vg${uid}`);
     formaPene = huevos.forma + verga.forma;
-    pene = velloPubico(contorno, vello, c.pelo, k) + huevos.encima + verga.encima;
+    pene = huevos.encima + verga.encima;
     peneAtras = camZ(punta) < zPelvis - 4;
     // El rastro del otro: se le va poniendo blanca de la punta hacia la base. Poco: un brillo con
     // grumos cerca del glande; mucho: una capa blanca y espesa, un anillo en la base y un hilo que cuelga.

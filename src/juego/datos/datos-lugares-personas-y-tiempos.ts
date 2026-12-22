@@ -174,7 +174,7 @@ export function circuloDe(ciclo: number): Persona[] {
         { de: 0, a: 470, lugar: 'hermano-dormitorio', hace: 'dormido' },
         { de: 1110, a: 1440, lugar: 'hermano-dormitorio', hace: 'solo en su cuarto, con el celular' },
       ],
-      look: look('#e3b58e', '#2a1a12', '#3f6f8f', '#2d2d3a'),
+      look: look('#f5dcc8', '#2a1a12', '#3f6f8f', '#2d2d3a'),
     },
     {
       id: 'amigo',
@@ -269,7 +269,7 @@ export const DESCONOCIDOS: readonly Persona[] = [
 ];
 
 export const LOOK_ELLA: Look = { piel: '#f1c7a6', pelo: '#3b1f2b', ropa: '#e0457b', pantalon: '#e0457b', largo: true };
-export const LOOK_EL: Look = { piel: '#e9bf9b', pelo: '#2b1d14', ropa: '#4d6fa8', pantalon: '#2a2f3f' };
+export const LOOK_EL: Look = { piel: '#f7e0cd', pelo: '#2b1d14', ropa: '#4d6fa8', pantalon: '#2a2f3f' };
 /** Él encerrado: el uniforme naranja de la cárcel, o la ropa blanca del psiquiátrico. */
 export const LOOK_PRESO: Look = { ...LOOK_EL, ropa: '#c26b2a', pantalon: '#b05a1f' };
 export const LOOK_INTERNADO: Look = { ...LOOK_EL, ropa: '#efeee6', pantalon: '#d6d4c6' };
