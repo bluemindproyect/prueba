@@ -140,6 +140,21 @@ export function Detalle({ hondo, piel, pielElla, leche, espasmo, ellaViene, moja
         <filter id="dtBlurS" x="-50%" y="-50%" width="200%" height="200%">
           <feGaussianBlur stdDeviation="1.2" />
         </filter>
+        {/* los reflejos: apenas difuminados, para que se vean mojados y no dibujados */}
+        <filter id="dtBrillo" x="-50%" y="-50%" width="200%" height="200%">
+          <feGaussianBlur stdDeviation="0.35" />
+        </filter>
+        {/* texturas: el grano de la piel y los pliegues finitos de los labios de adentro */}
+        <filter id="dtGrano" x="0" y="0" width="100%" height="100%">
+          <feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="2" seed="4" result="n" />
+          <feColorMatrix in="n" type="matrix" values="0 0 0 0 0.3 0 0 0 0 0.3 0 0 0 0 0.3 0 0 0 1.3 -0.55" />
+          <feComposite in2="SourceGraphic" operator="in" />
+        </filter>
+        <filter id="dtPliegue" x="0" y="0" width="100%" height="100%">
+          <feTurbulence type="fractalNoise" baseFrequency="0.3 1.5" numOctaves="2" seed="9" result="n" />
+          <feColorMatrix in="n" type="matrix" values="0 0 0 0 0.25 0 0 0 0 0.25 0 0 0 0 0.25 0 0 0 1.5 -0.63" />
+          <feComposite in2="SourceGraphic" operator="in" />
+        </filter>
         <radialGradient id="dtEl" cx="0.3" cy="0.3" r="0.8">
           <stop offset="0" stopColor={mezclar(piel, '#ffffff', 0.18)} />
           <stop offset="0.75" stopColor={piel} />
@@ -188,8 +203,9 @@ export function Detalle({ hondo, piel, pielElla, leche, espasmo, ellaViene, moja
           <g key={sg}>
             <path d={d} fill={tinta} opacity="0.25" filter="url(#dtBlurS)" transform={`translate(${sg * 1.2} 1.5)`} />
             <path d={d} fill={`url(#dtLabio${sg < 0 ? 'I' : 'D'})`} />
+            <path d={d} fill="#000" filter="url(#dtGrano)" opacity="0.12" />
             <path d={`M${O[0] + sg * 1} ${O[1] + 31} C${O[0] + sg * (rx + 5)} ${O[1] + 14} ${O[0] + sg * (rx + 4)} ${O[1] - 14} ${O[0]} ${O[1] - 30}`} fill="none" stroke={tinta} strokeWidth="2.4" opacity="0.22" filter="url(#dtBlurS)" />
-            <ellipse cx={f(O[0] + sg * (rx + 11))} cy={O[1] - 10} rx="2.4" ry="6" fill="#fff" opacity="0.35" filter="url(#dtBlurS)" />
+            <ellipse cx={f(O[0] + sg * (rx + 11))} cy={O[1] - 10} rx="2" ry="5.5" fill="#fff" opacity={f(0.18 + moja * 0.12)} filter="url(#dtBlurS)" />
           </g>
         );
       })}
@@ -204,14 +220,15 @@ export function Detalle({ hondo, piel, pielElla, leche, espasmo, ellaViene, moja
         return (
           <g key={sg}>
             <path d={d} fill="url(#dtPetalo)" stroke="#a8455a" strokeWidth="0.4" strokeOpacity="0.45" strokeLinejoin="round" />
-            <path d={`M${f(xb - sg * 1.2)} ${f(O[1] - ry * 0.5)} q${f(sg * 1.2)} 4 0 9`} fill="none" stroke="#ffd0d6" strokeWidth="0.6" strokeLinecap="round" opacity={f(0.3 + moja * 0.35)} />
+            <path d={d} fill="#000" filter="url(#dtPliegue)" opacity="0.16" />
+            <path d={`M${f(xb - sg * 1.4)} ${f(O[1] - ry * 0.55)} q${f(sg * 1.5)} 4.5 0 9.5 q${f(sg * 0.5)} -4.5 0 -9.5Z`} fill="#fff" opacity={f(0.25 + moja * 0.35)} filter="url(#dtBrillo)" />
           </g>
         );
       })}
       {/* el capuchón y el clítoris asomando */}
       <path d={`M${O[0] - 6} ${O[1] - 21} Q${O[0]} ${O[1] - 31} ${O[0] + 6} ${O[1] - 21} Q${O[0]} ${O[1] - 25} ${O[0] - 6} ${O[1] - 21} Z`} fill={mezclar(labio, '#ffffff', 0.1)} stroke={tinta} strokeWidth="0.4" strokeOpacity="0.3" opacity="0.9" />
       <ellipse cx={O[0]} cy={O[1] - 20} rx={f(2.1 + moja * 0.6)} ry={f(1.8 + moja * 0.5)} fill="#e0607a" />
-      <circle cx={O[0] - 0.7} cy={O[1] - 20.8} r="0.7" fill="#fff" opacity="0.7" />
+      <circle cx={O[0] - 0.7} cy={O[1] - 20.8} r="0.55" fill="#fff" opacity="0.65" filter="url(#dtBrillo)" />
       {/* la entrada: el borde rosa que se estira y lo oscuro de adentro */}
       <ellipse cx={O[0]} cy={O[1]} rx={f(rx + 2.6)} ry={f(ry + 2.4)} fill="#d8606f" stroke="#a8455a" strokeWidth="0.4" strokeOpacity="0.5" />
       <ellipse cx={O[0]} cy={O[1]} rx={f(rx)} ry={f(ry)} fill="url(#dtHoyo)" />
@@ -221,7 +238,7 @@ export function Detalle({ hondo, piel, pielElla, leche, espasmo, ellaViene, moja
       {/* lo mojado: gotitas y brillos en los labios */}
       {[[-1, -8, 2.6], [1, 3, 2.2], [-1, 13, 1.8], [1, -15, 1.6], [-1, 2, 1.4]].map(([sg, dy, t], i) => (
         <g key={i} opacity={f(0.35 + 0.55 * moja)}>
-          <ellipse cx={f(O[0] + sg * (rx + 4.5))} cy={f(O[1] + dy)} rx={f(t * 0.35)} ry={f(t * 0.8)} fill="#fff" opacity="0.8" />
+          <ellipse cx={f(O[0] + sg * (rx + 4.5))} cy={f(O[1] + dy)} rx={f(t * 0.25)} ry={f(t * 0.75)} fill="#fff" opacity="0.6" filter="url(#dtBrillo)" />
         </g>
       ))}
       {moja > 0.5 && <path d={`M${f(O[0] + 1)} ${f(O[1] + ry + 2)} q-1 ${f(6 * moja)} 0.6 ${f(12 * moja)}`} fill="none" stroke="#e8f4ff" strokeWidth="1.2" strokeLinecap="round" opacity="0.75" />}
@@ -237,7 +254,7 @@ export function Detalle({ hondo, piel, pielElla, leche, espasmo, ellaViene, moja
           <rect x="-1" y={f(-r * 1.1)} width={f(LARGO - Math.min(LARGO * 0.24, GRUESO * 1.25) + 1)} height={f(r * 2.2)} fill="url(#dtCil)" />
         </g>
         {/* brillo mojado sobre el tronco */}
-        <path d={`M${f(raiz[0] + N[0] * r * 0.45)} ${f(raiz[1] + N[1] * r * 0.45)} L${f(O[0] + N[0] * r * 0.45 + D[0] * 2)} ${f(O[1] + N[1] * r * 0.45 + D[1] * 2)}`} stroke="#fff" strokeWidth="0.9" strokeLinecap="round" opacity={f(0.15 + 0.3 * moja)} />
+        <path d={`M${f(raiz[0] + N[0] * r * 0.45)} ${f(raiz[1] + N[1] * r * 0.45)} L${f(O[0] + N[0] * r * 0.45 + D[0] * 2)} ${f(O[1] + N[1] * r * 0.45 + D[1] * 2)}`} stroke="#fff" strokeWidth="0.9" strokeLinecap="round" strokeDasharray="9 4 3 5" opacity={f(0.15 + 0.3 * moja)} filter="url(#dtBrillo)" />
         {embarra > 0.01 && <g dangerouslySetInnerHTML={{ __html: embarrado([O[0], O[1]], raiz, GRUESO, embarra) }} />}
         {/* la sombra que le hacen los labios en la orilla */}
         {dentro && <ellipse cx={f(O[0] + D[0] * 4)} cy={f(O[1] + D[1] * 4)} rx={f(rx + 2)} ry={f(ry * 0.7)} fill={tinta} opacity="0.35" filter="url(#dtBlurS)" />}
@@ -248,7 +265,7 @@ export function Detalle({ hondo, piel, pielElla, leche, espasmo, ellaViene, moja
           <g transform={`translate(${f(D[0] * (sale * 2.4 - mete * 1.2))} ${f(D[1] * (sale * 2.4 - mete * 1.2))})`}>
             <path d={`M${orilla.join(' L')}`} fill="none" stroke="#a8455a" strokeWidth={f(3.4 + sale * 1.4)} strokeOpacity="0.4" strokeLinecap="round" strokeLinejoin="round" />
             <path d={`M${orilla.join(' L')}`} fill="none" stroke="#dc6c7c" strokeWidth={f(2.6 + sale * 1.2)} strokeLinecap="round" strokeLinejoin="round" />
-            <path d={`M${orilla.join(' L')}`} fill="none" stroke="#ffc4cb" strokeWidth="0.7" strokeLinecap="round" opacity={f(0.4 + moja * 0.35)} transform="translate(-0.6 -0.8)" />
+            <path d={`M${orilla.join(' L')}`} fill="none" stroke="#fff" strokeWidth="0.5" strokeLinecap="round" strokeDasharray="5 3 2 4" opacity={f(0.25 + moja * 0.3)} filter="url(#dtBrillo)" transform="translate(-0.6 -0.8)" />
           </g>
         </>
       )}
