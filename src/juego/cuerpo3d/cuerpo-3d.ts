@@ -221,8 +221,8 @@ function puntosDeNalga(pj: Personaje3D, lado: number, extra = 0): V3[] {
 export const ELLA_3D: Personaje3D = geometria({
   id: 'ella', femenino: true, escala: 1,
   c: { piel: '#f4cfb0', sombra: '#e6b794', contorno: '#a27667', pelo: '#2b1d22', peloLuz: '#4a3a58', ojos: '#3a2418', boca: '#b8605a', rubor: '#ee7f86' },
-  medidas: { hombros: 60, bustoAncho: 52, bustoVolumen: 34, cintura: 39, cadera: 70, piernas: 157, nalga: 7 },
-  r: { muslo: [17.5, 14.2, 8], pierna: [8, 7.6, 4.2], pie: [4.2, 3.8, 2.8], brazo: [7, 6.4, 4.6], ante: [4.6, 4.8, 3.3] },
+  medidas: { hombros: 60, bustoAncho: 52, bustoVolumen: 34, cintura: 38, cadera: 76, piernas: 157, nalga: 9 },
+  r: { muslo: [19, 15.4, 8.6], pierna: [8.6, 8.2, 4.4], pie: [4.2, 3.8, 2.8], brazo: [7, 6.4, 4.6], ante: [4.6, 4.8, 3.3] },
 });
 
 const hombres = new Map<string, Personaje3D>();
@@ -299,8 +299,8 @@ const PERFIL_EL: Record<'muslo' | 'pierna' | 'brazo' | 'ante', Perfil> = {
   ante: [[0, 5.6], [0.15, 6.4], [0.35, 6.2], [0.6, 5], [0.82, 4.1], [1, 3.9]],
 };
 const PERFIL_ELLA: typeof PERFIL_EL = {
-  muslo: [[0, 17.5, 0], [0.12, 18.4, 0.3], [0.3, 17.4, 1], [0.5, 14.8, 0.8], [0.7, 11.4, 0.4], [0.88, 8.8, 0.5], [1, 8, 0.8]],
-  pierna: [[0, 8, 0.8], [0.1, 7.6, 0], [0.28, 8.6, -2.2], [0.45, 7.6, -1.7], [0.62, 5.8, -0.6], [0.8, 4.5, 0], [1, 4, 0]],
+  muslo: [[0, 19, 0], [0.12, 20, 0.3], [0.3, 19, 1], [0.5, 16.2, 0.8], [0.7, 12.4, 0.4], [0.88, 9.4, 0.5], [1, 8.6, 0.8]],
+  pierna: [[0, 8.6, 0.8], [0.1, 8.2, 0], [0.28, 9.6, -2.6], [0.45, 8.6, -2], [0.62, 6.3, -0.7], [0.8, 4.7, 0], [1, 4.2, 0]],
   brazo: [[0, 6.6], [0.12, 7], [0.3, 6.6], [0.5, 6.2], [0.7, 5.6], [0.88, 4.9], [1, 4.6]],
   ante: [[0, 4.6], [0.15, 5], [0.35, 4.8], [0.6, 4], [0.82, 3.4], [1, 3.3]],
 };
