@@ -372,3 +372,48 @@ export function escurreDeElla(op: EscurreOp): Escurrido {
   }
   return { svg, cae };
 }
+
+export interface CaminoEscurre {
+  tipo: TipoEscurre;
+  grueso: number;
+  /** 0 a 1: qué tanto del camino lleva recorrido */
+  avance: number;
+  /** segundos: mueve la gota que cuelga */
+  t: number;
+  semilla: number;
+  /** cada cuántos segundos suelta una gota desde la punta (0: no gotea) */
+  ritmo: number;
+  gota: number;
+  cuelga: number;
+  piso: number;
+}
+
+/**
+ * El mismo líquido, pero por un camino dado (la comisura de su boca y la barbilla, por ejemplo):
+ * rastro mojado, lo espeso adelante, la gota gorda en la punta y las que se sueltan y caen.
+ */
+export function escurrePorCamino(camino: readonly P[], op: CaminoEscurre): string {
+  if (camino.length < 2) return '';
+  const tramos = camino.slice(1).map((q, i) => Math.hypot(q[0] - camino[i][0], q[1] - camino[i][1]));
+  const total = tramos.reduce((a, b) => a + b, 0);
+  const hasta = total * suave(limita(op.avance));
+  if (hasta < 0.5) return '';
+  const pasos = 8, fase = fijo(op.semilla, 3) * 6.28;
+  const centro: P[] = [], ancho: number[] = [];
+  for (let i = 0; i <= pasos; i++) {
+    const v = i / pasos;
+    let d = hasta * v, k = 0;
+    while (k < tramos.length - 1 && d > tramos[k]) { d -= tramos[k]; k++; }
+    const u = tramos[k] > 0 ? Math.min(1, d / tramos[k]) : 0;
+    const a = camino[k], b = camino[k + 1];
+    centro.push([a[0] + (b[0] - a[0]) * u + Math.sin(v * 5 + fase) * op.grueso * 0.16 * v, a[1] + (b[1] - a[1]) * u]);
+    ancho.push(op.grueso * (0.55 + 0.45 * v ** 1.4));
+  }
+  const fin = centro[pasos];
+  let svg = pintaChorrito({ centro, ancho, fin }, op.tipo, op.grueso * 0.72, op.semilla);
+  if (op.ritmo > 0 && op.avance >= 0.9) {
+    const fo: Forma = { pierna: 0, largo: 0, grueso: op.grueso, ondas: 1, ritmo: op.ritmo, gota: op.gota, cuelga: op.cuelga };
+    svg += gotaQueCae(fin[0], fin[1], op.piso, fo, op.tipo, (op.t / op.ritmo + fijo(op.semilla, 7)) % 1, op.ritmo, 1);
+  }
+  return svg;
+}
