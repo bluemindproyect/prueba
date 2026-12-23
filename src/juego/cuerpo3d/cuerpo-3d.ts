@@ -162,7 +162,7 @@ function geometria(pj: Omit<Personaje3D, 'FILAS' | 'CADERA_X' | 'HOMBRO_X' | 'L'
   // se va atrás la otra mitad). La subida desde la cintura es una curva suave (`k` crece de a poco), no una cuña; lo
   // redondo de abajo lo ponen las dos nalgas (`puntosDeNalga`).
   const na = m.nalga ?? 0;
-  const BASE: [number, number, number, number][] = [[238, ca - 2.5, 14.2, -0.3], [248, ca - 0.3, 16.4, -2.4], [256, ca, 17.6, -3.4], [264, ca - 1.2, 17.6, -3.6], [270, ca * 0.68, 14.5, -3.4], [275, 7, 8, -3]];
+  const BASE: [number, number, number, number][] = [[238, ca - 1.4, 14.6, -0.6], [246, ca, 16.8, -2.6], [254, ca - 0.5, 17.6, -3.4], [262, ca - 2.6, 17.2, -3.6], [270, ca * 0.66, 14.2, -3.4], [275, 7, 8, -3]];
   const tras = (y: number): Fila => {
     let i = 0;
     while (i < BASE.length - 2 && y > BASE[i + 1][0]) i++;
@@ -178,7 +178,7 @@ function geometria(pj: Omit<Personaje3D, 'FILAS' | 'CADERA_X' | 'HOMBRO_X' | 'L'
     ['pecho', 142, 17, 10, -3], ['pecho', 146, ho - 3.5, 11, -2.5], ['pecho', 152, ho, 12, -1.5],
     ['pecho', 160, lerp(ho, bu, 0.5), 12.4 + v * 0.05, v * 0.05], ['pecho', 168, lerp(ho, bu, 0.8) + 0.5, 12.2 + v * 0.14, v * 0.14], ['pecho', 175, bu + 0.5, 12 + v * 0.21, v * 0.21],
     ['pecho', 181, bu, 12 + v * 0.215, v * 0.215], ['pecho', 186, lerp(bu, ci, 0.3), 11.8 + v * 0.14, v * 0.13], ['pecho', 191, lerp(bu, ci, 0.55), 11.4 + v * 0.03, 1 + v * 0.02],
-    ['cintura', 200, ci + 0.8, 10.3, 1.8], ['cintura', 208, ci, 10, 2.2], ['cintura', 216, ci + 1.2, 10.6, 2], ['cintura', 226, lerp(ci, ca, 0.42), 12, 1.2],
+    ['cintura', 200, ci + 0.8, 10.3, 1.8], ['cintura', 208, ci, 10, 2.2], ['cintura', 216, ci + 2, 10.8, 2], ['cintura', 226, lerp(ci, ca, 0.6), 12.4, 1.2],
     ...[238, 243, 248, 252, 256, 260, 264, 270, 275].map(tras),
   ] : [
     // Él: el trapecio baja del cuello al hombro, el pecho sale a la altura de los pectorales, la
@@ -191,7 +191,7 @@ function geometria(pj: Omit<Personaje3D, 'FILAS' | 'CADERA_X' | 'HOMBRO_X' | 'L'
   ];
   return {
     ...pj, FILAS,
-    CADERA_X: ca - pj.r.muslo[0],
+    CADERA_X: ca - pj.r.muslo[0] - (pj.femenino ? 3 : 0),
     HOMBRO_X: ho - (pj.femenino ? 4 : 4.5),
     L: { muslo: m.piernas * 0.53, espinilla: m.piernas * 0.47, pie: pj.femenino ? 16 : 18, dedos: 8, brazo: pj.femenino ? 58 : 61, antebrazo: pj.femenino ? 50 : 53, mano: pj.femenino ? 25 : 27 },
   };
@@ -206,7 +206,7 @@ function puntosDeNalga(pj: Personaje3D, lado: number, extra = 0): V3[] {
   const na = pj.medidas.nalga ?? 0;
   if (na <= 0) return [];
   const ca = pj.medidas.cadera / 2;
-  const cx = 120 + lado * ca * 0.43, cy = 259, cz = -(9 + na * 0.7);
+  const cx = 120 + lado * ca * 0.43, cy = 256, cz = -(9 + na * 0.7);
   const rx = ca * 0.56 + extra, ry = 16.5 + extra, rz = 9 + na * 0.9 + extra;
   const pts: V3[] = [];
   for (let i = 1; i < 8; i++) {
@@ -221,8 +221,8 @@ function puntosDeNalga(pj: Personaje3D, lado: number, extra = 0): V3[] {
 export const ELLA_3D: Personaje3D = geometria({
   id: 'ella', femenino: true, escala: 1,
   c: { piel: '#f4cfb0', sombra: '#e6b794', contorno: '#a27667', pelo: '#2b1d22', peloLuz: '#4a3a58', ojos: '#3a2418', boca: '#b8605a', rubor: '#ee7f86' },
-  medidas: { hombros: 60, bustoAncho: 52, bustoVolumen: 34, cintura: 39, cadera: 72, piernas: 157, nalga: 6 },
-  r: { muslo: [17.2, 14.4, 9.2], pierna: [9.2, 8.4, 4.3], pie: [4.2, 3.8, 2.8], brazo: [7, 6.4, 4.6], ante: [4.6, 4.8, 3.3] },
+  medidas: { hombros: 60, bustoAncho: 52, bustoVolumen: 34, cintura: 39, cadera: 66, piernas: 157, nalga: 8 },
+  r: { muslo: [15.2, 12.8, 8.8], pierna: [9.2, 8.4, 4.3], pie: [4.2, 3.8, 2.8], brazo: [7, 6.4, 4.6], ante: [4.6, 4.8, 3.3] },
 });
 
 const hombres = new Map<string, Personaje3D>();
@@ -299,8 +299,8 @@ const PERFIL_EL: Record<'muslo' | 'pierna' | 'brazo' | 'ante', Perfil> = {
   ante: [[0, 5.6], [0.15, 6.4], [0.35, 6.2], [0.6, 5], [0.82, 4.1], [1, 3.9]],
 };
 const PERFIL_ELLA: typeof PERFIL_EL = {
-  muslo: [[0, 17.2, 0], [0.12, 17.6, 0.3], [0.3, 16.6, 0.8], [0.5, 14.6, 0.7], [0.7, 12.2, 0.4], [0.88, 10, 0.5], [1, 9.2, 0.8]],
-  pierna: [[0, 9.2, 0.8], [0.1, 8.8, 0], [0.28, 9.2, -1.8], [0.45, 8.4, -1.5], [0.62, 6.5, -0.6], [0.8, 5, 0], [1, 4.3, 0]],
+  muslo: [[0, 15.2, 0], [0.12, 15.4, 0.3], [0.3, 14.2, 0.8], [0.5, 12.6, 0.7], [0.7, 10.8, 0.4], [0.88, 9.4, 0.5], [1, 8.8, 0.8]],
+  pierna: [[0, 8.8, 0.8], [0.1, 8.8, 0], [0.28, 9.2, -1.8], [0.45, 8.4, -1.5], [0.62, 6.5, -0.6], [0.8, 5, 0], [1, 4.3, 0]],
   brazo: [[0, 6.6], [0.12, 7], [0.3, 6.6], [0.5, 6.2], [0.7, 5.6], [0.88, 4.9], [1, 4.6]],
   ante: [[0, 4.6], [0.15, 5], [0.35, 4.8], [0.6, 4], [0.82, 3.4], [1, 3.3]],
 };
