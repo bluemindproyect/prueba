@@ -638,6 +638,8 @@ export interface OpcionesCuerpo {
 
 
 export function dibujarCuerpo3D(pj: Personaje3D, n: Pose3D, op: OpcionesCuerpo): string {
+  // La chica anterior se quitó del juego: no se dibuja hasta que esté lista la nueva modelo.
+  if (pj.femenino) return '';
   const uid = op.uid;
   const c = pj.c, k = pj.escala;
   // El filtro que esfuma los contornos, y `unir` ya con él.
