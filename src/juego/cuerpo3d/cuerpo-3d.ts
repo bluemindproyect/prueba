@@ -206,14 +206,15 @@ function puntosDeNalga(pj: Personaje3D, lado: number, extra = 0): V3[] {
   const na = pj.medidas.nalga ?? 0;
   if (na <= 0) return [];
   const ca = pj.medidas.cadera / 2;
-  const cx = 120 + lado * ca * 0.43, cy = 256, cz = -(9 + na * 0.7);
-  const rx = ca * 0.56 + extra, ry = 16.5 + extra, rz = 9 + na * 0.9 + extra;
+  // Medidas sacadas del modelo de referencia: cada nalga es casi un círculo, alta y pegada a la otra.
+  const cx = 120 + lado * ca * 0.47, cy = 250, cz = -(4 + na * 0.5);
+  const rx = ca * 0.5 + extra, ry = 15.5 + extra, rz = 9 + na * 0.7 + extra;
   const pts: V3[] = [];
   for (let i = 1; i < 8; i++) {
     const la = (i / 8) * Math.PI, sy = Math.cos(la), r = Math.sin(la);
-    for (let j = 0; j < 14; j++) { const lo = (j / 14) * Math.PI * 2; pts.push([cx + rx * r * Math.cos(lo), cy - (sy > 0 ? ry * 1.25 : ry) * sy, cz + rz * r * Math.sin(lo)]); }
+    for (let j = 0; j < 14; j++) { const lo = (j / 14) * Math.PI * 2; pts.push([cx + rx * r * Math.cos(lo), cy - (sy > 0 ? ry * 1.1 : ry) * sy, cz + rz * r * Math.sin(lo)]); }
   }
-  pts.push([cx, cy - ry * 1.25, cz], [cx, cy + ry, cz]);
+  pts.push([cx, cy - ry * 1.1, cz], [cx, cy + ry, cz]);
   return pts;
 }
 
@@ -866,10 +867,10 @@ export function dibujarCuerpo3D(pj: Personaje3D, n: Pose3D, op: OpcionesCuerpo):
       (busto0 ? (() => { const nx = cx + s * rx * 0.1, ny = cyB + ry * 0.16; return `<ellipse cx="${f(nx)}" cy="${f(ny)}" rx="4.3" ry="4" fill="#d79a89" fill-opacity="0.75" ${fs}/><ellipse cx="${f(nx)}" cy="${f(ny)}" rx="2.7" ry="2.5" fill="#cf8b7b" fill-opacity="0.75"/><circle cx="${f(nx)}" cy="${f(ny)}" r="1.45" fill="#b26a5c"/><circle cx="${f(nx - 0.5)}" cy="${f(ny - 0.55)}" r="0.45" fill="#fff" fill-opacity="0.55"/>`; })() : '');
   }).join('') + `<path d="M120 ${f(cyB - ry * 0.05)}L120 ${f(cyB + ry * 0.5)}" stroke="${sombraTop}" stroke-width="1.4" stroke-opacity="0.55" stroke-linecap="round" ${fs}/>`);
   const naP = pj.medidas.nalga ?? 0, zNalga = -16 - naP * 0.9;
-  const gluteos = pieza('pelvis', zNalga, 'espalda', [-1, 1].map((s) => `<ellipse cx="${f(120 + s * ca * 0.48)}" cy="${f(258 + naP * 0.4)}" rx="${f(ca * 0.5)}" ry="${f(15 + naP * 0.2)}" fill="url(#gb${uid}${s < 0 ? 'I' : 'D'})" ${fs}/>` +
+  const gluteos = pieza('pelvis', zNalga, 'espalda', [-1, 1].map((s) => `<ellipse cx="${f(120 + s * ca * 0.48)}" cy="250" rx="${f(ca * 0.5)}" ry="15.5" fill="url(#gb${uid}${s < 0 ? 'I' : 'D'})" ${fs}/>` +
     // el brillo de cada nalga, arriba y hacia afuera, y la sombra donde se juntan
-    `<ellipse cx="${f(120 + s * ca * 0.62)}" cy="252" rx="${f(ca * 0.2)}" ry="5.5" fill="#fff" fill-opacity="${pj.femenino ? 0.15 : 0.07}" ${fs}/>`).join('') +
-    `<path d="M120 246 Q118.5 262 120 276" stroke="${S}" stroke-width="3.4" stroke-opacity="0.45" fill="none" ${fs}/>`, pj.femenino ? 1 : ropaEl ? 0 : 0.8);
+    `<ellipse cx="${f(120 + s * ca * 0.62)}" cy="245" rx="${f(ca * 0.2)}" ry="5.5" fill="#fff" fill-opacity="${pj.femenino ? 0.15 : 0.07}" ${fs}/>`).join('') +
+    `<path d="M120 238 Q118.5 252 120 266" stroke="${S}" stroke-width="3.4" stroke-opacity="0.45" fill="none" ${fs}/>`, pj.femenino ? 1 : ropaEl ? 0 : 0.8);
 
   // ANATOMÍA: lo que hace que el torso se lea como un cuerpo y no como un tubo. La de él marca el
   // músculo; la de ella es más suave: clavículas, costillas apenas, cintura, ombligo, cadera y espalda. Formas suaves
@@ -926,9 +927,9 @@ export function dibujarCuerpo3D(pj: Personaje3D, n: Pose3D, op: OpcionesCuerpo):
         pieza('cintura', -10.5, 'espalda', suave('M118.6 198 L121.4 198 L121.2 238 L118.8 238Z', 0.4) + tz('M120 200 L120 236', 0.9, 0.5) +
           dosLados(lz(113.4, 216, 3.4, 13, 0.07) + tz(`M${X(-ci + 1.5)} 202 Q${X(-ci + 4)} 213 ${X(-ci + 1.2)} 226`, 2.8, 0.4))),
         // la raya, los hoyuelos de arriba, el pliegue bajo cada nalga y el hueco del costado
-        pieza('pelvis', zNalga, 'espalda', tz('M120 247 Q119.5 259 120 273', 1.7, 0.85) + tz('M112.4 240.4 L120 247.6 L127.6 240.4', 0.9, 0.24) +
-          `<ellipse cx="112" cy="240" rx="1.6" ry="1.2" fill="${S}"/><ellipse cx="128" cy="240" rx="1.6" ry="1.2" fill="${S}"/>` +
-          dosLados(tz(`M119 272 Q110 278 ${X(-ca + 7)} 270`, 1.8, 0.55) + tz(`M${X(-ca + 1.5)} 243 Q${X(-ca + 3.5)} 253 ${X(-ca + 2)} 264`, 2.8, 0.36) +
+        pieza('pelvis', zNalga, 'espalda', tz('M120 237 Q119.4 252 120 266', 1.7, 0.85) + tz('M113 231 L120 237.6 L127 231', 0.9, 0.24) +
+          `<ellipse cx="112.6" cy="230.6" rx="1.6" ry="1.2" fill="${S}"/><ellipse cx="127.4" cy="230.6" rx="1.6" ry="1.2" fill="${S}"/>` +
+          dosLados(tz(`M119.4 258 Q113 267 ${X(-ca * 0.47)} 266 Q${X(-ca * 0.8)} 265 ${X(-ca + 2.5)} 256`, 1.5, 0.8) + tz(`M${X(-ca + 1.5)} 243 Q${X(-ca + 3.5)} 253 ${X(-ca + 2)} 264`, 2.8, 0.36) +
             `<ellipse cx="${X(-ca * 0.74)}" cy="257" rx="3.4" ry="8" fill="${tA}" fill-opacity="0.12" ${fs}/>`)),
       ].join('');
     }
@@ -957,9 +958,9 @@ export function dibujarCuerpo3D(pj: Personaje3D, n: Pose3D, op: OpcionesCuerpo):
         pieza('cintura', -10, 'espalda', suave('M118.8 198 L121.2 198 L121 232 L119 232Z', 0.4) + tz('M120 200 L120 230', 1.1, 0.5) +
           dosLados(tz(`M${X(-ci + 1.5)} 202 Q${X(-ci + 4)} 213 ${X(-ci + 1.2)} 226`, 2.6, 0.38) + lz(114.6, 214, 2.8, 11, 0.08))),
         // la raya, los hoyuelos, el pliegue bajo cada nalga
-        pieza('pelvis', -19, 'espalda', tz('M120 247 Q119.5 259 120 273', 1.7, 0.85) + tz('M112.4 240.4 L120 247.6 L127.6 240.4', 0.9, 0.2) +
-          `<ellipse cx="112" cy="240" rx="1.6" ry="1.2" fill="${S}"/><ellipse cx="128" cy="240" rx="1.6" ry="1.2" fill="${S}"/>` +
-          dosLados(tz(`M119 272 Q110 278.5 ${X(-ca + 6)} 270`, 1.8, 0.55) + tz(`M${X(-ca + 1.5)} 243 Q${X(-ca + 3.5)} 253 ${X(-ca + 2)} 264`, 2.8, 0.34))),
+        pieza('pelvis', -19, 'espalda', tz('M120 237 Q119.4 252 120 266', 1.7, 0.85) + tz('M113 231 L120 237.6 L127 231', 0.9, 0.2) +
+          `<ellipse cx="112.6" cy="230.6" rx="1.6" ry="1.2" fill="${S}"/><ellipse cx="127.4" cy="230.6" rx="1.6" ry="1.2" fill="${S}"/>` +
+          dosLados(tz(`M119.4 258 Q113 267 ${X(-ca * 0.47)} 266 Q${X(-ca * 0.8)} 265 ${X(-ca + 2.5)} 256`, 1.5, 0.8) + tz(`M${X(-ca + 1.5)} 243 Q${X(-ca + 3.5)} 253 ${X(-ca + 2)} 264`, 2.8, 0.34))),
       ].join('');
     }
     // PIERNAS: de frente la rótula, la espinilla y el tobillo; por atrás la corva, la pantorrilla y el talón de Aquiles.
