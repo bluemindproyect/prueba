@@ -39,7 +39,7 @@ export function AppContactos(props: PropsApp) {
   // Los contactos que ya tienen historial conservan sus datos; los demás se muestran
   // como fichas básicas para que no desaparezcan de la agenda.
   const faltantes: Contacto[] = personas(e.ciclo)
-    .filter((p) => !e.muertos.includes(p.id) && !e.contactos.some((c) => c.id === p.id || c.persona === p.id))
+    .filter((p) => !e.contactos.some((c) => c.id === p.id || c.persona === p.id))
     .map((p) => ({
       id: p.id,
       nombre: p.nombre,
@@ -55,7 +55,7 @@ export function AppContactos(props: PropsApp) {
       historial: [],
       archivado: false,
       candado: false,
-      muerto: false,
+      muerto: e.muertos.includes(p.id),
       congelado: false,
       aporteQuiebre: 0,
       favorDebe: 0,
