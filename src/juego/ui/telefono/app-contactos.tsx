@@ -146,7 +146,7 @@ export function AppContactos(props: PropsApp) {
 }
 
 /** La ficha de un contacto: quién es, qué vio, qué pide y qué puedes hacer. */
-function Ficha({ c, e, hacer, abrir, setSub }: PropsApp & { c: Contacto }) {
+function Ficha({ c, e, hacer, abrir, setSub, invitar }: PropsApp & { c: Contacto }) {
   const t = ahora(e);
   const cos = disponibles(e, c.id);
   const fav = cuenta(e, c.id).favores;
@@ -177,9 +177,16 @@ function Ficha({ c, e, hacer, abrir, setSub }: PropsApp & { c: Contacto }) {
         {!c.muerto && (
           <div className={styles.botones} style={{ justifyContent: 'center' }}>
             {!FIJO(c) && (
-              <button type="button" className={cn(styles.boton, styles.botonLleno)} onClick={() => abrir('mensajes', c.id)}>
-                {CONTACTOS_TEL.mensaje}
-              </button>
+              <>
+                <button type="button" className={cn(styles.boton, styles.botonLleno)} onClick={() => abrir('mensajes', c.id)}>
+                  {CONTACTOS_TEL.mensaje}
+                </button>
+                {invitar && c.tipo !== 'sicario' && !esMadre && (
+                  <button type="button" className={cn(styles.boton, styles.botonLleno)} onClick={() => invitar(c.persona || c.id)}>
+                    Invitar
+                  </button>
+                )}
+              </>
             )}
             {FIJO(c) && (
               <button type="button" className={cn(styles.boton, styles.botonLleno)} onClick={() => abrir('llamar', c.tipo)}>
