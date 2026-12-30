@@ -35,11 +35,40 @@ function Retrato({ c, size = 40 }: { c: Contacto; size?: number }) {
 
 export function AppContactos(props: PropsApp) {
   const { e, sub, setSub } = props;
-  const ficha = sub ? e.contactos.find((c) => c.id === sub) : undefined;
+  // La agenda también incluye a todas las personas conocidas por el mundo del juego.
+  // Los contactos que ya tienen historial conservan sus datos; los demás se muestran
+  // como fichas básicas para que no desaparezcan de la agenda.
+  const faltantes: Contacto[] = personas(e.ciclo)
+    .filter((p) => !e.contactos.some((c) => c.id === p.id || c.persona === p.id))
+    .map((p) => ({
+      id: p.id,
+      nombre: p.nombre,
+      tipo: 'conocido',
+      persona: p.id,
+      bio: p.pista,
+      vio: null,
+      lealtad: 50,
+      vence: null,
+      total: 0,
+      demanda: null,
+      liston: 0,
+      historial: [],
+      archivado: false,
+      candado: false,
+      muerto: e.muertos.includes(p.id),
+      congelado: false,
+      aporteQuiebre: 0,
+      favorDebe: 0,
+      flechas: [],
+      piel: p.look.piel,
+      pelo: p.look.pelo,
+    }));
+  const agenda = [...e.contactos, ...faltantes];
+  const ficha = sub ? agenda.find((c) => c.id === sub) : undefined;
   if (ficha) return <Ficha c={ficha} {...props} />;
 
   const t = ahora(e);
-  const visibles = e.contactos.filter((c) => !c.archivado || c.vio);
+  const visibles = agenda.filter((c) => !c.archivado || c.vio);
   const fijos = visibles.filter(FIJO);
   const vivos = visibles.filter((c) => !FIJO(c) && !c.muerto);
   // Arriba los que esperan algo (el que se acaba primero, primero).
@@ -117,7 +146,7 @@ export function AppContactos(props: PropsApp) {
 }
 
 /** La ficha de un contacto: quién es, qué vio, qué pide y qué puedes hacer. */
-function Ficha({ c, e, hacer, abrir, setSub }: PropsApp & { c: Contacto }) {
+function Ficha({ c, e, hacer, abrir, setSub, invitar }: PropsApp & { c: Contacto }) {
   const t = ahora(e);
   const cos = disponibles(e, c.id);
   const fav = cuenta(e, c.id).favores;
@@ -148,9 +177,16 @@ function Ficha({ c, e, hacer, abrir, setSub }: PropsApp & { c: Contacto }) {
         {!c.muerto && (
           <div className={styles.botones} style={{ justifyContent: 'center' }}>
             {!FIJO(c) && (
-              <button type="button" className={cn(styles.boton, styles.botonLleno)} onClick={() => abrir('mensajes', c.id)}>
-                {CONTACTOS_TEL.mensaje}
-              </button>
+              <>
+                <button type="button" className={cn(styles.boton, styles.botonLleno)} onClick={() => abrir('mensajes', c.id)}>
+                  {CONTACTOS_TEL.mensaje}
+                </button>
+                {invitar && c.tipo !== 'sicario' && !esMadre && (
+                  <button type="button" className={cn(styles.boton, styles.botonLleno)} onClick={() => invitar(c.persona || c.id)}>
+                    Invitar
+                  </button>
+                )}
+              </>
             )}
             {FIJO(c) && (
               <button type="button" className={cn(styles.boton, styles.botonLleno)} onClick={() => abrir('llamar', c.tipo)}>

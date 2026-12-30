@@ -317,7 +317,11 @@ export default function Paseo() {
     const s = hacer((x) => invitar(x, p));
     const si = s.pendiente === p.id;
     if (si) setDesde(x0);
-    decir(si ? 'sigue' : p.id, s.ultima);
+    const estaEnCasa = s.lugar.startsWith('casa-');
+    const saludoInvitado = si && estaEnCasa
+      ? `¡${p.nombre}! ¡Qué alegría que viniste!`
+      : s.ultima;
+    decir(si && estaEnCasa ? p.id : si ? 'sigue' : p.id, saludoInvitado);
     guardado.registrar('invitar', { con: p.id, si, lugar: s.lugar });
   };
 
@@ -763,7 +767,7 @@ export default function Paseo() {
       {/* El teléfono (la barra de arriba sigue a la vista durante el acto) */}
       {/* Cuando él ya no está bien: el botón rojo para llamar, siempre a la vista */}
       {!tel && <BotonLlamarYa e={e} onAbrir={() => abrirTel('llamar')} />}
-      {tel && <Telefono e={e} hacer={hacer} onCerrar={() => setTel(false)} alto={!!enCurso} appInicial={telApp} subInicial={telSub} onViajar={!enCurso && !personaCerca && !juntoAEl && !e.escena ? viajar : undefined} />}
+      {tel && <Telefono e={e} hacer={hacer} onCerrar={() => setTel(false)} alto={!!enCurso} appInicial={telApp} subInicial={telSub} onViajar={!enCurso && !personaCerca && !juntoAEl && !e.escena ? viajar : undefined} onInvitar={(id) => { const p = personas(e.ciclo).find((x) => x.id === id); if (p) { invitarA(p); setTel(false); } }} />}
 
       {/* Menú */}
       {menu && (
