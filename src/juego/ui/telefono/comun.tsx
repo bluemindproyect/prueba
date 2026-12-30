@@ -21,6 +21,8 @@ export interface PropsApp {
   setSub: (sub: string | null) => void;
   /** irte a otro lugar (caminando o en taxi pagado con `taxi`); no viene si ahora no te puedes ir */
   viajar?: (lugarId: string, taxi: Fuente | null) => void;
+  /** Invitar a una persona desde su ficha de Contactos. */
+  invitar?: (personaId: string) => void;
 }
 
 export const pesos = (n: number): string => `$${Math.round(n).toLocaleString('es-MX')}`;
