@@ -321,8 +321,14 @@ export function minutosDeIr(e: Estado, lugarId: string): number {
 export function ir(e: Estado, lugarId: string, minutos: number = minutosDeIr(e, lugarId)): Estado {
   if (e.escena || lugarId === e.lugar) return e;
   const nombre = lugarPorId(e.ciclo, lugarId).nombre;
+  const zonaAnterior = zonaDe(e, e.lugar);
+  const zonaDestino = zonaDe(e, lugarId);
   let s = avanzar({ ...e, lugar: lugarId }, minutos);
-  s = { ...s, lugar: lugarId, ultima: `Llegas a ${nombre.toLowerCase()}.`, log: log(s, `Fuiste a ${nombre.toLowerCase()}.`) };
+  const llegaACasaConEl = zonaAnterior !== 'casa' && zonaDestino === 'casa' && elCerca(s);
+  const ultima = llegaACasaConEl
+    ? `Entras a casa y, al ver a ${s.nombre}, lo saludas con alegría: «¡Amor! ¡Qué gusto verte!»`
+    : `Llegas a ${nombre.toLowerCase()}.`;
+  s = { ...s, lugar: lugarId, ultima, log: log(s, llegaACasaConEl ? `Llegaste a casa y saludaste con alegría a ${s.nombre}.` : `Fuiste a ${nombre.toLowerCase()}.`) };
   return s;
 }
 
