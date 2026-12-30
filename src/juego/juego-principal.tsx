@@ -70,6 +70,7 @@ import { CON_EL, FIN_TOAST } from './datos/textos-pantalla-sistemas';
 import { usePersistentState } from '@/lib/use-persistent-state';
 import { cn } from '@/lib/cn';
 import { CLAVE, FRASES_BULTO, TITULO_AVISO, TITULO_FINAL, conVeces, gesto, listaDeRastros, paraGlobo, zonaNombre } from './pantalla-principal/ayudas';
+import { EscenaAuto } from './escenas/escena-auto';
 import type { Acc, EnCurso } from './pantalla-principal/ayudas';
 import { armarGente } from './pantalla-principal/armar-gente';
 import { lookGastado } from './chico/desgaste-de-el';
@@ -127,6 +128,8 @@ export default function Paseo() {
   const [escenaCalle, setEscenaCalle] = useState(false);
   const [nombreCalle, setNombreCalle] = useState<string>(CALLE_UI.calle);
   const [enCurso, setEnCurso] = useState<EnCurso | null>(null);
+  const [peleaCon, setPeleaCon] = useState<Persona | null>(null);
+  const [escenaAuto, setEscenaAuto] = useState<{ persona: Persona; fase: 'trayecto' | 'detenida' | 'acercamiento' } | null>(null);
   const [resultado, setResultado] = useState<Resultado | null>(null);
   /** el resultado es del acto con él */
   const [resultadoEl, setResultadoEl] = useState(false);
@@ -313,12 +316,31 @@ export default function Paseo() {
   };
 
   const invitarA = (p: Persona) => {
+    // Si Daniel está presente, primero se ofrece provocar una discusión para crear la oportunidad.
+    if (elAqui(eRef.current)) {
+      setPeleaCon(p);
+      return;
+    }
     const x0 = xs[p.id] ?? null;
     const s = hacer((x) => invitar(x, p));
     const si = s.pendiente === p.id;
     if (si) setDesde(x0);
     decir(si ? 'sigue' : p.id, s.ultima);
     guardado.registrar('invitar', { con: p.id, si, lugar: s.lugar });
+  };
+
+  const provocarPelea = () => {
+    const p = peleaCon;
+    if (!p) return;
+    const s = hacer((x) => {
+      const texto = `${x.nombre} discute con ${p.nombre}. Ella se ofrece a llevarlo a casa para que puedan hablar con calma.`;
+      return { ...x, sospecha: Math.min(100, x.sospecha + 5), ultima: texto, log: [texto, ...x.log].slice(0, 40) };
+    });
+    void s;
+    setPeleaCon(null);
+    setEscenaAuto({ persona: p, fase: 'trayecto' });
+    setCerca(null);
+    guardado.registrar('pelea-y-traslado', { con: p.id, lugar: eRef.current.lugar });
   };
 
   const despedir = () => {
@@ -730,6 +752,29 @@ export default function Paseo() {
 
       {/* Probador: ver a ella con cualquier gesto, pose, ropa o acción */}
       {probador && <ProbadorDeLaChica onCerrar={() => setProbador(false)} />}
+
+      {peleaCon && (
+        <div className={styles.veloAbajo}>
+          <div className={styles.hoja} role="dialog" aria-modal="true" aria-label="Provocar una discusión">
+            <p className={styles.zonaH}>Una oportunidad</p>
+            <p className={styles.avisoTexto}>Daniel está aquí. Puedes provocar una discusión entre él y {peleaCon.nombre} y después ofrecerte a llevarlo a casa.</p>
+            <div className={styles.avisoOpciones}>
+              <button type="button" className={styles.accion} onClick={provocarPelea}>Generar pelea</button>
+              <button type="button" className={styles.accion} onClick={() => setPeleaCon(null)}>Cancelar</button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {escenaAuto && (
+        <EscenaAuto
+          nombre={escenaAuto.persona.nombre}
+          fase={escenaAuto.fase}
+          onDetener={() => setEscenaAuto((x) => x ? { ...x, fase: 'detenida' } : x)}
+          onAcercarte={() => setEscenaAuto((x) => x ? { ...x, fase: 'acercamiento' } : x)}
+          onContinuar={() => setEscenaAuto(null)}
+        />
+      )}
 
       {/* Avisos de él: mensajes, sorpresas, que te busca */}
       {e.aviso && !enCurso && !resultado && (
