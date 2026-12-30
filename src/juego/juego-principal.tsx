@@ -317,7 +317,11 @@ export default function Paseo() {
     const s = hacer((x) => invitar(x, p));
     const si = s.pendiente === p.id;
     if (si) setDesde(x0);
-    decir(si ? 'sigue' : p.id, s.ultima);
+    const estaEnCasa = s.lugar.startsWith('casa-');
+    const saludoInvitado = si && estaEnCasa
+      ? `¡${p.nombre}! ¡Qué alegría que viniste!`
+      : s.ultima;
+    decir(si && estaEnCasa ? p.id : si ? 'sigue' : p.id, saludoInvitado);
     guardado.registrar('invitar', { con: p.id, si, lugar: s.lugar });
   };
 
