@@ -5,7 +5,8 @@ import { CONTACTOS_UI } from '../../datos/textos-pantalla-sistemas';
 import { FIJOS, MADRE } from '../../datos/textos-encierro-locura-y-luto';
 import type { Numero } from '../../datos/textos-encierro-locura-y-luto';
 import { CONTACTOS_TEL, TEL } from '../../datos/textos-telefono-iphone';
-import { personas } from '../../reacciones/reacciones-del-mundo';
+import { dondeEsta, elAqui, personas, seducir } from '../../reacciones/reacciones-del-mundo';
+import { corazones } from '../../reacciones/reacciones-momento-a-solas';
 import type { Estado } from '../../reacciones/reacciones-del-mundo';
 import type { Contacto } from '../../reacciones/sistemas-estado';
 import { ahora } from '../../reacciones/sistemas-estado';
@@ -28,9 +29,13 @@ const FIJO = (c: Contacto): c is Contacto & { tipo: Numero } => c.tipo === 'poli
 /** Lo que le queda de paciencia, de 0 a 1. */
 const paciencia = (e: Estado, c: Contacto): number => (c.vence === null || c.candado ? 1 : Math.max(0, Math.min(1, (c.vence - ahora(e)) / Math.max(1, c.total))));
 
-function Retrato({ c, size = 40 }: { c: Contacto; size?: number }) {
-  if (FIJO(c)) return <Insignia glifo={LOOK_FIJO[c.tipo].glifo} de={LOOK_FIJO[c.tipo].de} a={LOOK_FIJO[c.tipo].a} size={size} redondo />;
-  return <Cara piel={c.piel} pelo={c.pelo} g={gestoContacto(c)} size={size} gris={c.muerto} mujer={esMujer(c.id)} />;
+function Retrato({ c, size = 40, amor = false }: { c: Contacto; size?: number; amor?: boolean }) {
+  return (
+    <span className={styles.retratoConCorazon}>
+      {FIJO(c) ? <Insignia glifo={LOOK_FIJO[c.tipo].glifo} de={LOOK_FIJO[c.tipo].de} a={LOOK_FIJO[c.tipo].a} size={size} redondo /> : <Cara piel={c.piel} pelo={c.pelo} g={gestoContacto(c)} size={size} gris={c.muerto} mujer={esMujer(c.id)} />}
+      {amor && <span className={styles.corazonContacto} aria-label="Hay interés romántico"><Glifo id="corazon" size={13} color="#fff" /></span>}
+    </span>
+  );
 }
 
 export function AppContactos(props: PropsApp) {
@@ -77,12 +82,15 @@ export function AppContactos(props: PropsApp) {
   const idos = visibles.filter((c) => c.muerto);
   const arriba = fijosArriba(e);
 
+  const personaDe = (c: Contacto) => personas(e.ciclo).find((p) => p.id === (c.persona || c.id));
   const fila = (c: Contacto) => {
+    const persona = personaDe(c);
+    const nivelAmor = persona ? corazones(e, persona) : 0;
     const k = paciencia(e, c);
     const horas = c.vence !== null ? Math.max(0, c.vence - t) : 0;
     return (
       <button key={c.id} type="button" className={cn(styles.fila, c.muerto && styles.apagada)} onClick={() => setSub(c.id)}>
-        <Retrato c={c} />
+        <Retrato c={c} amor={nivelAmor >= 4 && !c.muerto} />
         <span className={styles.filaTexto}>
           <b>
             {c.nombre}
@@ -152,6 +160,9 @@ function Ficha({ c, e, hacer, abrir, setSub, invitar }: PropsApp & { c: Contacto
   const fav = cuenta(e, c.id).favores;
   const prestamo = Math.min(5000, Math.floor(maximoPrestamo(c) / 500) * 500);
   const nombreCon = c.vio ? (personas(e.ciclo).find((p) => p.id === c.vio?.con)?.nombre ?? c.vio.con) : '';
+  const persona = personas(e.ciclo).find((p) => p.id === (c.persona || c.id));
+  const nivelAmor = persona ? corazones(e, persona) : 0;
+  const parejaYPersonaPresentes = !!persona && elAqui(e) && dondeEsta(persona, e)?.lugar === e.lugar;
   const k = paciencia(e, c);
   const esMadre = c.id === MADRE.id;
   const objetivo = e.sicario.objetivo;
@@ -167,7 +178,7 @@ function Ficha({ c, e, hacer, abrir, setSub, invitar }: PropsApp & { c: Contacto
       </div>
       <div className={styles.cuerpo}>
         <div className={styles.ficha}>
-          <Retrato c={c} size={84} />
+          <Retrato c={c} size={84} amor={nivelAmor >= 4 && !c.muerto} />
           <h3>{c.nombre}</h3>
           <p>{FIJO(c) ? FIJOS[c.tipo].bio : con(c.bio, e)}</p>
           {c.muerto && <p>{CONTACTOS_TEL.muerto}</p>}
@@ -181,9 +192,15 @@ function Ficha({ c, e, hacer, abrir, setSub, invitar }: PropsApp & { c: Contacto
                 <button type="button" className={cn(styles.boton, styles.botonLleno)} onClick={() => abrir('mensajes', c.id)}>
                   {CONTACTOS_TEL.mensaje}
                 </button>
+                {persona && c.tipo !== 'sicario' && !esMadre && !c.muerto && (
+                  <button type="button" className={styles.boton} onClick={() => hacer((s) => seducir(s, persona, 'indirecta'))}>
+                    Coquetear
+                    <small>{nivelAmor >= 5 ? 'La atracción ya es muy alta' : 'Acercarte y aumentar el interés'}</small>
+                  </button>
+                )}
                 {invitar && c.tipo !== 'sicario' && !esMadre && (
                   <button type="button" className={cn(styles.boton, styles.botonLleno)} onClick={() => invitar(c.persona || c.id)}>
-                    Invitar
+                    {nivelAmor >= 4 ? 'Proponer encuentro' : 'Invitar'}
                   </button>
                 )}
               </>
@@ -198,6 +215,26 @@ function Ficha({ c, e, hacer, abrir, setSub, invitar }: PropsApp & { c: Contacto
                 {CONTACTOS_TEL.llamar}
               </button>
             )}
+          </div>
+        )}
+
+        {persona && !c.muerto && !FIJO(c) && c.tipo !== 'sicario' && !esMadre && (
+          <div className={styles.tarjetaBlanca}>
+            <p>Relación · {nivelAmor >= 5 ? 'Enamorado/a' : nivelAmor >= 4 ? 'Atracción fuerte' : nivelAmor >= 3 ? 'Interés romántico' : 'Conociéndose'}</p>
+            <div className={styles.barra}>
+              <i style={{ width: `${(nivelAmor / 5) * 100}%`, background: '#c2306a' }} />
+            </div>
+            {nivelAmor >= 4 && <p style={{ color: '#c2306a', marginBottom: 0 }}>♥ Hay una conexión romántica.</p>}
+          </div>
+        )}
+
+        {parejaYPersonaPresentes && !e.escena && !c.muerto && (
+          <div className={styles.tarjetaBlanca}>
+            <p>Daniel y {persona?.nombre} están aquí. Puedes actuar con naturalidad para que Daniel no note la cercanía.</p>
+            <button type="button" className={styles.boton} onClick={() => hacer((s) => ({ ...s, sospecha: Math.max(0, s.sospecha - 8), confianza: Math.min(100, s.confianza + 2), ultima: `Disimulaste la cercanía con ${persona?.nombre} frente a ${s.nombre}.`, log: [`Disimulaste la cercanía con ${persona?.nombre} frente a ${s.nombre}.`, ...s.log].slice(0, 40) }))}>
+              Disimular frente a Daniel
+              <small>Reducir un poco sus sospechas</small>
+            </button>
           </div>
         )}
 
