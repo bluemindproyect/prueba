@@ -192,7 +192,7 @@ function WidgetEl({ e, hacer }: { e: Estado; hacer: Hacer }) {
 
 /* ---------- el aparato ---------- */
 
-export function Telefono({ e, hacer, onCerrar, alto, appInicial, subInicial, onViajar, onInvitar }: { e: Estado; hacer: Hacer; onCerrar: () => void; alto?: boolean; appInicial?: AppId; subInicial?: string; onViajar?: PropsApp['viajar']; onInvitar?: PropsApp['invitar'] }) {
+export function Telefono({ e, hacer, onCerrar, alto, appInicial, subInicial, onViajar, onInvitar, onRegistrar, onGuardarYa }: { e: Estado; hacer: Hacer; onCerrar: () => void; alto?: boolean; appInicial?: AppId; subInicial?: string; onViajar?: PropsApp['viajar']; onInvitar?: PropsApp['invitar']; onRegistrar?: PropsApp['registrar']; onGuardarYa?: PropsApp['guardarYa'] }) {
   const [app, setApp] = useState<AppId | null>(appInicial ?? null);
   const [sub, setSub] = useState<string | null>(subInicial ?? null);
   // Mientras está abierto gasta más batería.
@@ -212,7 +212,7 @@ export function Telefono({ e, hacer, onCerrar, alto, appInicial, subInicial, onV
   const aqui = conTelefono(e);
   const prendido = aqui && e.bateria > 0;
   const nums = globitos(e);
-  const props: PropsApp = { e, hacer, abrir, sub, setSub, viajar: onViajar, invitar: onInvitar };
+  const props: PropsApp = { e, hacer, abrir, sub, setSub, viajar: onViajar, invitar: onInvitar, registrar: onRegistrar, guardarYa: onGuardarYa };
   const oscura = app === 'camara' || (app === 'llamar' && !!sub);
   const fondo = !app && prendido;
 

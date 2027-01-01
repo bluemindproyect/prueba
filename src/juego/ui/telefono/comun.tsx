@@ -11,7 +11,7 @@ import { cn } from '@/lib/cn';
 import styles from './telefono.module.css';
 
 /** Cambiar el estado desde una app. */
-export type Hacer = (f: (s: Estado) => Estado) => void;
+export type Hacer = (f: (s: Estado) => Estado) => Estado;
 /** Lo que recibe cada app. */
 export interface PropsApp {
   e: Estado;
@@ -23,6 +23,10 @@ export interface PropsApp {
   viajar?: (lugarId: string, taxi: Fuente | null) => void;
   /** Invitar a una persona desde su ficha de Contactos. */
   invitar?: (personaId: string) => void;
+  /** Registra una interacción en eventos_juego y permite auditar la evolución romántica. */
+  registrar?: (tipo: string, datos: Record<string, unknown>) => void;
+  /** Fuerza el guardado del estado actual en partidas.estado (Supabase). */
+  guardarYa?: (estado?: Estado) => void;
 }
 
 export const pesos = (n: number): string => `$${Math.round(n).toLocaleString('es-MX')}`;

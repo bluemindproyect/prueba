@@ -5,7 +5,7 @@ import { CONTACTOS_UI } from '../../datos/textos-pantalla-sistemas';
 import { FIJOS, MADRE } from '../../datos/textos-encierro-locura-y-luto';
 import type { Numero } from '../../datos/textos-encierro-locura-y-luto';
 import { CONTACTOS_TEL, TEL } from '../../datos/textos-telefono-iphone';
-import { personas } from '../../reacciones/reacciones-del-mundo';
+import { avanzar, dondeEsta, elAqui, personas, seducir } from '../../reacciones/reacciones-del-mundo';
 import type { Estado } from '../../reacciones/reacciones-del-mundo';
 import type { Contacto } from '../../reacciones/sistemas-estado';
 import { ahora } from '../../reacciones/sistemas-estado';
@@ -28,9 +28,13 @@ const FIJO = (c: Contacto): c is Contacto & { tipo: Numero } => c.tipo === 'poli
 /** Lo que le queda de paciencia, de 0 a 1. */
 const paciencia = (e: Estado, c: Contacto): number => (c.vence === null || c.candado ? 1 : Math.max(0, Math.min(1, (c.vence - ahora(e)) / Math.max(1, c.total))));
 
-function Retrato({ c, size = 40 }: { c: Contacto; size?: number }) {
-  if (FIJO(c)) return <Insignia glifo={LOOK_FIJO[c.tipo].glifo} de={LOOK_FIJO[c.tipo].de} a={LOOK_FIJO[c.tipo].a} size={size} redondo />;
-  return <Cara piel={c.piel} pelo={c.pelo} g={gestoContacto(c)} size={size} gris={c.muerto} mujer={esMujer(c.id)} />;
+function Retrato({ c, size = 40, amor = false }: { c: Contacto; size?: number; amor?: boolean }) {
+  return (
+    <span className={styles.retratoConCorazon}>
+      {FIJO(c) ? <Insignia glifo={LOOK_FIJO[c.tipo].glifo} de={LOOK_FIJO[c.tipo].de} a={LOOK_FIJO[c.tipo].a} size={size} redondo /> : <Cara piel={c.piel} pelo={c.pelo} g={gestoContacto(c)} size={size} gris={c.muerto} mujer={esMujer(c.id)} />}
+      {amor && <span className={styles.corazonContacto} aria-label="Hay interés romántico"><Glifo id="corazon" size={13} color="#fff" /></span>}
+    </span>
+  );
 }
 
 export function AppContactos(props: PropsApp) {
@@ -77,12 +81,15 @@ export function AppContactos(props: PropsApp) {
   const idos = visibles.filter((c) => c.muerto);
   const arriba = fijosArriba(e);
 
+  const personaDe = (c: Contacto) => personas(e.ciclo).find((p) => p.id === (c.persona || c.id));
   const fila = (c: Contacto) => {
+    const persona = personaDe(c);
+    const nivelAmor = persona ? corazones(e, persona) : 0;
     const k = paciencia(e, c);
     const horas = c.vence !== null ? Math.max(0, c.vence - t) : 0;
     return (
       <button key={c.id} type="button" className={cn(styles.fila, c.muerto && styles.apagada)} onClick={() => setSub(c.id)}>
-        <Retrato c={c} />
+        <Retrato c={c} amor={nivelAmor >= 4 && !c.muerto} />
         <span className={styles.filaTexto}>
           <b>
             {c.nombre}
@@ -152,11 +159,43 @@ function Ficha({ c, e, hacer, abrir, setSub, invitar }: PropsApp & { c: Contacto
   const fav = cuenta(e, c.id).favores;
   const prestamo = Math.min(5000, Math.floor(maximoPrestamo(c) / 500) * 500);
   const nombreCon = c.vio ? (personas(e.ciclo).find((p) => p.id === c.vio?.con)?.nombre ?? c.vio.con) : '';
+  const persona = personas(e.ciclo).find((p) => p.id === (c.persona || c.id));
+  const interesActual = persona ? (e.interes[persona.id] ?? 0) : 0;
+  const nivelAmor = Math.max(0, Math.min(5, Math.floor(interesActual / 26)));
+  const estadoRomantico = nivelAmor >= 5 ? 'Enamoramiento' : nivelAmor >= 4 ? 'Atracción mutua' : nivelAmor >= 3 ? 'Coqueteo' : nivelAmor >= 2 ? 'Confianza' : 'Conociéndose';
+  const parejaYPersonaPresentes = !!persona && elAqui(e) && dondeEsta(persona, e)?.lugar === e.lugar;
   const k = paciencia(e, c);
   const esMadre = c.id === MADRE.id;
   const objetivo = e.sicario.objetivo;
   const nombreObjetivo = objetivo === OBJETIVO_EL ? e.nombre : (e.contactos.find((x) => x.id === objetivo)?.nombre ?? '');
   const contratarContra = (id: string) => hacer((s) => pedirPago(s, { concepto: SICARIO.cargo, monto: PRECIO_SICARIO(), lugar: s.lugar, nombre: SICARIO.cargo, tras: `sicario:${id}`, dobleEnEfectivo: true, conFavor: true }));
+  const ejecutarRomance = (accion: string, transformar: (s: Estado) => Estado) => {
+    if (!persona) return;
+    const antes = e.interes[persona.id] ?? 0;
+    const siguiente = hacer(transformar);
+    const despues = siguiente.interes[persona.id] ?? 0;
+    registrar?.('romance_interaccion', { personaje_id: persona.id, personaje: persona.nombre, accion, interes_antes: antes, interes_despues: despues, nivel: Math.max(0, Math.min(5, Math.floor(despues / 26))) });
+    guardarYa?.(siguiente);
+  };
+  const disimular = (modo: 'natural' | 'tema' | 'distancia') => {
+    if (!persona || !parejaYPersonaPresentes) return;
+    const antes = e.sospecha;
+    const siguiente = hacer((s) => {
+      const interes = s.interes[persona.id] ?? 0;
+      if (modo === 'natural') {
+        const probabilidad = Math.max(0.2, Math.min(0.9, 0.82 - s.sospecha / 250 - interes / 500));
+        const exito = Math.random() < probabilidad;
+        const texto = exito ? `Actuaste con naturalidad frente a ${s.nombre}.` : `${s.nombre} notó algo extraño entre tú y ${persona.nombre}.`;
+        const avanzado = avanzar(s, 3);
+        return { ...avanzado, sospecha: Math.max(0, Math.min(100, avanzado.sospecha + (exito ? -8 : 7))), confianza: Math.max(0, Math.min(100, avanzado.confianza + (exito ? 2 : -1))), ultima: texto, log: [texto, ...avanzado.log].slice(0, 40) };
+      }
+      const texto = modo === 'tema' ? `Cambiaste la conversación para evitar que ${s.nombre} sospechara.` : `Tomaste distancia de ${persona.nombre} delante de ${s.nombre}.`;
+      const avanzado = avanzar(s, modo === 'tema' ? 3 : 4);
+      return { ...avanzado, sospecha: Math.max(0, avanzado.sospecha - (modo === 'tema' ? 4 : 7)), interes: modo === 'distancia' ? { ...avanzado.interes, [persona.id]: Math.max(0, interes - 3) } : avanzado.interes, ultima: texto, log: [texto, ...avanzado.log].slice(0, 40) };
+    });
+    registrar?.('romance_disimulo', { personaje_id: persona.id, modo, sospecha_antes: antes, sospecha_despues: siguiente.sospecha });
+    guardarYa?.(siguiente);
+  };
 
   return (
     <>
@@ -167,7 +206,7 @@ function Ficha({ c, e, hacer, abrir, setSub, invitar }: PropsApp & { c: Contacto
       </div>
       <div className={styles.cuerpo}>
         <div className={styles.ficha}>
-          <Retrato c={c} size={84} />
+          <Retrato c={c} size={84} amor={nivelAmor >= 4 && !c.muerto} />
           <h3>{c.nombre}</h3>
           <p>{FIJO(c) ? FIJOS[c.tipo].bio : con(c.bio, e)}</p>
           {c.muerto && <p>{CONTACTOS_TEL.muerto}</p>}
@@ -181,9 +220,25 @@ function Ficha({ c, e, hacer, abrir, setSub, invitar }: PropsApp & { c: Contacto
                 <button type="button" className={cn(styles.boton, styles.botonLleno)} onClick={() => abrir('mensajes', c.id)}>
                   {CONTACTOS_TEL.mensaje}
                 </button>
+                {persona && c.tipo !== 'sicario' && !esMadre && !c.muerto && (
+                  <>
+                    <button type="button" className={styles.boton} onClick={() => ejecutarRomance('halagar', (s) => seducir(s, persona, 'conversar'))}>
+                      Halagar
+                      <small>Mostrar atención y fortalecer la confianza</small>
+                    </button>
+                    <button type="button" className={styles.boton} onClick={() => ejecutarRomance('coquetear', (s) => seducir(s, persona, 'indirecta'))}>
+                      Coquetear
+                      <small>Dar señales de interés romántico</small>
+                    </button>
+                    <button type="button" className={styles.boton} onClick={() => ejecutarRomance('mostrar_interes', (s) => seducir(s, persona, 'mostrarte'))}>
+                      Insinuar que te atrae
+                      <small>Ser más directa; puede no corresponder</small>
+                    </button>
+                  </>
+                )}
                 {invitar && c.tipo !== 'sicario' && !esMadre && (
                   <button type="button" className={cn(styles.boton, styles.botonLleno)} onClick={() => invitar(c.persona || c.id)}>
-                    Invitar
+                    {nivelAmor >= 4 ? 'Proponer encuentro' : 'Invitar a salir'}
                   </button>
                 )}
               </>
@@ -198,6 +253,35 @@ function Ficha({ c, e, hacer, abrir, setSub, invitar }: PropsApp & { c: Contacto
                 {CONTACTOS_TEL.llamar}
               </button>
             )}
+          </div>
+        )}
+
+        {persona && !c.muerto && !FIJO(c) && c.tipo !== 'sicario' && !esMadre && (
+          <div className={styles.tarjetaBlanca}>
+            <p>Relación · {estadoRomantico}</p>
+            <div className={styles.barra}>
+              <i style={{ width: `${Math.min(100, (interesActual / 130) * 100)}%`, background: '#c2306a' }} />
+            </div>
+            <p style={{ marginBottom: 0 }}>{interesActual}/130 de afinidad · {e.veces[persona.id] ?? 0} encuentros registrados</p>
+            {nivelAmor >= 5 && <p style={{ color: '#c2306a', marginBottom: 0 }}>♥ Está enamorado/a de ti.</p>}
+          </div>
+        )}
+
+        {parejaYPersonaPresentes && !e.escena && !c.muerto && (
+          <div className={styles.tarjetaBlanca}>
+            <p>Daniel y {persona?.nombre} están aquí. Elige cómo manejar la situación; algunas acciones pueden levantar sospechas.</p>
+            <button type="button" className={styles.boton} onClick={() => disimular('natural')}>
+              Actuar con naturalidad
+              <small>Puede funcionar o hacer que Daniel note algo extraño</small>
+            </button>
+            <button type="button" className={styles.boton} onClick={() => disimular('tema')}>
+              Cambiar de tema
+              <small>Reducir ligeramente las sospechas</small>
+            </button>
+            <button type="button" className={styles.boton} onClick={() => disimular('distancia')}>
+              Tomar distancia
+              <small>Reducir sospechas, pero enfriar un poco la relación</small>
+            </button>
           </div>
         )}
 
