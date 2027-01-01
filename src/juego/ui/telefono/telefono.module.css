@@ -2334,3 +2334,25 @@
   font-size: 0.86rem;
   color: #3a3a3c;
 }
+
+
+/* Indicador de vínculo romántico en la agenda. */
+.retratoConCorazon {
+  position: relative;
+  display: inline-flex;
+  flex: none;
+  line-height: 0;
+}
+.corazonContacto {
+  position: absolute;
+  right: -4px;
+  bottom: -3px;
+  width: 20px;
+  height: 20px;
+  display: grid;
+  place-items: center;
+  border: 2px solid #fff;
+  border-radius: 50%;
+  background: #c2306a;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, .22);
+}
