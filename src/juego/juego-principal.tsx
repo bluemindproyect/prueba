@@ -767,7 +767,7 @@ export default function Paseo() {
       {/* El teléfono (la barra de arriba sigue a la vista durante el acto) */}
       {/* Cuando él ya no está bien: el botón rojo para llamar, siempre a la vista */}
       {!tel && <BotonLlamarYa e={e} onAbrir={() => abrirTel('llamar')} />}
-      {tel && <Telefono e={e} hacer={hacer} onCerrar={() => setTel(false)} alto={!!enCurso} appInicial={telApp} subInicial={telSub} onViajar={!enCurso && !personaCerca && !juntoAEl && !e.escena ? viajar : undefined} onInvitar={(id) => { const p = personas(e.ciclo).find((x) => x.id === id); if (p) { invitarA(p); setTel(false); } }} />}
+      {tel && <Telefono e={e} hacer={hacer} onCerrar={() => setTel(false)} alto={!!enCurso} appInicial={telApp} subInicial={telSub} onViajar={!enCurso && !personaCerca && !juntoAEl && !e.escena ? viajar : undefined} onInvitar={(id) => { const p = personas(e.ciclo).find((x) => x.id === id); if (p) { invitarA(p); setTel(false); } }} onRegistrar={guardado.registrar} onGuardarYa={guardado.guardarYa} />}
 
       {/* Menú */}
       {menu && (
